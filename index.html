@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D — بقاء وزراعة وحصاد</title>
+<title>أفق الحصاد 3D — بقاء وزراعة وحصاد بالذكاء الاصطناعي</title>
 <style>
   :root {
-    --panel: rgba(12, 19, 24, 0.74);
+    --panel: rgba(11, 17, 22, 0.76);
     --border: rgba(255, 255, 255, 0.16);
     --text: #f8fafc;
     --muted: #cbd5e1;
@@ -28,7 +28,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #101820;
+    background: #0e161d;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, sans-serif;
     touch-action: none;
@@ -60,7 +60,7 @@
   }
   .vitals {
     display: grid;
-    grid-template-columns: repeat(4, minmax(72px, 1fr));
+    grid-template-columns: repeat(4, minmax(70px, 1fr));
     gap: 5px;
     flex: 1 1 280px;
     pointer-events: auto;
@@ -106,6 +106,17 @@
   }
   .res-pill strong { color: var(--gold); }
 
+  .ai-banner {
+    background: rgba(17, 26, 34, 0.84);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    color: #fef3c7;
+    pointer-events: auto;
+    max-width: 100%;
+  }
+
   .mini-btn {
     background: rgba(255,255,255,0.12);
     color: var(--text);
@@ -120,7 +131,7 @@
 
   .toast {
     position: fixed;
-    top: calc(env(safe-area-inset-top, 8px) + 116px);
+    top: calc(env(safe-area-inset-top, 8px) + 144px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 30;
@@ -196,7 +207,7 @@
   .modal-bg {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.72);
+    background: rgba(0,0,0,0.74);
     z-index: 50;
     display: none;
     align-items: center;
@@ -206,22 +217,30 @@
   .modal-bg.open { display: flex; }
   .modal-card {
     width: 100%;
-    max-width: 400px;
+    max-width: 420px;
     background: #131e26;
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 16px;
   }
   .modal-card h3 { margin: 0 0 8px; color: var(--gold); font-size: 16px; }
-  .modal-card p { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .modal-card p { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
   .modal-card input {
     width: 100%;
-    padding: 10px;
+    padding: 9px 10px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: #0b1115;
     color: var(--text);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .modal-card label {
+    display: block;
+    font-size: 11.5px;
+    color: #e2e8f0;
+    margin-bottom: 4px;
+    font-weight: 700;
   }
 </style>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -254,7 +273,7 @@
     <div class="room-pill">
       <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
       <span id="dayTxt">☀️ 1</span>
-      <button class="mini-btn" onclick="openModal()">غرفة</button>
+      <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
       <button class="mini-btn go" onclick="copyLink()">رابط</button>
     </div>
   </div>
@@ -267,6 +286,10 @@
       <span>🚜 حصادة: <strong id="hTxt">0/30</strong></span>
       <span id="nearHint" style="color:#86efac">الحقول أمامك</span>
     </div>
+  </div>
+
+  <div class="hud-row" style="justify-content:center">
+    <div id="aiBanner" class="ai-banner">🤖 توجيه AI: احصد القمح الذهبي واخبزه في الصومعة قبل حلول الغسق.</div>
   </div>
 </div>
 
@@ -297,17 +320,17 @@
 
 <div id="roomModal" class="modal-bg">
   <div class="modal-card">
-    <h3>غرفة اللعب ومشاركة الرابط</h3>
+    <h3>إعدادات الغرفة والذكاء الاصطناعي</h3>
     <p>
-      اسحب بإصبعك على مساحة الشاشة لتدوير الكاميرا، واستخدم العصا اليسرى للحركة.
-      <br>• <strong>🚜 حصادة (علامة صفراء):</strong> اركبها لقص القمح الذهبي بسرعة، ثم فرّغها قرب الصومعة البيضاء.
-      <br>• <strong>💧 بئر (علامة زرقاء):</strong> لتعبئة الماء.
-      <br>• <strong>🥖 صومعة (علامة حمراء علوية):</strong> لخبز القمح.
+      يمكنك إدخال مفتاح <strong>Gemini API</strong> اختيارياً لتوليد مهام وتنبيهات حية بالذكاء الاصطناعي، أو اللعب مباشرة بالنظام الذكي المدمج.
     </p>
+    <label>رمز الغرفة</label>
     <input id="roomInp" type="text" maxlength="20" placeholder="FARM-101">
+    <label>مفتاح Gemini API (اختياري)</label>
+    <input id="aiKeyInp" type="password" placeholder="AIza...">
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="mini-btn" onclick="closeModal()">إغلاق</button>
-      <button class="mini-btn go" onclick="saveRoom()">دخول</button>
+      <button class="mini-btn go" onclick="saveSettings()">حفظ</button>
     </div>
   </div>
 </div>
@@ -315,6 +338,7 @@
 <script>
 const urlP = new URLSearchParams(location.search);
 let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
+let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
 localStorage.setItem('hh3d_room', room);
 document.getElementById('roomTxt').textContent = room;
 
@@ -326,11 +350,36 @@ function toast(m) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// إعداد مشهد Three.js بواقعية دافئة وأداء متوازن للآيفون
+// توليد خامات واقعية عبر Canvas لإضفاء ملمس طبيعي على الأرض والتربة والخشب
+function createTexture(baseColor, grainColor, density = 1400, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = baseColor;
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < density; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const w = 1 + Math.random() * 3;
+    const h = 1 + Math.random() * 3;
+    g.fillStyle = grainColor;
+    g.globalAlpha = 0.08 + Math.random() * 0.18;
+    g.fillRect(x, y, w, h);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+const groundTex = createTexture('#4a6e2d', '#2b4517', 2400, 28, 28);
+const soilTex = createTexture('#4c311c', '#261509', 900, 2, 2);
+const barkTex = createTexture('#5b3a22', '#2d1a0d', 700, 1, 2);
+
 const wrap = document.getElementById('sceneWrap');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9dce4);
-scene.fog = new THREE.FogExp2(0xd5e3e8, 0.0072);
+scene.background = new THREE.Color(0xcbdbe3);
+scene.fog = new THREE.FogExp2(0xd5e2e8, 0.0068);
 
 const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 240);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -338,6 +387,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
 wrap.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -346,11 +397,11 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const hemi = new THREE.HemisphereLight(0xfff5dc, 0x476b2c, 1.05);
+const hemi = new THREE.HemisphereLight(0xfff4d6, 0x3d5e26, 1.08);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe8b5, 1.55);
-sun.position.set(32, 48, 24);
+const sun = new THREE.DirectionalLight(0xffe6ad, 1.65);
+sun.position.set(34, 46, 26);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 const sd = 48;
@@ -358,30 +409,19 @@ sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 scene.add(sun);
 
-// أرضية واسعة مع رقع عشب طبيعية
+// أرضية المزرعة بخامة عشب
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(180, 180),
-  new THREE.MeshStandardMaterial({ color: 0x4f7331, roughness: 0.92 })
+  new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-const grassPatchMat = new THREE.MeshStandardMaterial({ color: 0x678d3b, roughness: 0.9 });
-for (let i = 0; i < 45; i++) {
-  const gx = Math.sin(i * 12.7) * 52;
-  const gz = Math.cos(i * 9.3) * 52;
-  const p = new THREE.Mesh(new THREE.CircleGeometry(2.6 + (i % 3), 10), grassPatchMat);
-  p.rotation.x = -Math.PI / 2;
-  p.position.set(gx, 0.015, gz);
-  p.receiveShadow = true;
-  scene.add(p);
-}
-
-// طريق ترابي يمر قرب الحقول
+// طريق ترابي
 const road = new THREE.Mesh(
   new THREE.PlaneGeometry(5.2, 120),
-  new THREE.MeshStandardMaterial({ color: 0x8f6d49, roughness: 0.95 })
+  new THREE.MeshStandardMaterial({ map: soilTex, color: 0x9b7852, roughness: 0.95 })
 );
 road.rotation.x = -Math.PI / 2;
 road.rotation.z = 0.15;
@@ -389,19 +429,17 @@ road.position.set(-15, 0.02, 2);
 road.receiveShadow = true;
 scene.add(road);
 
-// منارات إرشادية علوية خفيفة لتسهيل معرفة مواقع المعالم
 function makeBeacon(colorHex) {
-  const b = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.65, 0),
+  return new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.62, 0),
     new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.35 })
   );
-  return b;
 }
 
-// أشجار محيطية بتفاصيل أفضل
-const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.9 });
-const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2f6828, roughness: 0.8 });
-const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x487a2c, roughness: 0.8 });
+// أشجار محيطية بخامة لحاء
+const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 });
+const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2c6425, roughness: 0.8 });
+const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x4b7d2d, roughness: 0.8 });
 for (let i = 0; i < 38; i++) {
   const ang = (i / 38) * Math.PI * 2;
   const rad = 36 + (i % 4) * 8;
@@ -417,7 +455,7 @@ for (let i = 0; i < 38; i++) {
   scene.add(tree);
 }
 
-// البئر (أمامك قليلاً نحو اليسار)
+// البئر
 const wellPos = new THREE.Vector3(-11, 0, -6);
 const wellGroup = new THREE.Group();
 const wWall = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.15, 1.35, 16), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
@@ -429,24 +467,24 @@ wellGroup.add(wWall, wWater, wBeacon);
 wellGroup.position.copy(wellPos);
 scene.add(wellGroup);
 
-// الصومعة (نحو اليمين والخلف)
+// الصومعة
 const siloPos = new THREE.Vector3(14, 0, -9);
 const siloGroup = new THREE.Group();
-const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 10.5, 18), new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.75 }));
+const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 10.5, 18), new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.72 }));
 sBody.position.y = 5.25; sBody.castShadow = true;
-const sRoof = new THREE.Mesh(new THREE.ConeGeometry(3.35, 2.5, 18), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.7 }));
+const sRoof = new THREE.Mesh(new THREE.ConeGeometry(3.35, 2.5, 18), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.68 }));
 sRoof.position.y = 11.75; sRoof.castShadow = true;
 const sBeacon = makeBeacon(0xfbbf24); sBeacon.position.y = 14.5;
 siloGroup.add(sBody, sRoof, sBeacon);
 siloGroup.position.copy(siloPos);
 scene.add(siloGroup);
 
-// حقول القمح الكثيفة أمام نقطة البداية مباشرة لتراها فوراً
+// حقول القمح بخامة تربة
 const plots = [];
 const stalkGeo = new THREE.ConeGeometry(0.18, 1.45, 5);
-const ripeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.62 });
+const ripeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });
 const growMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.75 });
-const soilMat = new THREE.MeshStandardMaterial({ color: 0x4a311e, roughness: 0.95 });
+const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.95 });
 
 for (let r = 0; r < 5; r++) {
   for (let c = 0; c < 7; c++) {
@@ -477,9 +515,9 @@ for (let r = 0; r < 5; r++) {
   }
 }
 
-// الحصادة الزراعية المفصّلة ثلاثية الأبعاد مع عجلات ورأس حصاد
+// الحصادة الزراعية
 const harvesterGroup = new THREE.Group();
-const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.0, 4.8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42, metalness: 0.35 }));
+const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.0, 4.8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.35 }));
 hChassis.position.set(0, 1.65, 0); hChassis.castShadow = true;
 const hCabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.45, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.5 }));
 hCabin.position.set(0, 3.25, 0.4); hCabin.castShadow = true;
@@ -491,8 +529,7 @@ hHeader.position.set(0, 0.75, 2.9); hHeader.castShadow = true;
 const wheelGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.7, 14);
 wheelGeo.rotateZ(Math.PI / 2);
 const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
-const wheelOffsets = [[-1.65, 0.95, 1.5], [1.65, 0.95, 1.5], [-1.55, 0.85, -1.6], [1.55, 0.85, -1.6]];
-for (const [wx, wy, wz] of wheelOffsets) {
+for (const [wx, wy, wz] of [[-1.65, 0.95, 1.5], [1.65, 0.95, 1.5], [-1.55, 0.85, -1.6], [1.55, 0.85, -1.6]]) {
   const wh = new THREE.Mesh(wheelGeo, wheelMat);
   wh.position.set(wx, wy, wz); wh.castShadow = true;
   harvesterGroup.add(wh);
@@ -502,25 +539,20 @@ harvesterGroup.add(hChassis, hCabin, hGlass, hHeader, hBeacon);
 harvesterGroup.position.set(4, 0, 2.5);
 scene.add(harvesterGroup);
 
-// بناء شخصية بتفاصيل (جسم، رأس، ذراعان، قدمان)
 function buildCharacter(shirtHex, pantsHex) {
   const g = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.48), new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.7 }));
   torso.position.y = 1.35; torso.castShadow = true;
-
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 }));
   head.position.y = 2.25; head.castShadow = true;
-
   const legGeo = new THREE.BoxGeometry(0.32, 0.85, 0.34);
   const legMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.8 });
   const leftLeg = new THREE.Mesh(legGeo, legMat); leftLeg.position.set(-0.22, 0.42, 0); leftLeg.castShadow = true;
   const rightLeg = new THREE.Mesh(legGeo, legMat); rightLeg.position.set(0.22, 0.42, 0); rightLeg.castShadow = true;
-
   const armGeo = new THREE.BoxGeometry(0.24, 0.78, 0.24);
   const armMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.7 });
   const leftArm = new THREE.Mesh(armGeo, armMat); leftArm.position.set(-0.58, 1.4, 0); leftArm.castShadow = true;
   const rightArm = new THREE.Mesh(armGeo, armMat); rightArm.position.set(0.58, 1.4, 0); rightArm.castShadow = true;
-
   g.add(torso, head, leftLeg, rightLeg, leftArm, rightArm);
   g.userData = { leftLeg, rightLeg, leftArm, rightArm, walkPhase: 0 };
   return g;
@@ -547,12 +579,10 @@ const playerGroup = buildCharacter(0xea580c, 0x1e3a8a);
 playerGroup.position.set(-2, 0, 12.5);
 scene.add(playerGroup);
 
-// رفيق ذكاء اصطناعي يساعد في الزراعة
 const helperGroup = buildCharacter(0x0284c7, 0x334155);
 helperGroup.position.set(6, 0, 8);
 scene.add(helperGroup);
 
-// مغيرون (أكشن)
 const raiders = [];
 function spawnRaider() {
   if (raiders.length >= 3) return;
@@ -573,6 +603,41 @@ const game = {
   inHarvester: false,
   camYaw: 0, camPitch: 0.48, camDist: 12.5
 };
+
+// محرك الذكاء الاصطناعي للأحداث والمهام (Gemini API عند توفر المفتاح + منطق ذكي فوري)
+let aiBusy = false;
+async function refreshAIDirective() {
+  if (aiBusy) return;
+  const banner = document.getElementById('aiBanner');
+
+  const localTips = [];
+  if (game.thirst < 35) localTips.push('🤖 تنبيه AI: العطش منخفض! توجّه إلى البئر الزرقاء واملأ الماء فوراً.');
+  if (game.hunger < 35) localTips.push('🤖 تنبيه AI: الجوع يرتفع! اخبز القمح عند الصومعة وتناول الخبز.');
+  if (raiders.length > 0) localTips.push('🤖 إنذار AI: رُصد مغيرون قرب المزرعة؛ اركب الحصادة أو هاجمهم لحماية المحصول.');
+  if (game.cropLoad >= 15) localTips.push('🤖 مهمة AI: حمولة الحصادة ممتلئة؛ توجّه للصومعة للنزول وتحويلها إلى خبز.');
+  if (!localTips.length) {
+    localTips.push('🤖 مهمة AI: احصد القمح الذهبي بالحصادة ووفّر مخزوناً من الخبز والماء لليوم التالي.');
+  }
+  banner.textContent = localTips[0];
+
+  if (!geminiKey) return;
+  aiBusy = true;
+  try {
+    const prompt = `أنت منسق ذكي للعبة بقاء وزراعة وأكشن اسمها "أفق الحصاد". اكتب جملة عربية قصيرة ومشوقة (أقل من 16 كلمة) كمهمة أو تنبيه فوري للاعب بناءً على: اليوم ${game.day}، الصحة ${Math.round(game.hp)}%، الجوع ${Math.round(game.hunger)}%، العطش ${Math.round(game.thirst)}%، القمح ${game.wheat}، الخبز ${game.bread}، المغيرون ${raiders.length}.`;
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (txt) banner.textContent = '✨ AI: ' + txt.replace(/^["']|["']$/g, '');
+    }
+  } catch (_) {}
+  aiBusy = false;
+}
+setInterval(refreshAIDirective, 14000);
 
 // تحكم اللمس بعصا التحكم + سحب الكاميرا
 const joyWrap = document.getElementById('joyWrap');
@@ -600,9 +665,7 @@ joyWrap.addEventListener('pointermove', (e) => {
   if (e.pointerId !== joyId) return;
   updateKnob(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
 });
-function endJoy(e) {
-  if (e.pointerId === joyId) { joyId = null; updateKnob(0, 0); }
-}
+function endJoy(e) { if (e.pointerId === joyId) { joyId = null; updateKnob(0, 0); } }
 joyWrap.addEventListener('pointerup', endJoy);
 joyWrap.addEventListener('pointercancel', endJoy);
 
@@ -641,6 +704,7 @@ function interact3D() {
       toast('نزلت من الحصادة');
     }
     document.getElementById('intLbl').textContent = 'زرع/حصاد';
+    refreshAIDirective();
     return;
   }
 
@@ -655,6 +719,7 @@ function interact3D() {
   if (distXZ(playerGroup.position, wellPos) < 6.5) {
     game.water += 2;
     toast('💧 ملأت قِربتين من البئر');
+    refreshAIDirective();
     return;
   }
 
@@ -697,6 +762,7 @@ function attack3D() {
         raiders.splice(i, 1);
         game.bread += 1; game.water += 1;
         toast('🏆 قضيت على المغير وغنمت خبزاً وماءً!');
+        refreshAIDirective();
       }
       return;
     }
@@ -710,6 +776,7 @@ function eat3D() {
   game.hunger = Math.min(100, game.hunger + 28);
   game.hp = Math.min(100, game.hp + 10);
   toast('🥖 أكلت خبزاً');
+  refreshAIDirective();
 }
 
 function drink3D() {
@@ -718,17 +785,29 @@ function drink3D() {
   game.thirst = Math.min(100, game.thirst + 32);
   game.energy = Math.min(100, game.energy + 12);
   toast('💧 شربت ماءً');
+  refreshAIDirective();
 }
 
-function openModal() { document.getElementById('roomInp').value = room; document.getElementById('roomModal').classList.add('open'); }
+function openModal() {
+  document.getElementById('roomInp').value = room;
+  document.getElementById('aiKeyInp').value = geminiKey;
+  document.getElementById('roomModal').classList.add('open');
+}
 function closeModal() { document.getElementById('roomModal').classList.remove('open'); }
-function saveRoom() {
+function saveSettings() {
   const v = (document.getElementById('roomInp').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  if (!v) return;
-  room = v; localStorage.setItem('hh3d_room', room);
-  document.getElementById('roomTxt').textContent = room;
-  history.replaceState({}, '', `${location.pathname}?room=${encodeURIComponent(room)}`);
-  closeModal(); toast('الغرفة: ' + room);
+  const k = (document.getElementById('aiKeyInp').value || '').trim();
+  geminiKey = k;
+  localStorage.setItem('hh3d_gemini_key', geminiKey);
+  if (v) {
+    room = v;
+    localStorage.setItem('hh3d_room', room);
+    document.getElementById('roomTxt').textContent = room;
+    history.replaceState({}, '', `${location.pathname}?room=${encodeURIComponent(room)}`);
+  }
+  closeModal();
+  toast('تم حفظ الإعدادات');
+  refreshAIDirective();
 }
 function copyLink() {
   const u = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}`;
@@ -745,7 +824,7 @@ function tick(now) {
   prevT = now;
 
   game.time += dt * 0.015;
-  if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); }
+  if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
 
   game.hunger = Math.max(0, game.hunger - dt * 0.5);
   game.thirst = Math.max(0, game.thirst - dt * 0.65);
@@ -791,7 +870,6 @@ function tick(now) {
     animateCharacter(playerGroup, moving, dt);
   }
 
-  // حركة رفيق الذكاء الاصطناعي نحو حقل فارغ
   helperTimer += dt;
   const emptyPlot = plots.find(p => p.stage === 0);
   if (emptyPlot) {
@@ -813,7 +891,6 @@ function tick(now) {
     animateCharacter(helperGroup, false, dt);
   }
 
-  // تحديث سنابل القمح مع تمايل خفيف
   const sway = Math.sin(now * 0.0022) * 0.06;
   for (const pl of plots) {
     if (pl.stage === 1 || pl.stage === 2) {
@@ -834,9 +911,8 @@ function tick(now) {
     }
   }
 
-  // المغيرون
   raiderTimer -= dt;
-  if (raiderTimer <= 0) { raiderTimer = 15; spawnRaider(); }
+  if (raiderTimer <= 0) { raiderTimer = 15; spawnRaider(); refreshAIDirective(); }
   for (let i = raiders.length - 1; i >= 0; i--) {
     const r = raiders[i];
     const dx = playerGroup.position.x - r.mesh.position.x;
@@ -854,12 +930,10 @@ function tick(now) {
     }
   }
 
-  // دوران المنارات الإرشادية
   wBeacon.rotation.y += dt * 2;
   sBeacon.rotation.y += dt * 2;
   hBeacon.rotation.y += dt * 2.4;
 
-  // كاميرا تتبع
   const target = game.inHarvester ? harvesterGroup.position : playerGroup.position;
   const cx = target.x + Math.sin(game.camYaw) * Math.cos(game.camPitch) * game.camDist;
   const cy = target.y + Math.sin(game.camPitch) * game.camDist + 1.9;
@@ -867,7 +941,6 @@ function tick(now) {
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
   camera.lookAt(target.x, target.y + 1.6, target.z);
 
-  // تحديث المؤشرات وتلميح المسافة لأقرب معلم
   let hint = 'الحقول أمامك';
   if (distXZ(target, harvesterGroup.position) < 6.5 && !game.inHarvester) hint = 'اضغط زرع/حصاد لركوب الحصادة';
   else if (distXZ(target, wellPos) < 7) hint = 'اضغط زرع/حصاد لتعبئة الماء';
