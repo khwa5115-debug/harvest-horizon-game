@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D v13000-WHEAT — حقول سنابل كثيفة مائلة</title>
+<title>أفق الحصاد 3D v15000-MEADOW — مروج أزهار وبيوت ريفية واقعية</title>
 <style>
   :root {
     --panel: rgba(11, 15, 18, 0.78);
@@ -273,7 +273,7 @@
     <div class="room-pill">
       <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
       <span id="dayTxt">☀️ 1</span>
-      <span style="color:#fbbf24">v13000-WHEAT</span>
+      <span style="color:#fbbf24">v15000-MEADOW</span>
       <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
       <button class="mini-btn go" onclick="copyLink()">رابط</button>
     </div>
@@ -285,12 +285,12 @@
       <span>🥖 خبز: <strong id="bTxt">2</strong></span>
       <span>💧 ماء: <strong id="dTxt">2</strong></span>
       <span>🚜 حصادة: <strong id="hTxt">0/30</strong></span>
-      <span id="nearHint" style="color:#fde68a">حقول السنابل أمامك</span>
+      <span id="nearHint" style="color:#fde68a">المروج والأزهار والبيوت أمامك</span>
     </div>
   </div>
 
   <div class="hud-row" style="justify-content:center">
-    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب حقول السنابل ويوجه الرفيق والمغيرين تلقائياً.</div>
+    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المروج المزهرة والبيوت والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
   </div>
 </div>
 
@@ -321,7 +321,7 @@
 
 <div id="roomModal" class="modal-bg">
   <div class="modal-card">
-    <h3>إعدادات الغرفة والذكاء الاصطناعي (v13000-WHEAT)</h3>
+    <h3>إعدادات الغرفة والذكاء الاصطناعي (v15000-MEADOW)</h3>
     <p>
       أدخل مفتاح <strong>Gemini API</strong> اختيارياً لتوليد توجيهات ذكية حية، أو العب مباشرة بالمنطق التكتيكي المدمج.
     </p>
@@ -340,7 +340,7 @@
 </div>
 
 <script>
-const GAME_VERSION = 'v13000-WHEAT';
+const GAME_VERSION = 'v15000-MEADOW';
 const urlP = new URLSearchParams(location.search);
 let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
 let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
@@ -355,26 +355,27 @@ function toast(m) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-function createGoldenMeadowTexture() {
+// خامات الأرض العشبية والتربة والكاروهات والخشب
+function createLushMeadowTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#574a22';
+  g.fillStyle = '#4c5e23';
   g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 560; i++) {
+  for (let i = 0; i < 620; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
     const r = 8 + Math.random() * 24;
-    g.fillStyle = Math.random() > 0.4 ? '#383618' : '#856b28';
-    g.globalAlpha = 0.16;
+    g.fillStyle = Math.random() > 0.45 ? '#354718' : '#7b872a';
+    g.globalAlpha = 0.18;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  for (let i = 0; i < 12000; i++) {
+  for (let i = 0; i < 14000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    g.strokeStyle = Math.random() > 0.35 ? '#a3802e' : '#35451c';
-    g.globalAlpha = 0.3;
-    g.lineWidth = 1.15;
+    g.strokeStyle = Math.random() > 0.35 ? '#8ca132' : '#2d4015';
+    g.globalAlpha = 0.32;
+    g.lineWidth = 1.2;
     g.beginPath();
     g.moveTo(x, y);
     g.lineTo(x + (Math.random() - 0.5) * 6, y - 5 - Math.random() * 8);
@@ -382,7 +383,7 @@ function createGoldenMeadowTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 36);
+  tex.repeat.set(38, 38);
   return tex;
 }
 
@@ -444,15 +445,38 @@ function createWoodTexture() {
   return tex;
 }
 
-const groundTex = createGoldenMeadowTexture();
+function createPlaidTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6e2228';
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = 'rgba(20, 34, 58, 0.52)';
+  for (let i = 0; i < 128; i += 32) {
+    g.fillRect(i, 0, 12, 128);
+    g.fillRect(0, i, 128, 12);
+  }
+  g.fillStyle = 'rgba(235, 235, 235, 0.22)';
+  for (let i = 16; i < 128; i += 32) {
+    g.fillRect(i, 0, 4, 128);
+    g.fillRect(0, i, 128, 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+const groundTex = createLushMeadowTexture();
 const soilTex = createFurrowedSoilTexture();
 const barkTex = createBarkTexture();
 const woodTex = createWoodTexture();
+const plaidTex = createPlaidTexture();
 
 const wrap = document.getElementById('sceneWrap');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9c6ba);
-scene.fog = new THREE.FogExp2(0xd2cfc3, 0.0042);
+scene.background = new THREE.Color(0xd5dfd8);
+scene.fog = new THREE.FogExp2(0xd8e0da, 0.0048);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 260);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -461,7 +485,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
+renderer.toneMappingExposure = 1.16;
 wrap.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -471,9 +495,9 @@ window.addEventListener('resize', () => {
 });
 
 const skyUniforms = {
-  topColor: { value: new THREE.Color(0x6e7b85) },
-  horizonColor: { value: new THREE.Color(0xd9d2c3) },
-  bottomColor: { value: new THREE.Color(0x665c44) }
+  topColor: { value: new THREE.Color(0x5b7e96) },
+  horizonColor: { value: new THREE.Color(0xe6e0cf) },
+  bottomColor: { value: new THREE.Color(0x5c663b) }
 };
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(195, 24, 16),
@@ -505,10 +529,10 @@ const skyDome = new THREE.Mesh(
 );
 scene.add(skyDome);
 
-const hemi = new THREE.HemisphereLight(0xeae4d3, 0x3b3d28, 1.15);
+const hemi = new THREE.HemisphereLight(0xf3efd9, 0x384720, 1.24);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe1b0, 2.05);
+const sun = new THREE.DirectionalLight(0xffe09c, 2.3);
 sun.position.set(28, 22, -48);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -517,13 +541,13 @@ sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 scene.add(sun);
 
-const rimLight = new THREE.DirectionalLight(0xffe4b8, 0.75);
+const rimLight = new THREE.DirectionalLight(0xfff0c4, 0.85);
 rimLight.position.set(-26, 18, 36);
 scene.add(rimLight);
 
 const sunDisc = new THREE.Mesh(
   new THREE.CircleGeometry(8.8, 32),
-  new THREE.MeshBasicMaterial({ color: 0xfff3d4, fog: false })
+  new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false })
 );
 sunDisc.position.set(42, 28, -98);
 sunDisc.lookAt(0, 0, 0);
@@ -540,14 +564,14 @@ function buildTerrainGround() {
     const onRoad = Math.abs(x + 19 - z * 0.12) < 4.2;
     if (!inFarm && !onRoad) {
       const distFactor = Math.min(1, Math.hypot(x, z) / 55);
-      const h = (Math.sin(x * 0.06) * Math.cos(z * 0.06) * 1.15 + Math.sin(x * 0.14 + z * 0.11) * 0.38) * distFactor;
+      const h = (Math.sin(x * 0.06) * Math.cos(z * 0.06) * 1.25 + Math.sin(x * 0.14 + z * 0.11) * 0.42) * distFactor;
       pos.setY(i, h);
     }
   }
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(
     geo,
-    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.12, roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.14, roughness: 0.9 })
   );
   mesh.receiveShadow = true;
   scene.add(mesh);
@@ -555,25 +579,26 @@ function buildTerrainGround() {
 }
 const ground = buildTerrainGround();
 
-function buildInstancedMeadowGrass(count = 15000) {
+// عشب غني كثيف وأزهار برية متناثرة (بيضاء، صفراء، وحمراء) مثل الصور
+function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2600) {
   const geo = new THREE.BufferGeometry();
   const verts = new Float32Array([
-    -0.048, 0.0, 0.0,
-     0.048, 0.0, 0.0,
-    -0.036, 0.28, 0.03,
-     0.036, 0.28, 0.03,
-    -0.018, 0.56, 0.09,
-     0.018, 0.56, 0.09,
-     0.0,   0.86, 0.20
+    -0.052, 0.0, 0.0,
+     0.052, 0.0, 0.0,
+    -0.038, 0.30, 0.03,
+     0.038, 0.30, 0.03,
+    -0.020, 0.60, 0.10,
+     0.020, 0.60, 0.10,
+     0.0,   0.92, 0.22
   ]);
   const cols = new Float32Array([
-    0.17, 0.18, 0.07,
-    0.17, 0.18, 0.07,
-    0.36, 0.33, 0.11,
-    0.36, 0.33, 0.11,
-    0.58, 0.48, 0.15,
-    0.58, 0.48, 0.15,
-    0.80, 0.65, 0.23
+    0.14, 0.24, 0.07,
+    0.14, 0.24, 0.07,
+    0.28, 0.44, 0.12,
+    0.28, 0.44, 0.12,
+    0.52, 0.64, 0.18,
+    0.52, 0.64, 0.18,
+    0.78, 0.76, 0.26
   ]);
   const indices = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6];
   geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
@@ -583,39 +608,39 @@ function buildInstancedMeadowGrass(count = 15000) {
 
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.74,
+    roughness: 0.72,
     side: THREE.DoubleSide
   });
 
-  const inst = new THREE.InstancedMesh(geo, mat, count);
+  const inst = new THREE.InstancedMesh(geo, mat, grassCount);
   inst.receiveShadow = true;
 
   const dummy = new THREE.Object3D();
   const cVar = new THREE.Color();
   let placed = 0;
 
-  while (placed < count) {
-    const cx = (Math.random() - 0.5) * 125;
-    const cz = (Math.random() - 0.5) * 125;
+  while (placed < grassCount) {
+    const cx = (Math.random() - 0.5) * 130;
+    const cz = (Math.random() - 0.5) * 130;
     if (cx > -14.8 && cx < 14.8 && cz > -3.2 && cz < 16.2) continue;
     if (Math.abs(cx + 19 - cz * 0.12) < 2.9) continue;
 
-    const clusterSize = 8 + Math.floor(Math.random() * 10);
-    for (let k = 0; k < clusterSize && placed < count; k++) {
-      const ox = cx + (Math.random() - 0.5) * 0.82;
-      const oz = cz + (Math.random() - 0.5) * 0.82;
+    const clusterSize = 9 + Math.floor(Math.random() * 10);
+    for (let k = 0; k < clusterSize && placed < grassCount; k++) {
+      const ox = cx + (Math.random() - 0.5) * 0.85;
+      const oz = cz + (Math.random() - 0.5) * 0.85;
       const distFactor = Math.min(1, Math.hypot(ox, oz) / 55);
-      const gy = (Math.sin(ox * 0.06) * Math.cos(oz * 0.06) * 1.15 + Math.sin(ox * 0.14 + oz * 0.11) * 0.38) * distFactor;
+      const gy = (Math.sin(ox * 0.06) * Math.cos(oz * 0.06) * 1.25 + Math.sin(ox * 0.14 + oz * 0.11) * 0.42) * distFactor;
       dummy.position.set(ox, Math.max(0, gy - 0.04), oz);
-      dummy.rotation.set((Math.random() - 0.5) * 0.28, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.28);
-      const scH = 0.74 + Math.random() * 0.94;
-      const scW = 0.86 + Math.random() * 0.66;
+      dummy.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
+      const scH = 0.78 + Math.random() * 0.96;
+      const scW = 0.9 + Math.random() * 0.68;
       dummy.scale.set(scW, scH, scW);
       dummy.updateMatrix();
       inst.setMatrixAt(placed, dummy.matrix);
 
       const shade = 0.82 + Math.random() * 0.44;
-      cVar.setRGB(shade * 1.06, shade * 0.98, shade * 0.76);
+      cVar.setRGB(shade * 0.95, shade * 1.05, shade * 0.76);
       inst.setColorAt(placed, cVar);
       placed++;
     }
@@ -623,39 +648,82 @@ function buildInstancedMeadowGrass(count = 15000) {
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   scene.add(inst);
-  return inst;
+
+  // أزهار برية متناثرة وسط العشب (أبيض، أصفر، أحمر)
+  const flowerGeo = new THREE.CircleGeometry(0.11, 7);
+  flowerGeo.rotateX(-Math.PI / 2);
+  const flowerMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.55,
+    side: THREE.DoubleSide
+  });
+  const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+  const flowerPalette = [
+    new THREE.Color(0xfafaf9),
+    new THREE.Color(0xfacc15),
+    new THREE.Color(0xfde047),
+    new THREE.Color(0xef4444)
+  ];
+
+  let fPlaced = 0;
+  while (fPlaced < flowerCount) {
+    const fx = (Math.random() - 0.5) * 115;
+    const fz = (Math.random() - 0.5) * 115;
+    if (fx > -14.8 && fx < 14.8 && fz > -3.2 && fz < 16.2) continue;
+    if (Math.abs(fx + 19 - fz * 0.12) < 2.9) continue;
+
+    const distFactor = Math.min(1, Math.hypot(fx, fz) / 55);
+    const fy = (Math.sin(fx * 0.06) * Math.cos(fz * 0.06) * 1.25 + Math.sin(fx * 0.14 + fz * 0.11) * 0.42) * distFactor;
+    dummy.position.set(fx, Math.max(0.08, fy + 0.36 + Math.random() * 0.32), fz);
+    dummy.rotation.set((Math.random() - 0.5) * 0.45, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.45);
+    const fScale = 0.65 + Math.random() * 0.95;
+    dummy.scale.set(fScale, fScale, fScale);
+    dummy.updateMatrix();
+    flowerInst.setMatrixAt(fPlaced, dummy.matrix);
+
+    const rPick = Math.random();
+    const fc = rPick < 0.45 ? flowerPalette[0] : (rPick < 0.82 ? flowerPalette[1 + (fPlaced % 2)] : flowerPalette[3]);
+    flowerInst.setColorAt(fPlaced, fc);
+    fPlaced++;
+  }
+  flowerInst.instanceMatrix.needsUpdate = true;
+  if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
+  scene.add(flowerInst);
+
+  return { grassInst: inst, flowerInst };
 }
 
-const meadowGrass = buildInstancedMeadowGrass(15000);
+const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildInstancedMeadowGrassAndFlowers(16000, 2600);
 
 const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.86 });
-const postGeo = new THREE.BoxGeometry(0.24, 1.2, 0.24);
+const postGeo = new THREE.BoxGeometry(0.24, 1.25, 0.24);
 const railGeo = new THREE.BoxGeometry(4.2, 0.14, 0.1);
-for (let i = -4; i <= 4; i++) {
+for (let i = -5; i <= 5; i++) {
   const xPos = i * 4.2;
   for (const zEdge of [-4.2, 19.5]) {
     const post = new THREE.Mesh(postGeo, fenceMat);
-    post.position.set(xPos, 0.6, zEdge); post.castShadow = true; post.receiveShadow = true;
+    post.position.set(xPos, 0.62, zEdge); post.castShadow = true; post.receiveShadow = true;
     scene.add(post);
-    if (i < 4) {
-      const rail = new THREE.Mesh(railGeo, fenceMat);
-      rail.position.set(xPos + 2.1, 0.84, zEdge); rail.castShadow = true;
-      scene.add(rail);
+    if (i < 5) {
+      for (const ry of [0.52, 0.95]) {
+        const rail = new THREE.Mesh(railGeo, fenceMat);
+        rail.position.set(xPos + 2.1, ry, zEdge); rail.castShadow = true;
+        scene.add(rail);
+      }
     }
   }
 }
 
-// صخور وحواف حقل مثل أسفل الصورة المرجعية
 const rockGeo = new THREE.DodecahedronGeometry(0.75, 1);
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8175, roughness: 0.92 });
-for (let i = 0; i < 36; i++) {
+for (let i = 0; i < 34; i++) {
   const ang = i * 2.39996;
   const rad = 22 + (i % 7) * 5.2;
   const tx = Math.cos(ang) * rad;
   const tz = Math.sin(ang) * rad;
   if (Math.abs(tx) < 18 && tz > -6 && tz < 21) continue;
   const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
-  const gy = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.15 + Math.sin(tx * 0.14 + tz * 0.11) * 0.38) * distFactor;
+  const gy = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
   const rk = new THREE.Mesh(rockGeo, rockMat);
   rk.position.set(tx, gy + 0.28, tz);
   rk.scale.set(1.4, 0.65, 1.1);
@@ -664,28 +732,9 @@ for (let i = 0; i < 36; i++) {
   scene.add(rk);
 }
 
-// أحجار وأنابيب ري سوداء على حافة الحقول الأمامية
-const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.72 });
-const pipeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 28, 10), pipeMat);
-pipeMesh.rotation.z = Math.PI / 2;
-pipeMesh.position.set(0, 0.08, 17.8);
-pipeMesh.castShadow = true;
-scene.add(pipeMesh);
-
-for (let i = 0; i < 18; i++) {
-  const rx = -13 + i * 1.55 + ((i * 7) % 5 - 2) * 0.15;
-  const rz = 18.2 + ((i * 11) % 6) * 0.22;
-  const stone = new THREE.Mesh(rockGeo, rockMat);
-  stone.position.set(rx, 0.16, rz);
-  stone.scale.set(0.55 + (i % 3) * 0.22, 0.38 + (i % 2) * 0.14, 0.48);
-  stone.rotation.set(i * 0.4, i * 1.1, i * 0.2);
-  stone.castShadow = true; stone.receiveShadow = true;
-  scene.add(stone);
-}
-
 const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(5.6, 130),
-  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xb08d63, roughness: 0.95 })
+  new THREE.PlaneGeometry(5.8, 130),
+  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xb8966c, roughness: 0.95 })
 );
 road.rotation.x = -Math.PI / 2;
 road.rotation.z = 0.12;
@@ -700,6 +749,7 @@ function makeBeacon(colorHex) {
   );
 }
 
+// أشجار واقعية متفرعة بعناقيد أوراق مائلة متناثرة
 const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.93 });
 const leafCardGeo = new THREE.PlaneGeometry(0.48, 0.27);
 const leafCardMat = new THREE.MeshStandardMaterial({
@@ -708,7 +758,7 @@ const leafCardMat = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide
 });
 
-function buildForestTreesInstanced(treeCount = 52) {
+function buildForestTreesInstanced(treeCount = 48) {
   const leafTransforms = [];
   const leafColors = [];
   const dummy = new THREE.Object3D();
@@ -729,7 +779,7 @@ function buildForestTreesInstanced(treeCount = 52) {
     const tx = Math.cos(ang) * rad;
     const tz = Math.sin(ang) * rad;
     const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
-    const ty = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.15 + Math.sin(tx * 0.14 + tz * 0.11) * 0.38) * distFactor;
+    const ty = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
     const rotY = i * 1.25;
 
     const tree = new THREE.Group();
@@ -770,7 +820,7 @@ function buildForestTreesInstanced(treeCount = 52) {
     scene.add(tree);
 
     for (const anchor of tipAnchors) {
-      for (let l = 0; l < 28; l++) {
+      for (let l = 0; l < 26; l++) {
         const a1 = Math.random() * Math.PI * 2;
         const a2 = (Math.random() - 0.35) * Math.PI * 0.7;
         const dist = 0.25 + Math.random() * 1.38 * sc;
@@ -810,7 +860,120 @@ function buildForestTreesInstanced(treeCount = 52) {
   return leafInst;
 }
 
-const forestLeaves = buildForestTreesInstanced(52);
+const forestLeaves = buildForestTreesInstanced(48);
+
+// بيت ريفي فاتح مع نوافذ وشرفة
+const farmHouse = new THREE.Group();
+const hWall = new THREE.Mesh(
+  new THREE.BoxGeometry(7.4, 4.5, 5.6),
+  new THREE.MeshStandardMaterial({ color: 0xeae5db, roughness: 0.85 })
+);
+hWall.position.y = 2.25; hWall.castShadow = true; hWall.receiveShadow = true;
+
+const hRoofL = new THREE.Mesh(
+  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
+);
+hRoofL.position.set(0, 5.2, -1.25); hRoofL.rotation.x = 0.42; hRoofL.castShadow = true;
+
+const hRoofR = new THREE.Mesh(
+  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
+);
+hRoofR.position.set(0, 5.2, 1.25); hRoofR.rotation.x = -0.42; hRoofR.castShadow = true;
+
+const winMat = new THREE.MeshStandardMaterial({ color: 0x29323c, roughness: 0.2, metalness: 0.6 });
+for (const wx of [-1.8, 1.8]) {
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.12), winMat);
+  win.position.set(wx, 2.5, 2.82);
+  farmHouse.add(win);
+}
+
+const porchMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.88 });
+const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.16, 1.8), new THREE.MeshStandardMaterial({ color: 0x7c8288, roughness: 0.6, metalness: 0.4 }));
+porchRoof.position.set(0, 2.85, 3.3); porchRoof.rotation.x = -0.22; porchRoof.castShadow = true;
+for (const px of [-3.3, 0, 3.3]) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.85, 8), porchMat);
+  post.position.set(px, 1.42, 4.0); post.castShadow = true;
+  farmHouse.add(post);
+}
+farmHouse.add(hWall, hRoofL, hRoofR, porchRoof);
+farmHouse.position.set(-22, 0, -14);
+farmHouse.rotation.y = 0.25;
+scene.add(farmHouse);
+
+// حظيرة حمراء قوسية السقف بتفاصيل واجهة وأبواب
+const redBarn = new THREE.Group();
+const bBody = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.6, 6.8), new THREE.MeshStandardMaterial({ color: 0xa12222, roughness: 0.76 }));
+bBody.position.y = 2.3; bBody.castShadow = true; bBody.receiveShadow = true;
+
+const archRoof = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.4, 4.4, 7.2, 16, 1, false, 0, Math.PI),
+  new THREE.MeshStandardMaterial({ color: 0xd6d9de, roughness: 0.45, metalness: 0.5 })
+);
+archRoof.rotation.set(0, 0, Math.PI / 2);
+archRoof.rotation.y = Math.PI / 2;
+archRoof.position.y = 4.6;
+archRoof.castShadow = true;
+
+const bDoor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.9, 0.22), new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.88 }));
+bDoor.position.set(0, 1.45, 3.42);
+redBarn.add(bBody, archRoof, bDoor);
+redBarn.position.set(22, 0, -16);
+redBarn.rotation.y = -0.22;
+scene.add(redBarn);
+
+// طاحونة هوائية معدنية ذات مراوح دوارة
+const windmill = new THREE.Group();
+const wmMat = new THREE.MeshStandardMaterial({ color: 0x7a7f85, roughness: 0.5, metalness: 0.65 });
+const wmLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg1.position.set(-1.1, 6.25, -1.1); wmLeg1.rotation.set(0.12, 0, -0.12); wmLeg1.castShadow = true;
+const wmLeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg2.position.set(1.1, 6.25, -1.1); wmLeg2.rotation.set(0.12, 0, 0.12); wmLeg2.castShadow = true;
+const wmLeg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg3.position.set(-1.1, 6.25, 1.1); wmLeg3.rotation.set(-0.12, 0, -0.12); wmLeg3.castShadow = true;
+const wmLeg4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg4.position.set(1.1, 6.25, 1.1); wmLeg4.rotation.set(-0.12, 0, 0.12); wmLeg4.castShadow = true;
+
+const rotorGroup = new THREE.Group();
+rotorGroup.position.set(0, 12.6, 1.0);
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.35, 12), wmMat);
+hub.rotation.x = Math.PI / 2;
+rotorGroup.add(hub);
+for (let b = 0; b < 12; b++) {
+  const ang = (b / 12) * Math.PI * 2;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.65, 0.04), new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.45, metalness: 0.5 }));
+  blade.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
+  blade.rotation.z = ang - Math.PI / 2;
+  rotorGroup.add(blade);
+}
+windmill.add(wmLeg1, wmLeg2, wmLeg3, wmLeg4, rotorGroup);
+windmill.position.set(6, 0, -18);
+scene.add(windmill);
+
+// أبقار أبيض وأسود قرب الحظيرة
+function buildCow(x, z, rotY) {
+  const cow = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.78 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x222224, roughness: 0.82 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 2.0), whiteMat);
+  body.position.y = 1.05; body.castShadow = true;
+  const spot = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.55, 0.85), blackMat);
+  spot.position.set(0, 1.15, -0.2);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.55, 0.65), blackMat);
+  head.position.set(0, 1.25, 1.22); head.castShadow = true;
+  cow.add(body, spot, head);
+  for (const [lx, lz] of [[-0.35, 0.68], [0.35, 0.68], [-0.35, -0.68], [0.35, -0.68]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.65, 8), whiteMat);
+    leg.position.set(lx, 0.325, lz); leg.castShadow = true;
+    cow.add(leg);
+  }
+  cow.position.set(x, 0, z);
+  cow.rotation.y = rotY;
+  scene.add(cow);
+}
+buildCow(17.5, -11.5, 0.6);
+buildCow(20.5, -10.5, -0.4);
 
 const wellPos = new THREE.Vector3(-12, 0, -7.5);
 const wellGroup = new THREE.Group();
@@ -834,15 +997,13 @@ siloGroup.add(sBody, sRoof, sBeacon);
 siloGroup.position.copy(siloPos);
 scene.add(siloGroup);
 
-// بناء حقول سنابل كثيفة جداً ومائلة مع السفا (الأشواك) مثل الصورة المرجعية بـ InstancedMesh
+// حقول سنابل كثيفة مائلة مع السفا
 const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, bumpMap: soilTex, bumpScale: 0.08, roughness: 0.95 });
 const plots = [];
 const STEMS_PER_PLOT = 240;
 
-// ساق مائلة + سنبلة رفيعة + سفا (أشواك) في هندسة مجمعة واحدة لكل سنبلة
 function buildDenseSpikeGeometry() {
   const geo = new THREE.BufferGeometry();
-  // ساق رفيعة مائلة قليلاً (y من 0 إلى 0.95، ميل نحو +x و -z كأنها تميل مع الريح)
   const positions = [];
   const colors = [];
 
@@ -865,7 +1026,6 @@ function buildDenseSpikeGeometry() {
     );
   }
 
-  // ساق مائلة
   pushQuad(
     [-0.015, 0.0, 0.0],
     [ 0.015, 0.0, 0.0],
@@ -877,7 +1037,6 @@ function buildDenseSpikeGeometry() {
     [0.42, 0.48, 0.22]
   );
 
-  // سنبلة مائلة على الطرف العلوي
   pushQuad(
     [ 0.11, 0.88, -0.05],
     [ 0.17, 0.88, -0.05],
@@ -889,7 +1048,6 @@ function buildDenseSpikeGeometry() {
     [0.64, 0.58, 0.30]
   );
 
-  // سفا (أشواك رفيعة طويلة تميل للأمام والأعلى مثل القمح والشعير في الصورة)
   const awnTips = [
     [0.46, 1.44, -0.14],
     [0.52, 1.38, -0.09],
@@ -986,18 +1144,16 @@ function updatePlotSpikes(pl, timeSec) {
     spikeInst.setMatrixAt(idx, dummy.matrix);
 
     if (pl.stage === 3) {
-      // زيتوني-ذهبي قريب من الصورة المرجعية عند النضج
       cSpike.setRGB(
-        0.92 * seed.shadeJitter,
-        0.86 * seed.shadeJitter,
-        0.58 * seed.shadeJitter
+        0.96 * seed.shadeJitter,
+        0.84 * seed.shadeJitter,
+        0.46 * seed.shadeJitter
       );
     } else {
-      // أخضر زيتوني طبيعي أثناء النمو
       cSpike.setRGB(
-        0.74 * seed.shadeJitter,
+        0.72 * seed.shadeJitter,
         0.95 * seed.shadeJitter,
-        0.66 * seed.shadeJitter
+        0.64 * seed.shadeJitter
       );
     }
     spikeInst.setColorAt(idx, cSpike);
@@ -1008,52 +1164,80 @@ for (const pl of plots) updatePlotSpikes(pl, 0);
 spikeInst.instanceMatrix.needsUpdate = true;
 if (spikeInst.instanceColor) spikeInst.instanceColor.needsUpdate = true;
 
+// آلة حصاد صفراء بتفاصيل الهيدر والأسطوانة الدوارة والكابينة والأنبوب
 const harvesterGroup = new THREE.Group();
-const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.95, 4.8), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.44, metalness: 0.32 }));
-hChassis.position.set(0, 1.6, 0); hChassis.castShadow = true;
-const hCabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.5 }));
-hCabin.position.set(0, 3.15, 0.4); hCabin.castShadow = true;
-const hRoof = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.2, 2.25), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.45 }));
-hRoof.position.set(0, 3.9, 0.4); hRoof.castShadow = true;
-const hGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.7), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.1, metalness: 0.7 }));
-hGlass.position.set(0, 3.15, 0.55);
-const hHeader = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.62, 1.15), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5, metalness: 0.35 }));
-hHeader.position.set(0, 0.72, 2.9); hHeader.castShadow = true;
-const hAuger = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 3.7, 8), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.45, metalness: 0.35 }));
-hAuger.position.set(2.1, 3.55, -0.6); hAuger.rotation.z = -0.55; hAuger.castShadow = true;
+const yellowMat = new THREE.MeshStandardMaterial({ color: 0xe6b817, roughness: 0.38, metalness: 0.35 });
+const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5, metalness: 0.65 });
+
+const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.05, 5.0), yellowMat);
+hChassis.position.set(0, 1.65, 0); hChassis.castShadow = true;
+
+const hHopper = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.95, 2.5), darkSteelMat);
+hHopper.position.set(0, 3.15, -0.35); hHopper.castShadow = true;
+
+const hCabin = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.45, 2.05), darkSteelMat);
+hCabin.position.set(0, 3.15, 1.15); hCabin.castShadow = true;
+
+const hRoof = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.22, 2.3), yellowMat);
+hRoof.position.set(0, 3.98, 1.15); hRoof.castShadow = true;
+
+const hGlass = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.05, 1.75), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.1, metalness: 0.7 }));
+hGlass.position.set(0, 3.15, 1.25);
+
+const hHeaderBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.58, 1.35), yellowMat);
+hHeaderBase.position.set(0, 0.68, 3.25); hHeaderBase.castShadow = true;
+
+const reelGroup = new THREE.Group();
+reelGroup.position.set(0, 1.38, 3.55);
+const reelBar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5.9, 10), darkSteelMat);
+reelBar.rotation.z = Math.PI / 2;
+reelGroup.add(reelBar);
+for (let r = 0; r < 6; r++) {
+  const ang = (r / 6) * Math.PI * 2;
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(5.85, 0.04, 0.06), yellowMat);
+  slat.position.set(0, Math.sin(ang) * 0.42, Math.cos(ang) * 0.42);
+  reelGroup.add(slat);
+}
+
+const hAuger = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 4.1, 10), darkSteelMat);
+hAuger.position.set(2.35, 3.65, -0.85); hAuger.rotation.z = -0.58; hAuger.castShadow = true;
 
 const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
 const hLightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.12), lightMat);
-hLightL.position.set(-1.0, 2.05, 2.42);
+hLightL.position.set(-1.05, 2.05, 2.52);
 const hLightR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.12), lightMat);
-hLightR.position.set(1.0, 2.05, 2.42);
+hLightR.position.set(1.05, 2.05, 2.52);
 
-const wheelGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.68, 16);
+const wheelGeo = new THREE.CylinderGeometry(0.96, 0.96, 0.72, 16);
 wheelGeo.rotateZ(Math.PI / 2);
 const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
 const wheels = [];
-for (const [wx, wy, wz] of [[-1.65, 0.92, 1.5], [1.65, 0.92, 1.5], [-1.55, 0.82, -1.6], [1.55, 0.82, -1.6]]) {
+for (const [wx, wy, wz] of [[-1.72, 0.96, 1.55], [1.72, 0.96, 1.55], [-1.55, 0.82, -1.65], [1.55, 0.82, -1.65]]) {
   const wh = new THREE.Mesh(wheelGeo, wheelMat);
   wh.position.set(wx, wy, wz); wh.castShadow = true;
   harvesterGroup.add(wh);
   wheels.push(wh);
 }
-const hBeacon = makeBeacon(0xfacc15); hBeacon.position.set(0, 5.2, 0);
-harvesterGroup.add(hChassis, hCabin, hRoof, hGlass, hHeader, hAuger, hLightL, hLightR, hBeacon);
+const hBeacon = makeBeacon(0xfacc15); hBeacon.position.set(0, 5.2, 1.15);
+harvesterGroup.add(hChassis, hHopper, hCabin, hRoof, hGlass, hHeaderBase, reelGroup, hAuger, hLightL, hLightR, hBeacon);
 harvesterGroup.position.set(4, 0, 2.5);
 scene.add(harvesterGroup);
 
 function buildCharacter(shirtHex, pantsHex, options = {}) {
   const g = new THREE.Group();
   const skinMat = new THREE.MeshStandardMaterial({ color: options.skinHex || 0xe0ac7b, roughness: 0.68 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.74 });
+  const shirtMat = new THREE.MeshStandardMaterial({
+    map: options.usePlaid ? plaidTex : null,
+    color: options.usePlaid ? 0xffffff : shirtHex,
+    roughness: 0.74
+  });
   const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.82 });
-  const beltMat = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.85 });
+  const denimStrapMat = new THREE.MeshStandardMaterial({ color: 0x2b4c7e, roughness: 0.8 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.82 });
+  const buckleMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.75 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.88 });
   const hairMat = new THREE.MeshStandardMaterial({ color: options.hairHex || 0x3b2314, roughness: 0.78 });
-  const packMat = new THREE.MeshStandardMaterial({ color: 0x2f383d, roughness: 0.86 });
-  const gunMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.45, metalness: 0.6 });
-  const stockMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.75 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0x6e4726, roughness: 0.84 });
 
   const bodyRoot = new THREE.Group();
   bodyRoot.position.y = 0.94;
@@ -1063,37 +1247,21 @@ function buildCharacter(shirtHex, pantsHex, options = {}) {
   torso.position.y = 0.38;
   torso.castShadow = true;
 
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.07, 12), beltMat);
+  if (options.hasOveralls) {
+    const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.46), denimStrapMat);
+    strapL.position.set(-0.14, 0.38, 0.01); strapL.castShadow = true;
+    const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.46), denimStrapMat);
+    strapR.position.set(0.14, 0.38, 0.01); strapR.castShadow = true;
+    bodyRoot.add(strapL, strapR);
+  }
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.08, 12), beltMat);
   belt.position.y = 0.04;
   belt.castShadow = true;
 
-  if (options.hasBackpack !== false) {
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.46, 0.22), packMat);
-    pack.position.set(0, 0.44, -0.24);
-    pack.rotation.x = -0.08;
-    pack.castShadow = true;
-
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.08), packMat);
-    pocket.position.set(0, 0.36, -0.36);
-    pocket.castShadow = true;
-
-    const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.28), beltMat);
-    strapL.position.set(-0.15, 0.42, -0.12);
-    const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.28), beltMat);
-    strapR.position.set(0.15, 0.42, -0.12);
-
-    const rifleBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 1.15, 8), gunMat);
-    rifleBarrel.position.set(-0.19, 0.68, -0.28);
-    rifleBarrel.rotation.x = 0.22;
-    rifleBarrel.castShadow = true;
-
-    const rifleStock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.11), stockMat);
-    rifleStock.position.set(-0.19, 0.12, -0.16);
-    rifleStock.rotation.x = 0.22;
-    rifleStock.castShadow = true;
-
-    bodyRoot.add(pack, pocket, strapL, strapR, rifleBarrel, rifleStock);
-  }
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.03), buckleMat);
+  buckle.position.set(0, 0.04, 0.23);
+  bodyRoot.add(buckle);
 
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.105, 0.13, 10), skinMat);
   neck.position.y = 0.78;
@@ -1111,12 +1279,21 @@ function buildCharacter(shirtHex, pantsHex, options = {}) {
   hairCap.rotation.x = -0.18;
   hairCap.castShadow = true;
 
-  const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 10), hairMat);
-  ponytail.position.set(0, 0.02, -0.25);
-  ponytail.rotation.x = -0.85;
-  ponytail.castShadow = true;
+  if (options.hasHat) {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.03, 18), hatMat);
+    brim.position.set(0, 0.14, 0.02); brim.rotation.x = 0.06; brim.castShadow = true;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 0.17, 14), hatMat);
+    crown.position.set(0, 0.22, 0.0); crown.castShadow = true;
+    headGroup.add(brim, crown);
+  } else {
+    const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 10), hairMat);
+    ponytail.position.set(0, 0.02, -0.25);
+    ponytail.rotation.x = -0.85;
+    ponytail.castShadow = true;
+    headGroup.add(ponytail);
+  }
 
-  headGroup.add(head, hairCap, ponytail);
+  headGroup.add(head, hairCap);
 
   function makeArm(side) {
     const shoulder = new THREE.Group();
@@ -1139,11 +1316,25 @@ function buildCharacter(shirtHex, pantsHex, options = {}) {
 
     elbow.add(lower, hand);
     shoulder.add(upper, elbow);
-    return { shoulder, elbow };
+    return { shoulder, elbow, hand };
   }
 
   const leftArmObj = makeArm(-1);
   const rightArmObj = makeArm(1);
+
+  if (options.hasShovel) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.78 }));
+    shaft.position.set(0, -0.45, 0.35);
+    shaft.rotation.x = 0.65;
+    shaft.castShadow = true;
+
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.02), darkSteelMat);
+    blade.position.set(0, -0.95, 0.76);
+    blade.rotation.x = 0.65;
+    blade.castShadow = true;
+    rightArmObj.hand.add(shaft, blade);
+  }
+
   bodyRoot.add(torso, belt, neck, headGroup, leftArmObj.shoulder, rightArmObj.shoulder);
 
   function makeLeg(side) {
@@ -1240,18 +1431,29 @@ function animateCharacter(g, moving, dt) {
   }
 }
 
-const playerGroup = buildCharacter(0x232e38, 0x1c2024, { skinHex: 0xe3b082, hairHex: 0x382214, hasBackpack: true });
+const playerGroup = buildCharacter(0x6e2228, 0x2a456b, {
+  skinHex: 0xd9a070,
+  hairHex: 0x2b190e,
+  usePlaid: true,
+  hasOveralls: true,
+  hasHat: true,
+  hasShovel: true
+});
 playerGroup.position.set(-2, 0, 19.2);
 scene.add(playerGroup);
 
-const helperGroup = buildCharacter(0x3b4d3b, 0x2b2927, { skinHex: 0xd9a777, hairHex: 0x4a3525, hasBackpack: true });
+const helperGroup = buildCharacter(0x3b4d3b, 0x2b2927, {
+  skinHex: 0xd9a777,
+  hairHex: 0x4a3525,
+  hasHat: true
+});
 helperGroup.position.set(6, 0, 8);
 scene.add(helperGroup);
 
 const raiders = [];
 function spawnRaider() {
   if (raiders.length >= 3) return;
-  const m = buildCharacter(0x5c2323, 0x18181b, { skinHex: 0xc9966b, hairHex: 0x1f1916, hasBackpack: false });
+  const m = buildCharacter(0x5c2323, 0x18181b, { skinHex: 0xc9966b, hairHex: 0x1f1916 });
   const ang = Math.random() * Math.PI * 2;
   m.position.set(Math.cos(ang) * 32, 0, Math.sin(ang) * 32);
   scene.add(m);
@@ -1514,16 +1716,18 @@ function tick(now) {
   if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
 
   const dayFactor = 0.5 + 0.5 * Math.cos((game.time - 0.3) * Math.PI * 2);
-  sun.intensity = 1.05 + dayFactor * 1.1;
-  rimLight.intensity = 0.45 + dayFactor * 0.4;
-  hemi.intensity = 0.78 + dayFactor * 0.45;
-  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xc9c6ba), dayFactor);
+  sun.intensity = 1.05 + dayFactor * 1.25;
+  rimLight.intensity = 0.45 + dayFactor * 0.45;
+  hemi.intensity = 0.78 + dayFactor * 0.48;
+  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xd5dfd8), dayFactor);
   skyUniforms.horizonColor.value.copy(skyCol);
-  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x6e7b85), dayFactor);
+  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x5b7e96), dayFactor);
   scene.fog.color.copy(skyCol);
 
   meadowGrass.rotation.z = Math.sin(now * 0.0014) * 0.012;
+  wildFlowers.rotation.z = Math.sin(now * 0.0014) * 0.012;
   forestLeaves.rotation.z = Math.sin(now * 0.0011) * 0.006;
+  rotorGroup.rotation.z += dt * 1.6;
 
   game.hunger = Math.max(0, game.hunger - dt * 0.5);
   game.thirst = Math.max(0, game.thirst - dt * 0.65);
@@ -1545,6 +1749,7 @@ function tick(now) {
       harvesterGroup.position.z = Math.max(-45, Math.min(45, harvesterGroup.position.z + (dirZ / mag) * spd * dt));
       harvesterGroup.rotation.y = Math.atan2(dirX / mag, dirZ / mag);
       for (const wh of wheels) wh.rotation.x += dt * 7;
+      reelGroup.rotation.x += dt * 6;
     }
     playerGroup.position.copy(harvesterGroup.position);
 
@@ -1669,7 +1874,7 @@ function tick(now) {
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
   camera.lookAt(target.x, target.y + 1.55, target.z);
 
-  let hint = 'حقول السنابل أمامك';
+  let hint = 'المروج والأزهار والبيوت أمامك';
   if (distXZ(target, harvesterGroup.position) < 6.5 && !game.inHarvester) hint = 'اضغط زرع/حصاد لركوب الحصادة';
   else if (distXZ(target, wellPos) < 7) hint = 'اضغط زرع/حصاد لتعبئة الماء';
   else if (distXZ(target, siloPos) < 8.5) hint = 'اضغط زرع/حصاد لخبز القمح';
@@ -1696,4 +1901,3 @@ requestAnimationFrame(tick);
 </script>
 </body>
 </html>
-
