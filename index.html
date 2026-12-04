@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D v4 — بقاء وزراعة وحصاد</title>
+<title>أفق الحصاد 3D v60 — بقاء وزراعة وحصاد</title>
 <style>
   :root {
     --panel: rgba(10, 16, 22, 0.76);
@@ -273,7 +273,7 @@
     <div class="room-pill">
       <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
       <span id="dayTxt">☀️ 1</span>
-      <span style="color:#94a3b8">v4</span>
+      <span style="color:#fbbf24">v60</span>
       <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
       <button class="mini-btn go" onclick="copyLink()">رابط</button>
     </div>
@@ -321,7 +321,7 @@
 
 <div id="roomModal" class="modal-bg">
   <div class="modal-card">
-    <h3>إعدادات الغرفة والذكاء الاصطناعي (v4)</h3>
+    <h3>إعدادات الغرفة والذكاء الاصطناعي (v60)</h3>
     <p>
       أدخل مفتاح <strong>Gemini API</strong> اختيارياً لتوليد توجيهات ذكية حية، أو العب مباشرة بالمنطق الذكي المدمج.
     </p>
@@ -340,6 +340,7 @@
 </div>
 
 <script>
+const GAME_VERSION = 'v60';
 const urlP = new URLSearchParams(location.search);
 let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
 let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
@@ -377,7 +378,7 @@ function createTexture(baseColor, grainColor, density = 2000, repeatX = 1, repea
 
 const groundTex = createTexture('#496b2f', '#274016', 3000, 34, 34);
 const soilTex = createTexture('#563820', '#29170b', 1200, 2, 2);
-const barkTex = createTexture('#5a3921', '#2b180b', 900, 1, 2);
+const barkTex = createTexture('#54341e', '#261408', 950, 1, 3);
 const woodTex = createTexture('#7c5230', '#3d2512', 800, 2, 1);
 
 const wrap = document.getElementById('sceneWrap');
@@ -429,7 +430,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// سياج خشبي حول منطقة الحقول الرئيسية
+// سياج خشبي حول منطقة الحقول
 const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 });
 const postGeo = new THREE.BoxGeometry(0.26, 1.25, 0.26);
 const railGeo = new THREE.BoxGeometry(4.2, 0.16, 0.12);
@@ -448,8 +449,8 @@ for (let i = -4; i <= 4; i++) {
 }
 
 // خصل عشب وصخور
-const tuftGeo = new THREE.ConeGeometry(0.14, 0.62, 4);
-const tuftMat = new THREE.MeshStandardMaterial({ color: 0x678e39, roughness: 0.85 });
+const tuftGeo = new THREE.ConeGeometry(0.12, 0.58, 4);
+const tuftMat = new THREE.MeshStandardMaterial({ color: 0x5c8232, roughness: 0.86 });
 const rockGeo = new THREE.DodecahedronGeometry(0.72, 0);
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
 
@@ -467,7 +468,7 @@ for (let i = 0; i < 85; i++) {
     scene.add(rk);
   } else {
     const tf = new THREE.Mesh(tuftGeo, tuftMat);
-    tf.position.set(tx, 0.31, tz);
+    tf.position.set(tx, 0.29, tz);
     scene.add(tf);
   }
 }
@@ -489,22 +490,56 @@ function makeBeacon(colorHex) {
   );
 }
 
-const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 });
-const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2f6827, roughness: 0.8 });
-const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x4f8030, roughness: 0.8 });
-for (let i = 0; i < 44; i++) {
-  const ang = (i / 44) * Math.PI * 2;
-  const rad = 36 + (i % 4) * 8.5;
+// أشجار متعددة الطبقات والأغصان
+const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 });
+const foliageMats = [
+  new THREE.MeshStandardMaterial({ color: 0x255820, roughness: 0.82 }),
+  new THREE.MeshStandardMaterial({ color: 0x356e27, roughness: 0.8 }),
+  new THREE.MeshStandardMaterial({ color: 0x4b7e2e, roughness: 0.78 })
+];
+
+function buildRealisticTree(scale = 1) {
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.65, 4.5, 7), trunkMat);
-  trunk.position.y = 2.25; trunk.castShadow = true;
-  const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.65, 1), i % 2 === 0 ? leafMat1 : leafMat2);
-  c1.position.set(0, 5.5, 0); c1.castShadow = true;
-  const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.95, 1), leafMat2);
-  c2.position.set(1.25, 4.65, 0.7); c2.castShadow = true;
-  tree.add(trunk, c1, c2);
-  tree.position.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
-  scene.add(tree);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.56, 3.8, 8), trunkMat);
+  trunk.position.y = 1.9;
+  trunk.castShadow = true;
+  trunk.receiveShadow = true;
+  tree.add(trunk);
+
+  const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 1.7, 6), trunkMat);
+  b1.position.set(0.55, 2.9, 0.2); b1.rotation.z = -0.65; b1.castShadow = true;
+  const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 1.5, 6), trunkMat);
+  b2.position.set(-0.5, 3.1, -0.25); b2.rotation.z = 0.62; b2.castShadow = true;
+  tree.add(b1, b2);
+
+  const clusterSpecs = [
+    [0, 4.7, 0, 1.85, 0],
+    [1.15, 4.1, 0.45, 1.45, 1],
+    [-1.1, 4.2, -0.4, 1.5, 2],
+    [0.35, 5.5, -0.6, 1.35, 2],
+    [-0.4, 4.8, 0.85, 1.3, 1]
+  ];
+  for (const [cx, cy, cz, rad, mi] of clusterSpecs) {
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), foliageMats[mi]);
+    leaf.position.set(cx, cy, cz);
+    leaf.scale.set(1.15, 0.85, 1.15);
+    leaf.castShadow = true;
+    leaf.receiveShadow = true;
+    tree.add(leaf);
+  }
+
+  tree.scale.setScalar(scale);
+  return tree;
+}
+
+for (let i = 0; i < 42; i++) {
+  const ang = (i / 42) * Math.PI * 2;
+  const rad = 36 + (i % 4) * 8.5;
+  const sc = 0.85 + (i % 5) * 0.12;
+  const t = buildRealisticTree(sc);
+  t.position.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+  t.rotation.y = i * 1.1;
+  scene.add(t);
 }
 
 const wellPos = new THREE.Vector3(-12, 0, -7.5);
@@ -529,12 +564,31 @@ siloGroup.add(sBody, sRoof, sBeacon);
 siloGroup.position.copy(siloPos);
 scene.add(siloGroup);
 
-// حقول قمح كثيفة
+// حقول قمح بسنابل وساق ورأس سنبلة
 const plots = [];
-const stalkGeo = new THREE.ConeGeometry(0.16, 1.5, 5);
-const ripeMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.6 });
-const growMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.75 });
+const stemGeo = new THREE.CylinderGeometry(0.032, 0.045, 1.25, 4);
+const earGeo = new THREE.ConeGeometry(0.085, 0.36, 5);
+const ripeStemMat = new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.68 });
+const ripeEarMat = new THREE.MeshStandardMaterial({ color: 0xf5be28, roughness: 0.58 });
+const growStemMat = new THREE.MeshStandardMaterial({ color: 0x4d7c1d, roughness: 0.78 });
+const growEarMat = new THREE.MeshStandardMaterial({ color: 0x76a82b, roughness: 0.72 });
 const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.95 });
+
+function buildWheatCluster() {
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(stemGeo, ripeStemMat);
+  stem.position.y = 0.625;
+  stem.castShadow = true;
+
+  const ear = new THREE.Mesh(earGeo, ripeEarMat);
+  ear.position.set(0.02, 1.32, 0);
+  ear.rotation.z = -0.14;
+  ear.castShadow = true;
+
+  g.add(stem, ear);
+  g.userData = { stem, ear, phase: Math.random() * Math.PI * 2 };
+  return g;
+}
 
 for (let r = 0; r < 5; r++) {
   for (let c = 0; c < 7; c++) {
@@ -546,14 +600,15 @@ for (let r = 0; r < 5; r++) {
     scene.add(patch);
 
     const stalks = [];
-    for (let s = 0; s < 14; s++) {
-      const col7 = s % 7;
-      const row2 = Math.floor(s / 7);
-      const st = new THREE.Mesh(stalkGeo, ripeMat);
-      st.position.set(px - 1.35 + col7 * 0.45, 0.75, pz - 0.65 + row2 * 1.3);
-      st.castShadow = true;
-      scene.add(st);
-      stalks.push(st);
+    for (let s = 0; s < 15; s++) {
+      const col5 = s % 5;
+      const row3 = Math.floor(s / 5);
+      const cl = buildWheatCluster();
+      const jx = ((s * 17) % 10 - 5) * 0.025;
+      const jz = ((s * 29) % 10 - 5) * 0.025;
+      cl.position.set(px - 1.25 + col5 * 0.62 + jx, 0.12, pz - 0.9 + row3 * 0.9 + jz);
+      scene.add(cl);
+      stalks.push(cl);
     }
 
     plots.push({
@@ -565,7 +620,7 @@ for (let r = 0; r < 5; r++) {
   }
 }
 
-// الحصادة الزراعية مع عجلات تدور ورأس حصاد
+// الحصادة الزراعية
 const harvesterGroup = new THREE.Group();
 const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.05, 4.9), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.42, metalness: 0.35 }));
 hChassis.position.set(0, 1.65, 0); hChassis.castShadow = true;
@@ -878,14 +933,14 @@ function saveSettings() {
     room = v;
     localStorage.setItem('hh3d_room', room);
     document.getElementById('roomTxt').textContent = room;
-    history.replaceState({}, '', `${location.pathname}?room=${encodeURIComponent(room)}&v=4`);
+    history.replaceState({}, '', `${location.pathname}?room=${encodeURIComponent(room)}&ver=${GAME_VERSION}`);
   }
   closeModal();
   toast('تم حفظ الإعدادات');
   refreshAIDirective();
 }
 function copyLink() {
-  const u = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}&v=4`;
+  const u = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}&ver=${GAME_VERSION}`;
   if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast('تم نسخ الرابط!')).catch(() => prompt('انسخ الرابط:', u));
   else prompt('انسخ الرابط:', u);
 }
@@ -974,22 +1029,21 @@ function tick(now) {
     animateCharacter(helperGroup, false, dt);
   }
 
-  const sway = Math.sin(now * 0.0022) * 0.065;
   for (const pl of plots) {
     if (pl.stage === 1 || pl.stage === 2) {
       pl.growth += dt * 0.15;
       if (pl.growth >= 1) { pl.growth = 0; pl.stage += 1; }
     }
-    for (const st of pl.stalks) {
+    for (const cl of pl.stalks) {
       if (pl.stage === 0) {
-        st.visible = false;
+        cl.visible = false;
       } else {
-        st.visible = true;
-        const sc = pl.stage === 1 ? 0.35 : (pl.stage === 2 ? 0.72 : 1.05);
-        st.scale.set(1, sc, 1);
-        st.position.y = 0.72 * sc;
-        st.rotation.z = sway;
-        st.material = pl.stage === 3 ? ripeMat : growMat;
+        cl.visible = true;
+        const sc = pl.stage === 1 ? 0.36 : (pl.stage === 2 ? 0.72 : 1.05);
+        cl.scale.set(1, sc, 1);
+        cl.rotation.z = Math.sin(now * 0.0022 + cl.userData.phase) * 0.07;
+        cl.userData.stem.material = pl.stage === 3 ? ripeStemMat : growStemMat;
+        cl.userData.ear.material = pl.stage === 3 ? ripeEarMat : growEarMat;
       }
     }
   }
@@ -1051,4 +1105,3 @@ requestAnimationFrame(tick);
 </script>
 </body>
 </html>
-
