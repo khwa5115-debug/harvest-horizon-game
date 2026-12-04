@@ -1,7 +1,1900 @@
-<!doctype html>
+لزيادة البعد بين الكاميرا والشخصية في v15000-MEADOW، نرفع قيمة camDist الافتراضية (مثلاً من 12.0 إلى 18.5 أو 22.0)، ونسمح بالتحكم بالبعد أو توسيع مدى camPitch ليظهر الشخص والمروج والحصادة والبيوت بزاوية أوسع.
+التعديلات المطلوبة في الكود:
+ * في كائن game، غيّر camDist إلى 19.5 (ويمكنك جعله 24 إذا أردت رؤية أوسع للمزرعة والبيوت).
+ * في tick(now)، ارفع ارتفاع نقطة النظر قليلاً (target.y + 1.9) ليظل الشخص في المنتصف مع مساحة أوسع حوله.
+كود index.html المحدّث (v15000-MEADOW-CAM)
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أفق الحصاد 3D</title></head>
-<body><script>
-const compressed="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";
-const bytes=Uint8Array.from(atob(compressed),c=>c.charCodeAt(0));
-new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(html=>{document.open();document.write(html);document.close();});
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>أفق الحصاد 3D v15000-MEADOW — كاميرا أوسع ومروج وبيوت</title>
+<style>
+  :root {
+    --panel: rgba(11, 15, 18, 0.78);
+    --border: rgba(255, 255, 255, 0.16);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --gold: #fbbf24;
+    --green: #22c55e;
+    --blue: #38bdf8;
+    --red: #ef4444;
+    --accent: #ea580c;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #121619;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, sans-serif;
+    touch-action: none;
+  }
+  #sceneWrap {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hud-top {
+    position: fixed;
+    top: env(safe-area-inset-top, 8px);
+    left: 10px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .hud-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .vitals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(70px, 1fr));
+    gap: 5px;
+    flex: 1 1 280px;
+    pointer-events: auto;
+  }
+  .v-card {
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .v-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .v-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    overflow: hidden;
+  }
+  .v-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .room-pill, .res-pill {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 8px;
+    font-size: 11px;
+    pointer-events: auto;
+  }
+  .res-pill strong { color: var(--gold); }
+
+  .ai-banner {
+    background: rgba(20, 23, 20, 0.88);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    color: #fef3c7;
+    pointer-events: auto;
+    max-width: 100%;
+  }
+
+  .mini-btn {
+    background: rgba(255,255,255,0.12);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mini-btn.go { background: var(--accent); border-color: transparent; }
+
+  .toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 8px) + 148px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    background: rgba(11, 15, 18, 0.92);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  .joy-wrap {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 12px) + 18px);
+    left: 18px;
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(255,255,255,0.24);
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .joy-knob {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fb923c, #c2410c);
+    border: 2px solid rgba(255,255,255,0.65);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+
+  .pad-right {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 12px) + 14px);
+    right: 14px;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: repeat(2, 72px);
+    gap: 8px;
+  }
+  .p-btn {
+    height: 54px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .p-btn:active { transform: scale(0.95); }
+  .p-btn.farm { border-color: rgba(34, 197, 94, 0.7); background: rgba(21, 128, 61, 0.35); }
+  .p-btn.act  { border-color: rgba(239, 68, 68, 0.7); background: rgba(185, 28, 28, 0.35); }
+  .p-btn.eat  { border-color: rgba(251, 191, 36, 0.7); background: rgba(161, 98, 7, 0.35); }
+  .p-btn.drk  { border-color: rgba(56, 189, 248, 0.7); background: rgba(3, 105, 161, 0.35); }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.74);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 420px;
+    background: #13191d;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .modal-card h3 { margin: 0 0 8px; color: var(--gold); font-size: 16px; }
+  .modal-card p { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .modal-card input {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0b1115;
+    color: var(--text);
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .modal-card label {
+    display: block;
+    font-size: 11.5px;
+    color: #e2e8f0;
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+</style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+
+<div id="sceneWrap"></div>
+
+<div class="hud-top">
+  <div class="hud-row">
+    <div class="vitals">
+      <div class="v-card">
+        <div class="v-head"><span>❤️ صحة</span><span id="hpT">100%</span></div>
+        <div class="v-bar"><div id="hpB" class="v-fill" style="width:100%;background:var(--red)"></div></div>
+      </div>
+      <div class="v-card">
+        <div class="v-head"><span>⚡ طاقة</span><span id="enT">100%</span></div>
+        <div class="v-bar"><div id="enB" class="v-fill" style="width:100%;background:var(--green)"></div></div>
+      </div>
+      <div class="v-card">
+        <div class="v-head"><span>🌾 جوع</span><span id="huT">85%</span></div>
+        <div class="v-bar"><div id="huB" class="v-fill" style="width:85%;background:var(--gold)"></div></div>
+      </div>
+      <div class="v-card">
+        <div class="v-head"><span>💧 عطش</span><span id="thT">85%</span></div>
+        <div class="v-bar"><div id="thB" class="v-fill" style="width:85%;background:var(--blue)"></div></div>
+      </div>
+    </div>
+
+    <div class="room-pill">
+      <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
+      <span id="dayTxt">☀️ 1</span>
+      <span style="color:#fbbf24">v15000-MEADOW-CAM</span>
+      <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
+      <button class="mini-btn go" onclick="copyLink()">رابط</button>
+    </div>
+  </div>
+
+  <div class="hud-row" style="justify-content:center">
+    <div class="res-pill">
+      <span>🌾 قمح: <strong id="wTxt">2</strong></span>
+      <span>🥖 خبز: <strong id="bTxt">2</strong></span>
+      <span>💧 ماء: <strong id="dTxt">2</strong></span>
+      <span>🚜 حصادة: <strong id="hTxt">0/30</strong></span>
+      <span id="nearHint" style="color:#fde68a">المروج والأزهار والبيوت أمامك</span>
+    </div>
+  </div>
+
+  <div class="hud-row" style="justify-content:center">
+    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المروج المزهرة والبيوت والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="joyWrap" class="joy-wrap">
+  <div id="joyKnob" class="joy-knob"></div>
+</div>
+
+<div class="pad-right">
+  <button class="p-btn farm" onclick="interact3D()">
+    <span>🌾/🚜</span>
+    <span id="intLbl">زرع/حصاد</span>
+  </button>
+  <button class="p-btn act" onclick="attack3D()">
+    <span>⚔️</span>
+    <span>هجوم</span>
+  </button>
+  <button class="p-btn eat" onclick="eat3D()">
+    <span>🥖</span>
+    <span>أكل</span>
+  </button>
+  <button class="p-btn drk" onclick="drink3D()">
+    <span>💧</span>
+    <span>شرب</span>
+  </button>
+</div>
+
+<div id="roomModal" class="modal-bg">
+  <div class="modal-card">
+    <h3>إعدادات الغرفة والذكاء الاصطناعي (v15000-MEADOW-CAM)</h3>
+    <p>
+      أدخل مفتاح <strong>Gemini API</strong> اختيارياً لتوليد توجيهات ذكية حية، أو العب مباشرة بالمنطق التكتيكي المدمج.
+    </p>
+    <label>رمز الغرفة</label>
+    <input id="roomInp" type="text" maxlength="20" placeholder="FARM-101">
+    <label>مفتاح Gemini API (اختياري)</label>
+    <input id="aiKeyInp" type="password" placeholder="AIza...">
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center">
+      <button class="mini-btn" onclick="resetGame()">إعادة ضبط</button>
+      <div style="display:flex;gap:8px">
+        <button class="mini-btn" onclick="closeModal()">إغلاق</button>
+        <button class="mini-btn go" onclick="saveSettings()">حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAME_VERSION = 'v15000-MEADOW-CAM';
+const urlP = new URLSearchParams(location.search);
+let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
+let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
+localStorage.setItem('hh3d_room', room);
+document.getElementById('roomTxt').textContent = room;
+
+function toast(m) {
+  const el = document.getElementById('toast');
+  el.textContent = m;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function createLushMeadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#4c5e23';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 620; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 8 + Math.random() * 24;
+    g.fillStyle = Math.random() > 0.45 ? '#354718' : '#7b872a';
+    g.globalAlpha = 0.18;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 14000; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    g.strokeStyle = Math.random() > 0.35 ? '#8ca132' : '#2d4015';
+    g.globalAlpha = 0.32;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (Math.random() - 0.5) * 6, y - 5 - Math.random() * 8);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(38, 38);
+  return tex;
+}
+
+function createFurrowedSoilTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#5a4632';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 14) {
+    g.fillStyle = '#332417';
+    g.globalAlpha = 0.5;
+    g.fillRect(0, y, 256, 6);
+    g.fillStyle = '#876b4c';
+    g.globalAlpha = 0.34;
+    g.fillRect(0, y + 6, 256, 4);
+  }
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = Math.random() > 0.5 ? '#24180e' : '#9c7e5c';
+    g.globalAlpha = 0.2;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+function createBarkTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#453224';
+  g.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 5) {
+    g.fillStyle = x % 10 === 0 ? '#20160f' : '#694f3c';
+    g.globalAlpha = 0.46;
+    g.fillRect(x, 0, 3, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 4);
+  return tex;
+}
+
+function createWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6e4d30';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 10) {
+    g.strokeStyle = '#382413';
+    g.globalAlpha = 0.28;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(256, y + (Math.random() - 0.5) * 4); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createPlaidTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6e2228';
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = 'rgba(20, 34, 58, 0.52)';
+  for (let i = 0; i < 128; i += 32) {
+    g.fillRect(i, 0, 12, 128);
+    g.fillRect(0, i, 128, 12);
+  }
+  g.fillStyle = 'rgba(235, 235, 235, 0.22)';
+  for (let i = 16; i < 128; i += 32) {
+    g.fillRect(i, 0, 4, 128);
+    g.fillRect(0, i, 128, 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+const groundTex = createLushMeadowTexture();
+const soilTex = createFurrowedSoilTexture();
+const barkTex = createBarkTexture();
+const woodTex = createWoodTexture();
+const plaidTex = createPlaidTexture();
+
+const wrap = document.getElementById('sceneWrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd5dfd8);
+scene.fog = new THREE.FogExp2(0xd8e0da, 0.0045);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 280);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.16;
+wrap.appendChild(renderer.domElement);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const skyUniforms = {
+  topColor: { value: new THREE.Color(0x5b7e96) },
+  horizonColor: { value: new THREE.Color(0xe6e0cf) },
+  bottomColor: { value: new THREE.Color(0x5c663b) }
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(200, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      uniform vec3 bottomColor;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        vec3 col = mix(horizonColor, topColor, pow(max(h, 0.0), 0.65));
+        col = mix(col, bottomColor, pow(max(-h, 0.0), 0.75));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  })
+);
+scene.add(skyDome);
+
+const hemi = new THREE.HemisphereLight(0xf3efd9, 0x384720, 1.24);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffe09c, 2.3);
+sun.position.set(28, 22, -48);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+const sd = 54;
+sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
+sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
+scene.add(sun);
+
+const rimLight = new THREE.DirectionalLight(0xfff0c4, 0.85);
+rimLight.position.set(-26, 18, 36);
+scene.add(rimLight);
+
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(8.8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false })
+);
+sunDisc.position.set(42, 28, -98);
+sunDisc.lookAt(0, 0, 0);
+scene.add(sunDisc);
+
+function buildTerrainGround() {
+  const geo = new THREE.PlaneGeometry(240, 240, 64, 64);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const inFarm = (x > -16 && x < 16 && z > -5 && z < 20);
+    const onRoad = Math.abs(x + 19 - z * 0.12) < 4.2;
+    if (!inFarm && !onRoad) {
+      const distFactor = Math.min(1, Math.hypot(x, z) / 55);
+      const h = (Math.sin(x * 0.06) * Math.cos(z * 0.06) * 1.25 + Math.sin(x * 0.14 + z * 0.11) * 0.42) * distFactor;
+      pos.setY(i, h);
+    }
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.14, roughness: 0.9 })
+  );
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+const ground = buildTerrainGround();
+
+function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2600) {
+  const geo = new THREE.BufferGeometry();
+  const verts = new Float32Array([
+    -0.052, 0.0, 0.0,
+     0.052, 0.0, 0.0,
+    -0.038, 0.30, 0.03,
+     0.038, 0.30, 0.03,
+    -0.020, 0.60, 0.10,
+     0.020, 0.60, 0.10,
+     0.0,   0.92, 0.22
+  ]);
+  const cols = new Float32Array([
+    0.14, 0.24, 0.07,
+    0.14, 0.24, 0.07,
+    0.28, 0.44, 0.12,
+    0.28, 0.44, 0.12,
+    0.52, 0.64, 0.18,
+    0.52, 0.64, 0.18,
+    0.78, 0.76, 0.26
+  ]);
+  const indices = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6];
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.72,
+    side: THREE.DoubleSide
+  });
+
+  const inst = new THREE.InstancedMesh(geo, mat, grassCount);
+  inst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  const cVar = new THREE.Color();
+  let placed = 0;
+
+  while (placed < grassCount) {
+    const cx = (Math.random() - 0.5) * 130;
+    const cz = (Math.random() - 0.5) * 130;
+    if (cx > -14.8 && cx < 14.8 && cz > -3.2 && cz < 16.2) continue;
+    if (Math.abs(cx + 19 - cz * 0.12) < 2.9) continue;
+
+    const clusterSize = 9 + Math.floor(Math.random() * 10);
+    for (let k = 0; k < clusterSize && placed < grassCount; k++) {
+      const ox = cx + (Math.random() - 0.5) * 0.85;
+      const oz = cz + (Math.random() - 0.5) * 0.85;
+      const distFactor = Math.min(1, Math.hypot(ox, oz) / 55);
+      const gy = (Math.sin(ox * 0.06) * Math.cos(oz * 0.06) * 1.25 + Math.sin(ox * 0.14 + oz * 0.11) * 0.42) * distFactor;
+      dummy.position.set(ox, Math.max(0, gy - 0.04), oz);
+      dummy.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
+      const scH = 0.78 + Math.random() * 0.96;
+      const scW = 0.9 + Math.random() * 0.68;
+      dummy.scale.set(scW, scH, scW);
+      dummy.updateMatrix();
+      inst.setMatrixAt(placed, dummy.matrix);
+
+      const shade = 0.82 + Math.random() * 0.44;
+      cVar.setRGB(shade * 0.95, shade * 1.05, shade * 0.76);
+      inst.setColorAt(placed, cVar);
+      placed++;
+    }
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  scene.add(inst);
+
+  const flowerGeo = new THREE.CircleGeometry(0.11, 7);
+  flowerGeo.rotateX(-Math.PI / 2);
+  const flowerMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.55,
+    side: THREE.DoubleSide
+  });
+  const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+  const flowerPalette = [
+    new THREE.Color(0xfafaf9),
+    new THREE.Color(0xfacc15),
+    new THREE.Color(0xfde047),
+    new THREE.Color(0xef4444)
+  ];
+
+  let fPlaced = 0;
+  while (fPlaced < flowerCount) {
+    const fx = (Math.random() - 0.5) * 115;
+    const fz = (Math.random() - 0.5) * 115;
+    if (fx > -14.8 && fx < 14.8 && fz > -3.2 && fz < 16.2) continue;
+    if (Math.abs(fx + 19 - fz * 0.12) < 2.9) continue;
+
+    const distFactor = Math.min(1, Math.hypot(fx, fz) / 55);
+    const fy = (Math.sin(fx * 0.06) * Math.cos(fz * 0.06) * 1.25 + Math.sin(fx * 0.14 + fz * 0.11) * 0.42) * distFactor;
+    dummy.position.set(fx, Math.max(0.08, fy + 0.36 + Math.random() * 0.32), fz);
+    dummy.rotation.set((Math.random() - 0.5) * 0.45, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.45);
+    const fScale = 0.65 + Math.random() * 0.95;
+    dummy.scale.set(fScale, fScale, fScale);
+    dummy.updateMatrix();
+    flowerInst.setMatrixAt(fPlaced, dummy.matrix);
+
+    const rPick = Math.random();
+    const fc = rPick < 0.45 ? flowerPalette[0] : (rPick < 0.82 ? flowerPalette[1 + (fPlaced % 2)] : flowerPalette[3]);
+    flowerInst.setColorAt(fPlaced, fc);
+    fPlaced++;
+  }
+  flowerInst.instanceMatrix.needsUpdate = true;
+  if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
+  scene.add(flowerInst);
+
+  return { grassInst: inst, flowerInst };
+}
+
+const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildInstancedMeadowGrassAndFlowers(16000, 2600);
+
+const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.86 });
+const postGeo = new THREE.BoxGeometry(0.24, 1.25, 0.24);
+const railGeo = new THREE.BoxGeometry(4.2, 0.14, 0.1);
+for (let i = -5; i <= 5; i++) {
+  const xPos = i * 4.2;
+  for (const zEdge of [-4.2, 19.5]) {
+    const post = new THREE.Mesh(postGeo, fenceMat);
+    post.position.set(xPos, 0.62, zEdge); post.castShadow = true; post.receiveShadow = true;
+    scene.add(post);
+    if (i < 5) {
+      for (const ry of [0.52, 0.95]) {
+        const rail = new THREE.Mesh(railGeo, fenceMat);
+        rail.position.set(xPos + 2.1, ry, zEdge); rail.castShadow = true;
+        scene.add(rail);
+      }
+    }
+  }
+}
+
+const rockGeo = new THREE.DodecahedronGeometry(0.75, 1);
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8175, roughness: 0.92 });
+for (let i = 0; i < 34; i++) {
+  const ang = i * 2.39996;
+  const rad = 22 + (i % 7) * 5.2;
+  const tx = Math.cos(ang) * rad;
+  const tz = Math.sin(ang) * rad;
+  if (Math.abs(tx) < 18 && tz > -6 && tz < 21) continue;
+  const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
+  const gy = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
+  const rk = new THREE.Mesh(rockGeo, rockMat);
+  rk.position.set(tx, gy + 0.28, tz);
+  rk.scale.set(1.4, 0.65, 1.1);
+  rk.rotation.y = i;
+  rk.castShadow = true; rk.receiveShadow = true;
+  scene.add(rk);
+}
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(5.8, 130),
+  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xb8966c, roughness: 0.95 })
+);
+road.rotation.x = -Math.PI / 2;
+road.rotation.z = 0.12;
+road.position.set(-19, 0.02, 4);
+road.receiveShadow = true;
+scene.add(road);
+
+function makeBeacon(colorHex) {
+  return new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.54, 0),
+    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.28 })
+  );
+}
+
+const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.93 });
+const leafCardGeo = new THREE.PlaneGeometry(0.48, 0.27);
+const leafCardMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.66,
+  side: THREE.DoubleSide
+});
+
+function buildForestTreesInstanced(treeCount = 48) {
+  const leafTransforms = [];
+  const leafColors = [];
+  const dummy = new THREE.Object3D();
+  const cLeaf = new THREE.Color();
+
+  const palette = [
+    new THREE.Color(0x2d4b1a),
+    new THREE.Color(0x4b6b21),
+    new THREE.Color(0x7e8a25),
+    new THREE.Color(0xbd9929),
+    new THREE.Color(0xdfb635)
+  ];
+
+  for (let i = 0; i < treeCount; i++) {
+    const ang = (i / treeCount) * Math.PI * 2;
+    const rad = 31 + (i % 4) * 8.2;
+    const sc = 0.88 + (i % 5) * 0.16;
+    const tx = Math.cos(ang) * rad;
+    const tz = Math.sin(ang) * rad;
+    const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
+    const ty = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
+    const rotY = i * 1.25;
+
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.44, 4.5, 9), trunkMat);
+    trunk.position.y = 2.25;
+    trunk.castShadow = true; trunk.receiveShadow = true;
+    tree.add(trunk);
+
+    const branchSpecs = [
+      [0.45, 2.7, 0.2, -0.58, 0.14, 2.1, 0.14, 0.08],
+      [-0.42, 3.0, -0.2, 0.56, -0.14, 2.0, 0.13, 0.07],
+      [0.12, 3.5, -0.45, 0.12, 0.54, 1.9, 0.12, 0.07],
+      [0.85, 4.1, 0.35, -0.75, 0.25, 1.5, 0.09, 0.05],
+      [-0.8, 4.3, -0.35, 0.72, -0.22, 1.45, 0.09, 0.05],
+      [0.25, 4.7, -0.8, 0.22, 0.74, 1.35, 0.08, 0.04]
+    ];
+
+    const tipAnchors = [];
+    for (const [bx, by, bz, rz, rx, len, rTop, rBot] of branchSpecs) {
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 6), trunkMat);
+      br.position.set(bx, by, bz);
+      br.rotation.set(rx, 0, rz);
+      br.castShadow = true;
+      tree.add(br);
+
+      const tipLocal = new THREE.Vector3(0, len * 0.45, 0);
+      tipLocal.applyEuler(new THREE.Euler(rx, 0, rz));
+      tipLocal.add(new THREE.Vector3(bx, by, bz));
+      tipLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      tipLocal.multiplyScalar(sc);
+      tipLocal.add(new THREE.Vector3(tx, ty, tz));
+      tipAnchors.push(tipLocal);
+    }
+
+    tree.position.set(tx, ty, tz);
+    tree.rotation.y = rotY;
+    tree.scale.setScalar(sc);
+    scene.add(tree);
+
+    for (const anchor of tipAnchors) {
+      for (let l = 0; l < 26; l++) {
+        const a1 = Math.random() * Math.PI * 2;
+        const a2 = (Math.random() - 0.35) * Math.PI * 0.7;
+        const dist = 0.25 + Math.random() * 1.38 * sc;
+        dummy.position.set(
+          anchor.x + Math.cos(a1) * Math.cos(a2) * dist,
+          anchor.y + Math.sin(a2) * dist * 0.78 + 0.2,
+          anchor.z + Math.sin(a1) * Math.cos(a2) * dist
+        );
+        dummy.rotation.set(
+          (Math.random() - 0.5) * 1.4,
+          Math.random() * Math.PI * 2,
+          (Math.random() - 0.5) * 1.4
+        );
+        const lScale = (0.76 + Math.random() * 0.76) * sc;
+        dummy.scale.set(lScale, lScale, lScale);
+        dummy.updateMatrix();
+        leafTransforms.push(dummy.matrix.clone());
+
+        const baseCol = palette[(i + l) % palette.length];
+        cLeaf.copy(baseCol).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08);
+        leafColors.push(cLeaf.clone());
+      }
+    }
+  }
+
+  const leafInst = new THREE.InstancedMesh(leafCardGeo, leafCardMat, leafTransforms.length);
+  leafInst.castShadow = true;
+  leafInst.receiveShadow = true;
+  for (let idx = 0; idx < leafTransforms.length; idx++) {
+    leafInst.setMatrixAt(idx, leafTransforms[idx]);
+    leafInst.setColorAt(idx, leafColors[idx]);
+  }
+  leafInst.instanceMatrix.needsUpdate = true;
+  if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+  scene.add(leafInst);
+
+  return leafInst;
+}
+
+const forestLeaves = buildForestTreesInstanced(48);
+
+const farmHouse = new THREE.Group();
+const hWall = new THREE.Mesh(
+  new THREE.BoxGeometry(7.4, 4.5, 5.6),
+  new THREE.MeshStandardMaterial({ color: 0xeae5db, roughness: 0.85 })
+);
+hWall.position.y = 2.25; hWall.castShadow = true; hWall.receiveShadow = true;
+
+const hRoofL = new THREE.Mesh(
+  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
+);
+hRoofL.position.set(0, 5.2, -1.25); hRoofL.rotation.x = 0.42; hRoofL.castShadow = true;
+
+const hRoofR = new THREE.Mesh(
+  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
+);
+hRoofR.position.set(0, 5.2, 1.25); hRoofR.rotation.x = -0.42; hRoofR.castShadow = true;
+
+const winMat = new THREE.MeshStandardMaterial({ color: 0x29323c, roughness: 0.2, metalness: 0.6 });
+for (const wx of [-1.8, 1.8]) {
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.12), winMat);
+  win.position.set(wx, 2.5, 2.82);
+  farmHouse.add(win);
+}
+
+const porchMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.88 });
+const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.16, 1.8), new THREE.MeshStandardMaterial({ color: 0x7c8288, roughness: 0.6, metalness: 0.4 }));
+porchRoof.position.set(0, 2.85, 3.3); porchRoof.rotation.x = -0.22; porchRoof.castShadow = true;
+for (const px of [-3.3, 0, 3.3]) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.85, 8), porchMat);
+  post.position.set(px, 1.42, 4.0); post.castShadow = true;
+  farmHouse.add(post);
+}
+farmHouse.add(hWall, hRoofL, hRoofR, porchRoof);
+farmHouse.position.set(-22, 0, -14);
+farmHouse.rotation.y = 0.25;
+scene.add(farmHouse);
+
+const redBarn = new THREE.Group();
+const bBody = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.6, 6.8), new THREE.MeshStandardMaterial({ color: 0xa12222, roughness: 0.76 }));
+bBody.position.y = 2.3; bBody.castShadow = true; bBody.receiveShadow = true;
+
+const archRoof = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.4, 4.4, 7.2, 16, 1, false, 0, Math.PI),
+  new THREE.MeshStandardMaterial({ color: 0xd6d9de, roughness: 0.45, metalness: 0.5 })
+);
+archRoof.rotation.set(0, 0, Math.PI / 2);
+archRoof.rotation.y = Math.PI / 2;
+archRoof.position.y = 4.6;
+archRoof.castShadow = true;
+
+const bDoor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.9, 0.22), new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.88 }));
+bDoor.position.set(0, 1.45, 3.42);
+redBarn.add(bBody, archRoof, bDoor);
+redBarn.position.set(22, 0, -16);
+redBarn.rotation.y = -0.22;
+scene.add(redBarn);
+
+const windmill = new THREE.Group();
+const wmMat = new THREE.MeshStandardMaterial({ color: 0x7a7f85, roughness: 0.5, metalness: 0.65 });
+const wmLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg1.position.set(-1.1, 6.25, -1.1); wmLeg1.rotation.set(0.12, 0, -0.12); wmLeg1.castShadow = true;
+const wmLeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg2.position.set(1.1, 6.25, -1.1); wmLeg2.rotation.set(0.12, 0, 0.12); wmLeg2.castShadow = true;
+const wmLeg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg3.position.set(-1.1, 6.25, 1.1); wmLeg3.rotation.set(-0.12, 0, -0.12); wmLeg3.castShadow = true;
+const wmLeg4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
+wmLeg4.position.set(1.1, 6.25, 1.1); wmLeg4.rotation.set(-0.12, 0, 0.12); wmLeg4.castShadow = true;
+
+const rotorGroup = new THREE.Group();
+rotorGroup.position.set(0, 12.6, 1.0);
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.35, 12), wmMat);
+hub.rotation.x = Math.PI / 2;
+rotorGroup.add(hub);
+for (let b = 0; b < 12; b++) {
+  const ang = (b / 12) * Math.PI * 2;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.65, 0.04), new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.45, metalness: 0.5 }));
+  blade.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
+  blade.rotation.z = ang - Math.PI / 2;
+  rotorGroup.add(blade);
+}
+windmill.add(wmLeg1, wmLeg2, wmLeg3, wmLeg4, rotorGroup);
+windmill.position.set(6, 0, -18);
+scene.add(windmill);
+
+function buildCow(x, z, rotY) {
+  const cow = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.78 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x222224, roughness: 0.82 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 2.0), whiteMat);
+  body.position.y = 1.05; body.castShadow = true;
+  const spot = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.55, 0.85), blackMat);
+  spot.position.set(0, 1.15, -0.2);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.55, 0.65), blackMat);
+  head.position.set(0, 1.25, 1.22); head.castShadow = true;
+  cow.add(body, spot, head);
+  for (const [lx, lz] of [[-0.35, 0.68], [0.35, 0.68], [-0.35, -0.68], [0.35, -0.68]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.65, 8), whiteMat);
+    leg.position.set(lx, 0.325, lz); leg.castShadow = true;
+    cow.add(leg);
+  }
+  cow.position.set(x, 0, z);
+  cow.rotation.y = rotY;
+  scene.add(cow);
+}
+buildCow(17.5, -11.5, 0.6);
+buildCow(20.5, -10.5, -0.4);
+
+const wellPos = new THREE.Vector3(-12, 0, -7.5);
+const wellGroup = new THREE.Group();
+const wWall = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.15, 1.35, 18), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.86 }));
+wWall.position.y = 0.675; wWall.castShadow = true;
+const wWater = new THREE.Mesh(new THREE.CircleGeometry(1.65, 18), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.14, metalness: 0.35 }));
+wWater.rotation.x = -Math.PI / 2; wWater.position.y = 1.28;
+const wBeacon = makeBeacon(0x38bdf8); wBeacon.position.y = 3.4;
+wellGroup.add(wWall, wWater, wBeacon);
+wellGroup.position.copy(wellPos);
+scene.add(wellGroup);
+
+const siloPos = new THREE.Vector3(14, 0, -9.5);
+const siloGroup = new THREE.Group();
+const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 10.5, 20), new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.72 }));
+sBody.position.y = 5.25; sBody.castShadow = true;
+const sRoof = new THREE.Mesh(new THREE.ConeGeometry(3.35, 2.5, 20), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.68 }));
+sRoof.position.y = 11.75; sRoof.castShadow = true;
+const sBeacon = makeBeacon(0xfbbf24); sBeacon.position.y = 14.5;
+siloGroup.add(sBody, sRoof, sBeacon);
+siloGroup.position.copy(siloPos);
+scene.add(siloGroup);
+
+const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, bumpMap: soilTex, bumpScale: 0.08, roughness: 0.95 });
+const plots = [];
+const STEMS_PER_PLOT = 240;
+
+function buildDenseSpikeGeometry() {
+  const geo = new THREE.BufferGeometry();
+  const positions = [];
+  const colors = [];
+
+  function pushQuad(p0, p1, p2, p3, c0, c1, c2, c3) {
+    positions.push(
+      p0[0], p0[1], p0[2],
+      p1[0], p1[1], p1[2],
+      p2[0], p2[1], p2[2],
+      p0[0], p0[1], p0[2],
+      p2[0], p2[1], p2[2],
+      p3[0], p3[1], p3[2]
+    );
+    colors.push(
+      c0[0], c0[1], c0[2],
+      c1[0], c1[1], c1[2],
+      c2[0], c2[1], c2[2],
+      c0[0], c0[1], c0[2],
+      c2[0], c2[1], c2[2],
+      c3[0], c3[1], c3[2]
+    );
+  }
+
+  pushQuad(
+    [-0.015, 0.0, 0.0],
+    [ 0.015, 0.0, 0.0],
+    [ 0.145, 0.92, -0.06],
+    [ 0.115, 0.92, -0.06],
+    [0.24, 0.30, 0.16],
+    [0.24, 0.30, 0.16],
+    [0.42, 0.48, 0.22],
+    [0.42, 0.48, 0.22]
+  );
+
+  pushQuad(
+    [ 0.11, 0.88, -0.05],
+    [ 0.17, 0.88, -0.05],
+    [ 0.32, 1.24, -0.11],
+    [ 0.25, 1.24, -0.11],
+    [0.45, 0.50, 0.23],
+    [0.45, 0.50, 0.23],
+    [0.64, 0.58, 0.30],
+    [0.64, 0.58, 0.30]
+  );
+
+  const awnTips = [
+    [0.46, 1.44, -0.14],
+    [0.52, 1.38, -0.09],
+    [0.41, 1.41, -0.17]
+  ];
+  for (const tip of awnTips) {
+    pushQuad(
+      [0.27, 1.16, -0.09],
+      [0.29, 1.16, -0.08],
+      [tip[0] + 0.01, tip[1], tip[2]],
+      [tip[0] - 0.01, tip[1], tip[2]],
+      [0.52, 0.54, 0.26],
+      [0.52, 0.54, 0.26],
+      [0.72, 0.64, 0.36],
+      [0.72, 0.64, 0.36]
+    );
+  }
+
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const spikeGeo = buildDenseSpikeGeometry();
+const spikeMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.72,
+  side: THREE.DoubleSide
+});
+
+const totalSpikes = 35 * STEMS_PER_PLOT;
+const spikeInst = new THREE.InstancedMesh(spikeGeo, spikeMat, totalSpikes);
+spikeInst.castShadow = true;
+spikeInst.receiveShadow = true;
+scene.add(spikeInst);
+
+const dummy = new THREE.Object3D();
+const cSpike = new THREE.Color();
+let globalSpikeIdx = 0;
+
+for (let r = 0; r < 5; r++) {
+  for (let c = 0; c < 7; c++) {
+    const px = -12.6 + c * 4.2;
+    const pz = -1.2 + r * 3.8;
+    const patch = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.11, 3.35), soilMat);
+    patch.position.set(px, 0.055, pz);
+    patch.receiveShadow = true;
+    scene.add(patch);
+
+    const startIdx = globalSpikeIdx;
+    const stemSeeds = [];
+    for (let s = 0; s < STEMS_PER_PLOT; s++) {
+      const ox = (Math.random() - 0.5) * 3.55;
+      const oz = (Math.random() - 0.5) * 3.1;
+      const baseScale = 0.78 + Math.random() * 0.45;
+      const yawJitter = (Math.random() - 0.5) * 0.36;
+      const shadeJitter = 0.84 + Math.random() * 0.34;
+      stemSeeds.push({ ox, oz, baseScale, yawJitter, shadeJitter });
+      globalSpikeIdx++;
+    }
+
+    plots.push({
+      x: px, z: pz,
+      stage: 3,
+      growth: 0,
+      startIdx,
+      count: STEMS_PER_PLOT,
+      stemSeeds,
+      dirty: true
+    });
+  }
+}
+
+function updatePlotSpikes(pl, timeSec) {
+  const wind = Math.sin(timeSec * 1.9 + pl.x * 0.25 + pl.z * 0.2) * 0.08;
+  for (let i = 0; i < pl.count; i++) {
+    const seed = pl.stemSeeds[i];
+    const idx = pl.startIdx + i;
+    if (pl.stage === 0) {
+      dummy.position.set(pl.x + seed.ox, -5, pl.z + seed.oz);
+      dummy.scale.set(0.001, 0.001, 0.001);
+      dummy.updateMatrix();
+      spikeInst.setMatrixAt(idx, dummy.matrix);
+      continue;
+    }
+
+    const stageScale = pl.stage === 1 ? 0.42 : (pl.stage === 2 ? 0.76 : 1.08);
+    const sc = seed.baseScale * stageScale;
+    dummy.position.set(pl.x + seed.ox, 0.1, pl.z + seed.oz);
+    dummy.rotation.set(wind * 0.4, seed.yawJitter, wind);
+    dummy.scale.set(sc, sc, sc);
+    dummy.updateMatrix();
+    spikeInst.setMatrixAt(idx, dummy.matrix);
+
+    if (pl.stage === 3) {
+      cSpike.setRGB(
+        0.96 * seed.shadeJitter,
+        0.84 * seed.shadeJitter,
+        0.46 * seed.shadeJitter
+      );
+    } else {
+      cSpike.setRGB(
+        0.72 * seed.shadeJitter,
+        0.95 * seed.shadeJitter,
+        0.64 * seed.shadeJitter
+      );
+    }
+    spikeInst.setColorAt(idx, cSpike);
+  }
+}
+
+for (const pl of plots) updatePlotSpikes(pl, 0);
+spikeInst.instanceMatrix.needsUpdate = true;
+if (spikeInst.instanceColor) spikeInst.instanceColor.needsUpdate = true;
+
+const harvesterGroup = new THREE.Group();
+const yellowMat = new THREE.MeshStandardMaterial({ color: 0xe6b817, roughness: 0.38, metalness: 0.35 });
+const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.5, metalness: 0.65 });
+
+const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.05, 5.0), yellowMat);
+hChassis.position.set(0, 1.65, 0); hChassis.castShadow = true;
+
+const hHopper = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.95, 2.5), darkSteelMat);
+hHopper.position.set(0, 3.15, -0.35); hHopper.castShadow = true;
+
+const hCabin = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.45, 2.05), darkSteelMat);
+hCabin.position.set(0, 3.15, 1.15); hCabin.castShadow = true;
+
+const hRoof = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.22, 2.3), yellowMat);
+hRoof.position.set(0, 3.98, 1.15); hRoof.castShadow = true;
+
+const hGlass = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.05, 1.75), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.1, metalness: 0.7 }));
+hGlass.position.set(0, 3.15, 1.25);
+
+const hHeaderBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.58, 1.35), yellowMat);
+hHeaderBase.position.set(0, 0.68, 3.25); hHeaderBase.castShadow = true;
+
+const reelGroup = new THREE.Group();
+reelGroup.position.set(0, 1.38, 3.55);
+const reelBar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5.9, 10), darkSteelMat);
+reelBar.rotation.z = Math.PI / 2;
+reelGroup.add(reelBar);
+for (let r = 0; r < 6; r++) {
+  const ang = (r / 6) * Math.PI * 2;
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(5.85, 0.04, 0.06), yellowMat);
+  slat.position.set(0, Math.sin(ang) * 0.42, Math.cos(ang) * 0.42);
+  reelGroup.add(slat);
+}
+
+const hAuger = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 4.1, 10), darkSteelMat);
+hAuger.position.set(2.35, 3.65, -0.85); hAuger.rotation.z = -0.58; hAuger.castShadow = true;
+
+const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+const hLightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.12), lightMat);
+hLightL.position.set(-1.05, 2.05, 2.52);
+const hLightR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.12), lightMat);
+hLightR.position.set(1.05, 2.05, 2.52);
+
+const wheelGeo = new THREE.CylinderGeometry(0.96, 0.96, 0.72, 16);
+wheelGeo.rotateZ(Math.PI / 2);
+const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
+const wheels = [];
+for (const [wx, wy, wz] of [[-1.72, 0.96, 1.55], [1.72, 0.96, 1.55], [-1.55, 0.82, -1.65], [1.55, 0.82, -1.65]]) {
+  const wh = new THREE.Mesh(wheelGeo, wheelMat);
+  wh.position.set(wx, wy, wz); wh.castShadow = true;
+  harvesterGroup.add(wh);
+  wheels.push(wh);
+}
+const hBeacon = makeBeacon(0xfacc15); hBeacon.position.set(0, 5.2, 1.15);
+harvesterGroup.add(hChassis, hHopper, hCabin, hRoof, hGlass, hHeaderBase, reelGroup, hAuger, hLightL, hLightR, hBeacon);
+harvesterGroup.position.set(4, 0, 2.5);
+scene.add(harvesterGroup);
+
+function buildCharacter(shirtHex, pantsHex, options = {}) {
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: options.skinHex || 0xe0ac7b, roughness: 0.68 });
+  const shirtMat = new THREE.MeshStandardMaterial({
+    map: options.usePlaid ? plaidTex : null,
+    color: options.usePlaid ? 0xffffff : shirtHex,
+    roughness: 0.74
+  });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.82 });
+  const denimStrapMat = new THREE.MeshStandardMaterial({ color: 0x2b4c7e, roughness: 0.8 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.82 });
+  const buckleMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.75 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x2a231e, roughness: 0.88 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: options.hairHex || 0x3b2314, roughness: 0.78 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0x6e4726, roughness: 0.84 });
+
+  const bodyRoot = new THREE.Group();
+  bodyRoot.position.y = 0.94;
+  g.add(bodyRoot);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.22, 0.74, 12), shirtMat);
+  torso.position.y = 0.38;
+  torso.castShadow = true;
+
+  if (options.hasOveralls) {
+    const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.46), denimStrapMat);
+    strapL.position.set(-0.14, 0.38, 0.01); strapL.castShadow = true;
+    const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.46), denimStrapMat);
+    strapR.position.set(0.14, 0.38, 0.01); strapR.castShadow = true;
+    bodyRoot.add(strapL, strapR);
+  }
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.08, 12), beltMat);
+  belt.position.y = 0.04;
+  belt.castShadow = true;
+
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.03), buckleMat);
+  buckle.position.set(0, 0.04, 0.23);
+  bodyRoot.add(buckle);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.105, 0.13, 10), skinMat);
+  neck.position.y = 0.78;
+  neck.castShadow = true;
+
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 1.01;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), skinMat);
+  head.scale.set(0.94, 1.06, 0.96);
+  head.castShadow = true;
+
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.222, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+  hairCap.position.set(0, 0.02, -0.02);
+  hairCap.rotation.x = -0.18;
+  hairCap.castShadow = true;
+
+  if (options.hasHat) {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.03, 18), hatMat);
+    brim.position.set(0, 0.14, 0.02); brim.rotation.x = 0.06; brim.castShadow = true;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 0.17, 14), hatMat);
+    crown.position.set(0, 0.22, 0.0); crown.castShadow = true;
+    headGroup.add(brim, crown);
+  } else {
+    const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 10), hairMat);
+    ponytail.position.set(0, 0.02, -0.25);
+    ponytail.rotation.x = -0.85;
+    ponytail.castShadow = true;
+    headGroup.add(ponytail);
+  }
+
+  headGroup.add(head, hairCap);
+
+  function makeArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.33, 0.68, 0);
+
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.34, 10), shirtMat);
+    upper.position.y = -0.17;
+    upper.castShadow = true;
+
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.34;
+
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.054, 0.34, 10), skinMat);
+    lower.position.y = -0.17;
+    lower.castShadow = true;
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), skinMat);
+    hand.position.y = -0.36;
+    hand.castShadow = true;
+
+    elbow.add(lower, hand);
+    shoulder.add(upper, elbow);
+    return { shoulder, elbow, hand };
+  }
+
+  const leftArmObj = makeArm(-1);
+  const rightArmObj = makeArm(1);
+
+  if (options.hasShovel) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.78 }));
+    shaft.position.set(0, -0.45, 0.35);
+    shaft.rotation.x = 0.65;
+    shaft.castShadow = true;
+
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.02), darkSteelMat);
+    blade.position.set(0, -0.95, 0.76);
+    blade.rotation.x = 0.65;
+    blade.castShadow = true;
+    rightArmObj.hand.add(shaft, blade);
+  }
+
+  bodyRoot.add(torso, belt, neck, headGroup, leftArmObj.shoulder, rightArmObj.shoulder);
+
+  function makeLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.14, 0.92, 0);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.092, 0.44, 10), pantsMat);
+    thigh.position.y = -0.22;
+    thigh.castShadow = true;
+
+    const knee = new THREE.Group();
+    knee.position.y = -0.44;
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.072, 0.42, 10), pantsMat);
+    shin.position.y = -0.21;
+    shin.castShadow = true;
+
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.27), shoeMat);
+    shoe.position.set(0, -0.43, 0.05);
+    shoe.castShadow = true;
+
+    knee.add(shin, shoe);
+    hip.add(thigh, knee);
+    return { hip, knee };
+  }
+
+  const leftLegObj = makeLeg(-1);
+  const rightLegObj = makeLeg(1);
+  g.add(leftLegObj.hip, rightLegObj.hip);
+
+  g.userData = {
+    bodyRoot,
+    headGroup,
+    leftLeg: leftLegObj.hip,
+    rightLeg: rightLegObj.hip,
+    leftKnee: leftLegObj.knee,
+    rightKnee: rightLegObj.knee,
+    leftArm: leftArmObj.shoulder,
+    rightArm: rightArmObj.shoulder,
+    leftElbow: leftArmObj.elbow,
+    rightElbow: rightArmObj.elbow,
+    attackTimer: 0,
+    walkPhase: 0
+  };
+  return g;
+}
+
+function animateCharacter(g, moving, dt) {
+  const u = g.userData;
+  if (moving) {
+    u.walkPhase += dt * 11;
+    const sw = Math.sin(u.walkPhase) * 0.56;
+    const bob = Math.abs(Math.cos(u.walkPhase)) * 0.045;
+
+    u.bodyRoot.position.y = 0.94 + bob;
+    u.bodyRoot.rotation.z = Math.sin(u.walkPhase) * 0.04;
+    u.bodyRoot.rotation.x = 0.05;
+
+    u.leftLeg.rotation.x = sw;
+    u.rightLeg.rotation.x = -sw;
+    u.leftKnee.rotation.x = Math.max(0, -Math.cos(u.walkPhase)) * 0.65;
+    u.rightKnee.rotation.x = Math.max(0, Math.cos(u.walkPhase)) * 0.65;
+
+    u.leftArm.rotation.x = -sw * 0.72;
+    u.rightArm.rotation.x = sw * 0.72;
+    u.leftElbow.rotation.x = -0.25 - Math.max(0, Math.sin(u.walkPhase)) * 0.35;
+    u.rightElbow.rotation.x = -0.25 - Math.max(0, -Math.sin(u.walkPhase)) * 0.35;
+
+    u.headGroup.rotation.y = Math.sin(u.walkPhase * 0.5) * 0.08;
+  } else {
+    u.bodyRoot.position.y += (0.94 - u.bodyRoot.position.y) * 0.2;
+    u.bodyRoot.rotation.z *= 0.82;
+    u.bodyRoot.rotation.x *= 0.82;
+
+    u.leftLeg.rotation.x *= 0.82;
+    u.rightLeg.rotation.x *= 0.82;
+    u.leftKnee.rotation.x *= 0.82;
+    u.rightKnee.rotation.x *= 0.82;
+
+    u.leftArm.rotation.x *= 0.82;
+    u.leftElbow.rotation.x += (-0.18 - u.leftElbow.rotation.x) * 0.2;
+    u.headGroup.rotation.y *= 0.85;
+  }
+
+  if (u.attackTimer > 0) {
+    u.attackTimer = Math.max(0, u.attackTimer - dt * 3.8);
+    const p = Math.sin(u.attackTimer * Math.PI);
+    u.rightArm.rotation.x = -1.35 * p;
+    u.rightElbow.rotation.x = -0.45 * p;
+    u.bodyRoot.rotation.x = 0.16 * p;
+  } else {
+    u.rightArm.rotation.x *= 0.82;
+    u.rightElbow.rotation.x += (-0.18 - u.rightElbow.rotation.x) * 0.2;
+  }
+}
+
+const playerGroup = buildCharacter(0x6e2228, 0x2a456b, {
+  skinHex: 0xd9a070,
+  hairHex: 0x2b190e,
+  usePlaid: true,
+  hasOveralls: true,
+  hasHat: true,
+  hasShovel: true
+});
+playerGroup.position.set(-2, 0, 19.2);
+scene.add(playerGroup);
+
+const helperGroup = buildCharacter(0x3b4d3b, 0x2b2927, {
+  skinHex: 0xd9a777,
+  hairHex: 0x4a3525,
+  hasHat: true
+});
+helperGroup.position.set(6, 0, 8);
+scene.add(helperGroup);
+
+const raiders = [];
+function spawnRaider() {
+  if (raiders.length >= 3) return;
+  const m = buildCharacter(0x5c2323, 0x18181b, { skinHex: 0xc9966b, hairHex: 0x1f1916 });
+  const ang = Math.random() * Math.PI * 2;
+  m.position.set(Math.cos(ang) * 32, 0, Math.sin(ang) * 32);
+  scene.add(m);
+  const ripeTarget = plots.find(p => p.stage === 3);
+  const aiRole = (!game.inHarvester && ripeTarget && Math.random() < 0.45) ? 'crop' : 'player';
+  raiders.push({
+    mesh: m,
+    hp: 65,
+    aiRole,
+    flankSign: Math.random() < 0.5 ? -1 : 1,
+    cropTimer: 0
+  });
+  toast(aiRole === 'crop' ? '⚠️ مغير AI يستهدف حقول السنابل!' : '⚠️ مغير AI يقترب من المزرعة!');
+}
+
+const game = {
+  day: 1,
+  time: 0.25,
+  hp: 100, energy: 100, hunger: 85, thirst: 85,
+  wheat: 2, bread: 2, water: 2,
+  cropLoad: 0, maxLoad: 30,
+  inHarvester: false,
+  camYaw: 0, camPitch: 0.44, camDist: 19.5
+};
+
+let aiBusy = false;
+async function refreshAIDirective() {
+  if (aiBusy) return;
+  const banner = document.getElementById('aiBanner');
+
+  const localTips = [];
+  if (game.thirst < 35) localTips.push('🧠 AI: العطش منخفض! توجّه إلى البئر الزرقاء واملأ الماء فوراً.');
+  if (game.hunger < 35) localTips.push('🧠 AI: الجوع يرتفع! اخبز القمح عند الصومعة وتناول الخبز.');
+  if (raiders.length > 0) localTips.push(`🧠 AI: رُصد ${raiders.length} مغير؛ دافع عن الحقول أو اركب الحصادة.`);
+  if (game.cropLoad >= 15) localTips.push('🧠 AI: حمولة الحصادة مرتفعة؛ توجّه للصومعة للنزول وتحويلها إلى خبز.');
+  if (!localTips.length) {
+    localTips.push('🧠 AI: احصد السنابل بالحصادة ووفّر مخزوناً من الخبز والماء لليوم التالي.');
+  }
+  banner.textContent = localTips[0];
+
+  if (!geminiKey) return;
+  aiBusy = true;
+  try {
+    const prompt = `أنت منسق ذكي للعبة بقاء وزراعة وأكشن اسمها "أفق الحصاد". اكتب جملة عربية قصيرة ومشوقة (أقل من 16 كلمة) كمهمة أو تنبيه فوري للاعب بناءً على: اليوم ${game.day}، الصحة ${Math.round(game.hp)}%، الجوع ${Math.round(game.hunger)}%، العطش ${Math.round(game.thirst)}%، القمح ${game.wheat}، الخبز ${game.bread}، المغيرون ${raiders.length}.`;
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (txt) banner.textContent = '✨ Gemini AI: ' + txt.replace(/^["']|["']$/g, '');
+    }
+  } catch (_) {}
+  aiBusy = false;
+}
+setInterval(refreshAIDirective, 14000);
+
+const joyWrap = document.getElementById('joyWrap');
+const joyKnob = document.getElementById('joyKnob');
+let joyId = null, joyCenter = { x: 0, y: 0 }, moveVec = { x: 0, y: 0 };
+const MAX_J = 36;
+
+function updateKnob(dx, dy) {
+  const l = Math.hypot(dx, dy);
+  if (l > MAX_J) { dx = (dx / l) * MAX_J; dy = (dy / l) * MAX_J; }
+  joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+  moveVec.x = dx / MAX_J;
+  moveVec.y = dy / MAX_J;
+}
+
+joyWrap.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  joyId = e.pointerId;
+  joyWrap.setPointerCapture(e.pointerId);
+  const r = joyWrap.getBoundingClientRect();
+  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  updateKnob(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
+});
+joyWrap.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joyId) return;
+  updateKnob(e.clientX - joyCenter.x, e.clientY - joyCenter.y);
+});
+function endJoy(e) { if (e.pointerId === joyId) { joyId = null; updateKnob(0, 0); } }
+joyWrap.addEventListener('pointerup', endJoy);
+joyWrap.addEventListener('pointercancel', endJoy);
+
+let camDragId = null, lastPtr = { x: 0, y: 0 };
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (camDragId === null) {
+    camDragId = e.pointerId;
+    lastPtr = { x: e.clientX, y: e.clientY };
+  }
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== camDragId) return;
+  const dx = e.clientX - lastPtr.x;
+  const dy = e.clientY - lastPtr.y;
+  lastPtr = { x: e.clientX, y: e.clientY };
+  game.camYaw -= dx * 0.007;
+  game.camPitch = Math.max(0.22, Math.min(1.05, game.camPitch + dy * 0.005));
+});
+function endCam(e) { if (e.pointerId === camDragId) camDragId = null; }
+renderer.domElement.addEventListener('pointerup', endCam);
+renderer.domElement.addEventListener('pointercancel', endCam);
+
+function distXZ(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+
+function interact3D() {
+  if (game.inHarvester) {
+    game.inHarvester = false;
+    playerGroup.visible = true;
+    playerGroup.position.set(harvesterGroup.position.x - 3.4, 0, harvesterGroup.position.z);
+    if (game.cropLoad > 0 && distXZ(harvesterGroup.position, siloPos) < 11) {
+      const loaves = Math.max(1, Math.floor(game.cropLoad / 4));
+      game.bread += loaves;
+      game.cropLoad = 0;
+      toast(`🥖 تم خبز ${loaves} أرغفة في الصومعة!`);
+    } else {
+      toast('نزلت من الحصادة');
+    }
+    document.getElementById('intLbl').textContent = 'زرع/حصاد';
+    refreshAIDirective();
+    return;
+  }
+
+  if (distXZ(playerGroup.position, harvesterGroup.position) < 6.0) {
+    game.inHarvester = true;
+    playerGroup.visible = false;
+    toast('🚜 تقود الحصادة! مرّ فوق السنابل لحصادها');
+    document.getElementById('intLbl').textContent = 'نزول/تفريغ';
+    return;
+  }
+
+  if (distXZ(playerGroup.position, wellPos) < 6.5) {
+    game.water += 2;
+    toast('💧 ملأت قِربتين من البئر');
+    refreshAIDirective();
+    return;
+  }
+
+  if (distXZ(playerGroup.position, siloPos) < 8) {
+    if (game.wheat >= 2) {
+      game.wheat -= 2; game.bread += 2;
+      toast('🥖 خبزت 2 قمح → 2 خبز');
+    } else {
+      toast('تحتاج 2 قمح للخبز');
+    }
+    return;
+  }
+
+  for (const pl of plots) {
+    if (Math.hypot(playerGroup.position.x - pl.x, playerGroup.position.z - pl.z) < 3.5) {
+      if (pl.stage === 3) {
+        pl.stage = 0; pl.growth = 0; pl.dirty = true;
+        game.wheat += 3;
+        toast('🌾 حصدت سنابل قمح (+3)');
+      } else if (pl.stage === 0) {
+        pl.stage = 1; pl.growth = 0; pl.dirty = true;
+        toast('🌱 زرعت بذور قمح');
+      } else {
+        toast('⏳ السنابل تنمو...');
+      }
+      return;
+    }
+  }
+  toast('اقترب من الحصادة أو الحقول أو البئر أو الصومعة');
+}
+
+function attack3D() {
+  playerGroup.userData.attackTimer = 1.0;
+  for (let i = raiders.length - 1; i >= 0; i--) {
+    const r = raiders[i];
+    if (distXZ(playerGroup.position, r.mesh.position) < 7) {
+      r.hp -= 35;
+      toast('⚔️ ضربت المغير!');
+      if (r.hp <= 0) {
+        scene.remove(r.mesh);
+        raiders.splice(i, 1);
+        game.bread += 1; game.water += 1;
+        toast('🏆 قضيت على المغير وغنمت خبزاً وماءً!');
+        refreshAIDirective();
+      }
+      return;
+    }
+  }
+  toast('🛡️ وضعية دفاع');
+}
+
+function eat3D() {
+  if (game.bread <= 0) return toast('لا يوجد خبز');
+  game.bread -= 1;
+  game.hunger = Math.min(100, game.hunger + 28);
+  game.hp = Math.min(100, game.hp + 10);
+  toast('🥖 أكلت خبزاً');
+  refreshAIDirective();
+}
+
+function drink3D() {
+  if (game.water <= 0) return toast('لا يوجد ماء');
+  game.water -= 1;
+  game.thirst = Math.min(100, game.thirst + 32);
+  game.energy = Math.min(100, game.energy + 12);
+  toast('💧 شربت ماءً');
+  refreshAIDirective();
+}
+
+function resetGame() {
+  game.day = 1; game.time = 0.25;
+  game.hp = 100; game.energy = 100; game.hunger = 85; game.thirst = 85;
+  game.wheat = 2; game.bread = 2; game.water = 2; game.cropLoad = 0;
+  game.inHarvester = false;
+  playerGroup.visible = true;
+  playerGroup.position.set(-2, 0, 19.2);
+  harvesterGroup.position.set(4, 0, 2.5);
+  for (const pl of plots) { pl.stage = 3; pl.growth = 0; pl.dirty = true; }
+  for (let i = raiders.length - 1; i >= 0; i--) scene.remove(raiders[i].mesh);
+  raiders.length = 0;
+  closeModal();
+  toast('تمت إعادة ضبط اللعبة');
+}
+
+function openModal() {
+  document.getElementById('roomInp').value = room;
+  document.getElementById('aiKeyInp').value = geminiKey;
+  document.getElementById('roomModal').classList.add('open');
+}
+function closeModal() { document.getElementById('roomModal').classList.remove('open'); }
+function saveSettings() {
+  const v = (document.getElementById('roomInp').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const k = (document.getElementById('aiKeyInp').value || '').trim();
+  geminiKey = k;
+  localStorage.setItem('hh3d_gemini_key', geminiKey);
+  if (v) {
+    room = v;
+    localStorage.setItem('hh3d_room', room);
+    document.getElementById('roomTxt').textContent = room;
+    history.replaceState({}, '', `${location.pathname}?room=${encodeURIComponent(room)}&ver=${GAME_VERSION}`);
+  }
+  closeModal();
+  toast('تم حفظ الإعدادات');
+  refreshAIDirective();
+}
+function copyLink() {
+  const u = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}&ver=${GAME_VERSION}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast('تم نسخ الرابط!')).catch(() => prompt('انسخ الرابط:', u));
+  else prompt('انسخ الرابط:', u);
+}
+
+let raiderTimer = 12;
+let helperTimer = 0;
+let prevT = performance.now();
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - prevT) / 1000);
+  prevT = now;
+
+  game.time += dt * 0.015;
+  if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
+
+  const dayFactor = 0.5 + 0.5 * Math.cos((game.time - 0.3) * Math.PI * 2);
+  sun.intensity = 1.05 + dayFactor * 1.25;
+  rimLight.intensity = 0.45 + dayFactor * 0.45;
+  hemi.intensity = 0.78 + dayFactor * 0.48;
+  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xd5dfd8), dayFactor);
+  skyUniforms.horizonColor.value.copy(skyCol);
+  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x5b7e96), dayFactor);
+  scene.fog.color.copy(skyCol);
+
+  meadowGrass.rotation.z = Math.sin(now * 0.0014) * 0.012;
+  wildFlowers.rotation.z = Math.sin(now * 0.0014) * 0.012;
+  forestLeaves.rotation.z = Math.sin(now * 0.0011) * 0.006;
+  rotorGroup.rotation.z += dt * 1.6;
+
+  game.hunger = Math.max(0, game.hunger - dt * 0.5);
+  game.thirst = Math.max(0, game.thirst - dt * 0.65);
+  if (game.hunger <= 0 || game.thirst <= 0) game.hp = Math.max(0, game.hp - dt * 2);
+
+  const forwardX = -Math.sin(game.camYaw);
+  const forwardZ = -Math.cos(game.camYaw);
+  const rightX = Math.cos(game.camYaw);
+  const rightZ = -Math.sin(game.camYaw);
+
+  const dirX = rightX * moveVec.x - forwardX * moveVec.y;
+  const dirZ = rightZ * moveVec.x - forwardZ * moveVec.y;
+  const mag = Math.hypot(dirX, dirZ);
+
+  if (game.inHarvester) {
+    const spd = 12.5;
+    if (mag > 0.08) {
+      harvesterGroup.position.x = Math.max(-45, Math.min(45, harvesterGroup.position.x + (dirX / mag) * spd * dt));
+      harvesterGroup.position.z = Math.max(-45, Math.min(45, harvesterGroup.position.z + (dirZ / mag) * spd * dt));
+      harvesterGroup.rotation.y = Math.atan2(dirX / mag, dirZ / mag);
+      for (const wh of wheels) wh.rotation.x += dt * 7;
+      reelGroup.rotation.x += dt * 6;
+    }
+    playerGroup.position.copy(harvesterGroup.position);
+
+    for (const pl of plots) {
+      if (pl.stage === 3 && game.cropLoad < game.maxLoad) {
+        if (Math.hypot(harvesterGroup.position.x - pl.x, harvesterGroup.position.z - pl.z) < 3.6) {
+          pl.stage = 0; pl.growth = 0; pl.dirty = true;
+          game.cropLoad += 3; game.wheat += 2;
+        }
+      }
+    }
+  } else {
+    const spd = game.thirst < 15 ? 6.5 : 9.8;
+    const moving = mag > 0.08;
+    if (moving) {
+      playerGroup.position.x = Math.max(-45, Math.min(45, playerGroup.position.x + (dirX / mag) * spd * dt));
+      playerGroup.position.z = Math.max(-45, Math.min(45, playerGroup.position.z + (dirZ / mag) * spd * dt));
+      playerGroup.rotation.y = Math.atan2(dirX / mag, dirZ / mag);
+      game.energy = Math.max(5, game.energy - dt * 1.1);
+    } else {
+      game.energy = Math.min(100, game.energy + dt * 4);
+    }
+    animateCharacter(playerGroup, moving, dt);
+  }
+
+  helperTimer += dt;
+  const targetPlot = plots.find(p => p.stage === 0) || plots.find(p => p.stage === 1 || p.stage === 2);
+  if (targetPlot) {
+    const dx = targetPlot.x - helperGroup.position.x;
+    const dz = targetPlot.z - helperGroup.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 1.2) {
+      helperGroup.position.x += (dx / d) * 4.8 * dt;
+      helperGroup.position.z += (dz / d) * 4.8 * dt;
+      helperGroup.rotation.y = Math.atan2(dx / d, dz / d);
+      animateCharacter(helperGroup, true, dt);
+    } else {
+      animateCharacter(helperGroup, false, dt);
+      if (helperTimer > 2.2) {
+        if (targetPlot.stage === 0) { targetPlot.stage = 1; targetPlot.dirty = true; }
+        else { targetPlot.growth = Math.min(1, targetPlot.growth + 0.45); targetPlot.dirty = true; }
+        targetPlot.growth = 0;
+        helperTimer = 0;
+      }
+    }
+  } else {
+    animateCharacter(helperGroup, false, dt);
+  }
+
+  let anySpikeChanged = false;
+  for (const pl of plots) {
+    if (pl.stage === 1 || pl.stage === 2) {
+      pl.growth += dt * 0.15;
+      if (pl.growth >= 1) { pl.growth = 0; pl.stage += 1; pl.dirty = true; }
+    }
+    if (pl.dirty || pl.stage > 0) {
+      updatePlotSpikes(pl, now * 0.001);
+      pl.dirty = false;
+      anySpikeChanged = true;
+    }
+  }
+  if (anySpikeChanged) {
+    spikeInst.instanceMatrix.needsUpdate = true;
+    if (spikeInst.instanceColor) spikeInst.instanceColor.needsUpdate = true;
+  }
+
+  raiderTimer -= dt;
+  if (raiderTimer <= 0) { raiderTimer = 15; spawnRaider(); refreshAIDirective(); }
+  for (let i = raiders.length - 1; i >= 0; i--) {
+    const r = raiders[i];
+    const ripeCrop = plots.find(p => p.stage === 3);
+    const chasingCrop = (r.aiRole === 'crop' && ripeCrop && !game.inHarvester);
+
+    let goalX = playerGroup.position.x;
+    let goalZ = playerGroup.position.z;
+    if (chasingCrop) {
+      goalX = ripeCrop.x;
+      goalZ = ripeCrop.z;
+    }
+
+    const dx = goalX - r.mesh.position.x;
+    const dz = goalZ - r.mesh.position.z;
+    const d = Math.hypot(dx, dz);
+
+    const flankWeight = (d > 6 && d < 20) ? 0.28 * r.flankSign : 0;
+    const stepX = (dx / Math.max(0.001, d)) - (dz / Math.max(0.001, d)) * flankWeight;
+    const stepZ = (dz / Math.max(0.001, d)) + (dx / Math.max(0.001, d)) * flankWeight;
+    const stepLen = Math.hypot(stepX, stepZ) || 1;
+
+    if (d > 2.1) {
+      r.mesh.position.x += (stepX / stepLen) * 4.6 * dt;
+      r.mesh.position.z += (stepZ / stepLen) * 4.6 * dt;
+      r.mesh.rotation.y = Math.atan2(stepX / stepLen, stepZ / stepLen);
+      animateCharacter(r.mesh, true, dt);
+      if (!chasingCrop) game.hp = Math.max(0, game.hp - dt * 0.4);
+    } else {
+      animateCharacter(r.mesh, false, dt);
+      r.mesh.userData.attackTimer = Math.max(r.mesh.userData.attackTimer, 0.35);
+      if (chasingCrop && ripeCrop) {
+        r.cropTimer += dt;
+        if (r.cropTimer > 3.2) {
+          ripeCrop.stage = 0;
+          ripeCrop.growth = 0;
+          ripeCrop.dirty = true;
+          r.cropTimer = 0;
+          toast('🌾 مغير أتلف حقلاً من السنابل!');
+        }
+      } else {
+        game.hp = Math.max(0, game.hp - dt * 8.5);
+      }
+    }
+  }
+
+  wBeacon.rotation.y += dt * 2;
+  sBeacon.rotation.y += dt * 2;
+  hBeacon.rotation.y += dt * 2.4;
+
+  const target = game.inHarvester ? harvesterGroup.position : playerGroup.position;
+  const cx = target.x + Math.sin(game.camYaw) * Math.cos(game.camPitch) * game.camDist;
+  const cy = target.y + Math.sin(game.camPitch) * game.camDist + 1.9;
+  const cz = target.z + Math.cos(game.camYaw) * Math.cos(game.camPitch) * game.camDist;
+  camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
+  camera.lookAt(target.x, target.y + 1.9, target.z);
+
+  let hint = 'المروج والأزهار والبيوت أمامك';
+  if (distXZ(target, harvesterGroup.position) < 6.5 && !game.inHarvester) hint = 'اضغط زرع/حصاد لركوب الحصادة';
+  else if (distXZ(target, wellPos) < 7) hint = 'اضغط زرع/حصاد لتعبئة الماء';
+  else if (distXZ(target, siloPos) < 8.5) hint = 'اضغط زرع/حصاد لخبز القمح';
+  document.getElementById('nearHint').textContent = hint;
+
+  document.getElementById('hpT').textContent = Math.round(game.hp) + '%';
+  document.getElementById('enT').textContent = Math.round(game.energy) + '%';
+  document.getElementById('huT').textContent = Math.round(game.hunger) + '%';
+  document.getElementById('thT').textContent = Math.round(game.thirst) + '%';
+  document.getElementById('hpB').style.width = Math.round(game.hp) + '%';
+  document.getElementById('enB').style.width = Math.round(game.energy) + '%';
+  document.getElementById('huB').style.width = Math.round(game.hunger) + '%';
+  document.getElementById('thB').style.width = Math.round(game.thirst) + '%';
+  document.getElementById('wTxt').textContent = game.wheat;
+  document.getElementById('bTxt').textContent = game.bread;
+  document.getElementById('dTxt').textContent = game.water;
+  document.getElementById('hTxt').textContent = `${game.cropLoad}/${game.maxLoad}`;
+  document.getElementById('dayTxt').textContent = `☀️ ${game.day}`;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
+
+ارفع هذا الكود إلى index.html على GitHub وافتح الرابط مع ?ver=v15000-MEADOW-CAM بعد اكتمال النشر. ستصبح الكاميرا أبعد عن الشخصية لتُظهر مساحة أكبر من المروج والبيوت والحصادة حولها؛ هل هذا البعد مناسب أم تريده أبعد أو أقرب؟
