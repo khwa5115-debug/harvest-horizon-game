@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D — بقاء وزراعة وحصاد بالذكاء الاصطناعي</title>
+<title>أفق الحصاد 3D — بقاء وزراعة وحصاد</title>
 <style>
   :root {
-    --panel: rgba(11, 17, 22, 0.76);
+    --panel: rgba(11, 17, 22, 0.74);
     --border: rgba(255, 255, 255, 0.16);
     --text: #f8fafc;
     --muted: #cbd5e1;
@@ -107,8 +107,8 @@
   .res-pill strong { color: var(--gold); }
 
   .ai-banner {
-    background: rgba(17, 26, 34, 0.85);
-    border: 1px solid rgba(251, 191, 36, 0.38);
+    background: rgba(17, 26, 34, 0.84);
+    border: 1px solid rgba(251, 191, 36, 0.35);
     border-radius: 10px;
     padding: 5px 10px;
     font-size: 11.5px;
@@ -350,7 +350,8 @@ function toast(m) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-function createTexture(baseColor, grainColor, density = 1400, repeatX = 1, repeatY = 1) {
+// خامات أكثر نعومة وتفصيلاً لتقريب المظهر من الطبيعة
+function createTexture(baseColor, grainColor, density = 1800, repeatX = 1, repeatY = 1) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
@@ -359,10 +360,10 @@ function createTexture(baseColor, grainColor, density = 1400, repeatX = 1, repea
   for (let i = 0; i < density; i++) {
     const x = Math.random() * 256;
     const y = Math.random() * 256;
-    const w = 1 + Math.random() * 3;
-    const h = 1 + Math.random() * 3;
+    const w = 1 + Math.random() * 2.5;
+    const h = 1 + Math.random() * 2.5;
     g.fillStyle = grainColor;
-    g.globalAlpha = 0.08 + Math.random() * 0.18;
+    g.globalAlpha = 0.06 + Math.random() * 0.16;
     g.fillRect(x, y, w, h);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -371,23 +372,23 @@ function createTexture(baseColor, grainColor, density = 1400, repeatX = 1, repea
   return tex;
 }
 
-const groundTex = createTexture('#4a6e2d', '#2b4517', 2400, 28, 28);
-const soilTex = createTexture('#4c311c', '#261509', 900, 2, 2);
-const barkTex = createTexture('#5b3a22', '#2d1a0d', 700, 1, 2);
+const groundTex = createTexture('#4c6e32', '#2d461b', 2800, 32, 32);
+const soilTex = createTexture('#563922', '#2b190c', 1100, 2, 2);
+const barkTex = createTexture('#5c3c24', '#2e1b0d', 800, 1, 2);
 
 const wrap = document.getElementById('sceneWrap');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcbdbe3);
-scene.fog = new THREE.FogExp2(0xd5e2e8, 0.0065);
+scene.background = new THREE.Color(0xd5e2e8);
+scene.fog = new THREE.FogExp2(0xdce6eb, 0.0062);
 
-const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 240);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 240);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.08;
 wrap.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -396,54 +397,63 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const hemi = new THREE.HemisphereLight(0xfff4d6, 0x3d5e26, 1.08);
+const hemi = new THREE.HemisphereLight(0xfff7e2, 0x42632b, 1.12);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe6ad, 1.65);
-sun.position.set(34, 46, 26);
+const sun = new THREE.DirectionalLight(0xffe9b8, 1.7);
+sun.position.set(36, 44, 24);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-const sd = 48;
+const sd = 50;
 sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 scene.add(sun);
 
+// قرص شمس دافئ في الأفق لإعطاء عمق بصري
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(6.5, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false })
+);
+sunDisc.position.set(68, 52, -95);
+sunDisc.lookAt(0, 0, 0);
+scene.add(sunDisc);
+
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(180, 180),
+  new THREE.PlaneGeometry(200, 200),
   new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// خصل عشب وصخور طبيعية حول المزرعة
-const tuftGeo = new THREE.ConeGeometry(0.16, 0.65, 4);
-const tuftMat = new THREE.MeshStandardMaterial({ color: 0x5f8a34, roughness: 0.85 });
-const rockGeo = new THREE.DodecahedronGeometry(0.75, 0);
+// خصل عشب وصخور وسياج خشبي خفيف
+const tuftGeo = new THREE.ConeGeometry(0.14, 0.6, 4);
+const tuftMat = new THREE.MeshStandardMaterial({ color: 0x678e39, roughness: 0.85 });
+const rockGeo = new THREE.DodecahedronGeometry(0.7, 0);
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
 
-for (let i = 0; i < 65; i++) {
+for (let i = 0; i < 80; i++) {
   const ang = i * 2.39996;
-  const rad = 18 + (i % 7) * 5.2;
+  const rad = 17 + (i % 8) * 5.2;
   const tx = Math.cos(ang) * rad;
   const tz = Math.sin(ang) * rad;
   if (Math.abs(tx) < 16 && Math.abs(tz) < 14) continue;
-  if (i % 5 === 0) {
+  if (i % 6 === 0) {
     const rk = new THREE.Mesh(rockGeo, rockMat);
-    rk.position.set(tx, 0.35, tz);
-    rk.scale.set(1.2, 0.75, 1.0);
+    rk.position.set(tx, 0.32, tz);
+    rk.scale.set(1.25, 0.72, 1.0);
     rk.castShadow = true; rk.receiveShadow = true;
     scene.add(rk);
   } else {
     const tf = new THREE.Mesh(tuftGeo, tuftMat);
-    tf.position.set(tx, 0.32, tz);
+    tf.position.set(tx, 0.3, tz);
     scene.add(tf);
   }
 }
 
 const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(5.2, 120),
-  new THREE.MeshStandardMaterial({ map: soilTex, color: 0x9b7852, roughness: 0.95 })
+  new THREE.PlaneGeometry(5.2, 130),
+  new THREE.MeshStandardMaterial({ map: soilTex, color: 0x9e7d58, roughness: 0.95 })
 );
 road.rotation.x = -Math.PI / 2;
 road.rotation.z = 0.15;
@@ -453,24 +463,24 @@ scene.add(road);
 
 function makeBeacon(colorHex) {
   return new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.62, 0),
-    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.35 })
+    new THREE.OctahedronGeometry(0.58, 0),
+    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.32 })
   );
 }
 
 const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 });
-const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2c6425, roughness: 0.8 });
-const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x4b7d2d, roughness: 0.8 });
-for (let i = 0; i < 38; i++) {
-  const ang = (i / 38) * Math.PI * 2;
-  const rad = 36 + (i % 4) * 8;
+const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2f6827, roughness: 0.8 });
+const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x4f8030, roughness: 0.8 });
+for (let i = 0; i < 42; i++) {
+  const ang = (i / 42) * Math.PI * 2;
+  const rad = 35 + (i % 4) * 8.5;
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.65, 4.4, 7), trunkMat);
-  trunk.position.y = 2.2; trunk.castShadow = true;
-  const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 1), i % 2 === 0 ? leafMat1 : leafMat2);
-  c1.position.set(0, 5.4, 0); c1.castShadow = true;
-  const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 1), leafMat2);
-  c2.position.set(1.2, 4.6, 0.7); c2.castShadow = true;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.65, 4.5, 7), trunkMat);
+  trunk.position.y = 2.25; trunk.castShadow = true;
+  const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.65, 1), i % 2 === 0 ? leafMat1 : leafMat2);
+  c1.position.set(0, 5.5, 0); c1.castShadow = true;
+  const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.95, 1), leafMat2);
+  c2.position.set(1.25, 4.65, 0.7); c2.castShadow = true;
   tree.add(trunk, c1, c2);
   tree.position.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
   scene.add(tree);
@@ -498,9 +508,10 @@ siloGroup.add(sBody, sRoof, sBeacon);
 siloGroup.position.copy(siloPos);
 scene.add(siloGroup);
 
+// حقول قمح أكثر كثافة وتناسقاً
 const plots = [];
-const stalkGeo = new THREE.ConeGeometry(0.18, 1.45, 5);
-const ripeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });
+const stalkGeo = new THREE.ConeGeometry(0.16, 1.45, 5);
+const ripeMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.62 });
 const growMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.75 });
 const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.95 });
 
@@ -514,11 +525,11 @@ for (let r = 0; r < 5; r++) {
     scene.add(patch);
 
     const stalks = [];
-    for (let s = 0; s < 10; s++) {
-      const col3 = s % 5;
-      const row2 = Math.floor(s / 5);
+    for (let s = 0; s < 14; s++) {
+      const col7 = s % 7;
+      const row2 = Math.floor(s / 7);
       const st = new THREE.Mesh(stalkGeo, ripeMat);
-      st.position.set(px - 1.2 + col3 * 0.6, 0.75, pz - 0.65 + row2 * 1.3);
+      st.position.set(px - 1.35 + col7 * 0.45, 0.75, pz - 0.65 + row2 * 1.3);
       st.castShadow = true;
       scene.add(st);
       stalks.push(st);
@@ -533,20 +544,26 @@ for (let r = 0; r < 5; r++) {
   }
 }
 
-// الحصادة الزراعية مع سقف كابينة وذراع تفريغ علوي
+// الحصادة الزراعية مع أضواء أمامية وتفاصيل إضافية
 const harvesterGroup = new THREE.Group();
-const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.0, 4.8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.35 }));
+const hChassis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.0, 4.8), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.42, metalness: 0.35 }));
 hChassis.position.set(0, 1.65, 0); hChassis.castShadow = true;
 const hCabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.5 }));
 hCabin.position.set(0, 3.2, 0.4); hCabin.castShadow = true;
-const hRoof = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.22, 2.25), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
+const hRoof = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.22, 2.25), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.45 }));
 hRoof.position.set(0, 3.95, 0.4); hRoof.castShadow = true;
 const hGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 1.7), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.1, metalness: 0.7 }));
 hGlass.position.set(0, 3.2, 0.55);
-const hHeader = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 1.15), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.48, metalness: 0.4 }));
+const hHeader = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 1.15), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.48, metalness: 0.4 }));
 hHeader.position.set(0, 0.75, 2.9); hHeader.castShadow = true;
-const hAuger = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 3.8, 8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, metalness: 0.35 }));
+const hAuger = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 3.8, 8), new THREE.MeshStandardMaterial({ color: 0xc82323, roughness: 0.45, metalness: 0.35 }));
 hAuger.position.set(2.1, 3.6, -0.6); hAuger.rotation.z = -0.55; hAuger.castShadow = true;
+
+const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+const hLightL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.12), lightMat);
+hLightL.position.set(-1.0, 2.1, 2.42);
+const hLightR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.12), lightMat);
+hLightR.position.set(1.0, 2.1, 2.42);
 
 const wheelGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.7, 14);
 wheelGeo.rotateZ(Math.PI / 2);
@@ -557,7 +574,7 @@ for (const [wx, wy, wz] of [[-1.65, 0.95, 1.5], [1.65, 0.95, 1.5], [-1.55, 0.85,
   harvesterGroup.add(wh);
 }
 const hBeacon = makeBeacon(0xfacc15); hBeacon.position.set(0, 5.3, 0);
-harvesterGroup.add(hChassis, hCabin, hRoof, hGlass, hHeader, hAuger, hBeacon);
+harvesterGroup.add(hChassis, hCabin, hRoof, hGlass, hHeader, hAuger, hLightL, hLightR, hBeacon);
 harvesterGroup.position.set(4, 0, 2.5);
 scene.add(harvesterGroup);
 
@@ -597,7 +614,7 @@ function animateCharacter(g, moving, dt) {
   }
 }
 
-const playerGroup = buildCharacter(0xea580c, 0x1e3a8a);
+const playerGroup = buildCharacter(0xd9531e, 0x1e3a8a);
 playerGroup.position.set(-2, 0, 12.5);
 scene.add(playerGroup);
 
@@ -847,11 +864,10 @@ function tick(now) {
   game.time += dt * 0.015;
   if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
 
-  // انتقال إضاءة الشمس والسماء بلطف حسب الوقت
   const dayFactor = 0.5 + 0.5 * Math.cos((game.time - 0.3) * Math.PI * 2);
-  sun.intensity = 0.75 + dayFactor * 1.0;
-  hemi.intensity = 0.65 + dayFactor * 0.48;
-  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x283c52), new THREE.Color(0xcbdbe3), dayFactor);
+  sun.intensity = 0.8 + dayFactor * 1.05;
+  hemi.intensity = 0.7 + dayFactor * 0.48;
+  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x283c52), new THREE.Color(0xd5e2e8), dayFactor);
   scene.background = skyCol;
   scene.fog.color.copy(skyCol);
 
@@ -920,7 +936,7 @@ function tick(now) {
     animateCharacter(helperGroup, false, dt);
   }
 
-  const sway = Math.sin(now * 0.0022) * 0.06;
+  const sway = Math.sin(now * 0.0022) * 0.065;
   for (const pl of plots) {
     if (pl.stage === 1 || pl.stage === 2) {
       pl.growth += dt * 0.15;
@@ -997,4 +1013,3 @@ requestAnimationFrame(tick);
 </script>
 </body>
 </html>
- 
