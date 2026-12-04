@@ -1,15 +1,16 @@
-جمعت لك كل التحسينات التي طلبتها في ملف index.html واحد متكامل بنسخة v16000-ULTRA-REAL:
- * عشب كثيف وأزهار برية: عشب متدرج الألوان (من أخضر عميق في الجذر إلى أخضر مائل للذهبي في القمة) مع أزهار بيضاء وصفراء وحمراء متناثرة وتمايل خفيف مع النسيم.
- * واقعية البيوت والمزارع والحصادة: بيت ريفي فاتح بنوافذ وشرفة، حظيرة حمراء بسقف قوسي وأبواب بارزة، طاحونة هوائية معدنية دوارة، أبقار قرب السياج، ومزارع بتفاصيل كاملة وحصادة صفراء بأسطوانة حصاد دوارة.
- * إضاءة وظلال وعمق جوي متوازن: إضاءة شمس مائلة (DirectionalLight) مع ظلال ناعمة (PCFSoftShadowMap)، إضاءة سماء وأرض (HemisphereLight)، ضباب خفيف (FogExp2)، ومعايرة ألوان (ACESFilmicToneMapping).
- * بعد كاميرا أوسع: ضبط camDist على 19.5 لتظهر الشخصية والمروج والحصادة والبيوت بزاوية أوسع وأوضح.
-كود index.html الكامل (v16000-ULTRA-REAL)
+مقارنة الصورة الأولى (المشهد الحالي في اللعبة) بالصورة الثانية (المرجع الفوتوغرافي للمزرعة الريفية) توضح بدقة الفرق الجوهري في زاوية الكاميرا، الإضاءة الذهبية المائلة، وتفاصيل المروج والأشجار والطريق والبيوت.
+لماذا يبدو المشهد الحالي أقل واقعية من الصورة المرجعية؟
+ * زاوية الكاميرا وقربها: الكاميرا الحالية قريبة ومائلة للأسفل مما يجعل الأرض تتصدر الشاشة وتُخفي الأفق والسماء وحظيرة المزرعة والبيوت البعيدة.
+ * الإضاءة والغروب الدافئ: الصورة المرجعية تعتمد على ضوء شمس منخفض دافئ يضيء المروج والأشجار من الجانب مع تدرج سماء ذهبي وزرقاء لطيفة وظلال طويلة، بينما الإضاءة الحالية مسطحة نسبياً.
+ * العشب والأزهار والأشجار: الأزهار الحالية تبدو كأقراص مسطحة متناثرة والعشب قليل في المقدمة، بينما المرج الحقيقي يمتد بتدرجات خضراء وذهبية ناعمة مع أشجار كبيرة مظللة وسياج خشبي متواصل وطريق ترابي منحني يقود نحو الحظيرة والصومعة.
+كود index.html المحدّث (v17000-GOLDEN-HORIZON)
+عدّلت الكاميرا لتكون أبعد وأكثر انفتاحاً على الأفق (camDist: 28، camPitch: 0.28، زاوية رؤية 58°) مع إضاءة ذهبية جانبية، سماء متدرجة، طريق ترابي منحني، سياج خشبي ممتد، أشجار غنية بالأوراق، وحظيرة وصومعة وبيت ريفي في العمق.
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D v16000-ULTRA-REAL — مروج وبيوت وحصادة وإضاءة واقعية</title>
+<title>أفق الحصاد 3D v17000-GOLDEN-HORIZON — مروج وبيوت وحصادة وإضاءة واقعية</title>
 <style>
   :root {
     --panel: rgba(11, 15, 18, 0.78);
@@ -279,7 +280,7 @@
     <div class="room-pill">
       <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
       <span id="dayTxt">☀️ 1</span>
-      <span style="color:#fbbf24">v16000-ULTRA-REAL</span>
+      <span style="color:#fbbf24">v17000-GOLDEN-HORIZON</span>
       <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
       <button class="mini-btn go" onclick="copyLink()">رابط</button>
     </div>
@@ -291,12 +292,12 @@
       <span>🥖 خبز: <strong id="bTxt">2</strong></span>
       <span>💧 ماء: <strong id="dTxt">2</strong></span>
       <span>🚜 حصادة: <strong id="hTxt">0/30</strong></span>
-      <span id="nearHint" style="color:#fde68a">المروج والأزهار والبيوت أمامك</span>
+      <span id="nearHint" style="color:#fde68a">أفق المزرعة والحظيرة والطريق أمامك</span>
     </div>
   </div>
 
   <div class="hud-row" style="justify-content:center">
-    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المروج المزهرة والبيوت والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
+    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المروج الذهبية والحظيرة والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
   </div>
 </div>
 
@@ -327,7 +328,7 @@
 
 <div id="roomModal" class="modal-bg">
   <div class="modal-card">
-    <h3>إعدادات الغرفة والذكاء الاصطناعي (v16000-ULTRA-REAL)</h3>
+    <h3>إعدادات الغرفة والذكاء الاصطناعي (v17000-GOLDEN-HORIZON)</h3>
     <p>
       أدخل مفتاح <strong>Gemini API</strong> اختيارياً لتوليد توجيهات ذكية حية، أو العب مباشرة بالمنطق التكتيكي المدمج.
     </p>
@@ -346,7 +347,7 @@
 </div>
 
 <script>
-const GAME_VERSION = 'v16000-ULTRA-REAL';
+const GAME_VERSION = 'v17000-GOLDEN-HORIZON';
 const urlP = new URLSearchParams(location.search);
 let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
 let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
@@ -361,26 +362,26 @@ function toast(m) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// خامات الأرض العشبية والتربة والكاروهات والخشب
+// خامات الأرض العشبية الغنية والتربة والخشب والكاروهات
 function createLushMeadowTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#4c5e23';
+  g.fillStyle = '#586b24';
   g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 780; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    const r = 8 + Math.random() * 24;
-    g.fillStyle = Math.random() > 0.45 ? '#354718' : '#7b872a';
-    g.globalAlpha = 0.18;
+    const r = 10 + Math.random() * 28;
+    g.fillStyle = Math.random() > 0.42 ? '#3d5218' : '#8c962b';
+    g.globalAlpha = 0.22;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  for (let i = 0; i < 14000; i++) {
+  for (let i = 0; i < 18000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    g.strokeStyle = Math.random() > 0.35 ? '#8ca132' : '#2d4015';
-    g.globalAlpha = 0.32;
+    g.strokeStyle = Math.random() > 0.32 ? '#9db036' : '#314514';
+    g.globalAlpha = 0.36;
     g.lineWidth = 1.2;
     g.beginPath();
     g.moveTo(x, y);
@@ -389,7 +390,7 @@ function createLushMeadowTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(38, 38);
+  tex.repeat.set(44, 44);
   return tex;
 }
 
@@ -481,17 +482,18 @@ const plaidTex = createPlaidTexture();
 
 const wrap = document.getElementById('sceneWrap');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xd5dfd8);
-scene.fog = new THREE.FogExp2(0xd8e0da, 0.0045);
+scene.background = new THREE.Color(0xe8dcc4);
+scene.fog = new THREE.FogExp2(0xe5dac3, 0.0034);
 
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.2, 280);
+// زاوية كاميرا أوسع لإظهار المروج والحظيرة والأفق والسماء
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 340);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.24;
 wrap.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -501,12 +503,12 @@ window.addEventListener('resize', () => {
 });
 
 const skyUniforms = {
-  topColor: { value: new THREE.Color(0x5b7e96) },
-  horizonColor: { value: new THREE.Color(0xe6e0cf) },
-  bottomColor: { value: new THREE.Color(0x5c663b) }
+  topColor: { value: new THREE.Color(0x4a789c) },
+  horizonColor: { value: new THREE.Color(0xf6dfa8) },
+  bottomColor: { value: new THREE.Color(0x5b6b2c) }
 };
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(200, 24, 16),
+  new THREE.SphereGeometry(240, 28, 18),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -526,8 +528,8 @@ const skyDome = new THREE.Mesh(
       varying vec3 vWorldPos;
       void main() {
         float h = normalize(vWorldPos).y;
-        vec3 col = mix(horizonColor, topColor, pow(max(h, 0.0), 0.65));
-        col = mix(col, bottomColor, pow(max(-h, 0.0), 0.75));
+        vec3 col = mix(horizonColor, topColor, pow(max(h, 0.0), 0.58));
+        col = mix(col, bottomColor, pow(max(-h, 0.0), 0.72));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -535,49 +537,51 @@ const skyDome = new THREE.Mesh(
 );
 scene.add(skyDome);
 
-const hemi = new THREE.HemisphereLight(0xf3efd9, 0x384720, 1.24);
+const hemi = new THREE.HemisphereLight(0xfff1c9, 0x3b4d1b, 1.32);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe09c, 2.3);
-sun.position.set(28, 22, -48);
+const sun = new THREE.DirectionalLight(0xffcf78, 2.55);
+sun.position.set(42, 19, -58);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-const sd = 54;
+const sd = 64;
 sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 scene.add(sun);
 
-const rimLight = new THREE.DirectionalLight(0xfff0c4, 0.85);
-rimLight.position.set(-26, 18, 36);
+const rimLight = new THREE.DirectionalLight(0xffe5a8, 0.95);
+rimLight.position.set(-32, 22, 42);
 scene.add(rimLight);
 
 const sunDisc = new THREE.Mesh(
-  new THREE.CircleGeometry(8.8, 32),
-  new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false })
+  new THREE.CircleGeometry(11.5, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfff2c2, fog: false })
 );
-sunDisc.position.set(42, 28, -98);
+sunDisc.position.set(62, 24, -115);
 sunDisc.lookAt(0, 0, 0);
 scene.add(sunDisc);
 
+function getGroundY(x, z) {
+  const inFarm = (x > -15 && x < 15 && z > -5 && z < 19);
+  const onRoad = Math.abs(x + 17 - Math.sin(z * 0.05) * 6.5) < 3.6;
+  if (inFarm || onRoad) return 0;
+  const distFactor = Math.min(1, Math.hypot(x, z) / 62);
+  return (Math.sin(x * 0.045) * Math.cos(z * 0.045) * 1.65 + Math.sin(x * 0.11 + z * 0.09) * 0.48) * distFactor;
+}
+
 function buildTerrainGround() {
-  const geo = new THREE.PlaneGeometry(240, 240, 64, 64);
+  const geo = new THREE.PlaneGeometry(280, 280, 72, 72);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    const inFarm = (x > -16 && x < 16 && z > -5 && z < 20);
-    const onRoad = Math.abs(x + 19 - z * 0.12) < 4.2;
-    if (!inFarm && !onRoad) {
-      const distFactor = Math.min(1, Math.hypot(x, z) / 55);
-      const h = (Math.sin(x * 0.06) * Math.cos(z * 0.06) * 1.25 + Math.sin(x * 0.14 + z * 0.11) * 0.42) * distFactor;
-      pos.setY(i, h);
-    }
+    pos.setY(i, getGroundY(x, z));
   }
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(
     geo,
-    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.14, roughness: 0.9 })
+    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundTex, bumpScale: 0.16, roughness: 0.88 })
   );
   mesh.receiveShadow = true;
   scene.add(mesh);
@@ -585,26 +589,26 @@ function buildTerrainGround() {
 }
 const ground = buildTerrainGround();
 
-// عشب غني كثيف وأزهار برية متناثرة
-function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2600) {
+// عشب غني بأعواد دقيقة وأزهار برية متناسقة
+function buildInstancedMeadowGrassAndFlowers(grassCount = 19000, flowerCount = 2200) {
   const geo = new THREE.BufferGeometry();
   const verts = new Float32Array([
-    -0.052, 0.0, 0.0,
-     0.052, 0.0, 0.0,
-    -0.038, 0.30, 0.03,
-     0.038, 0.30, 0.03,
-    -0.020, 0.60, 0.10,
-     0.020, 0.60, 0.10,
-     0.0,   0.92, 0.22
+    -0.036, 0.0, 0.0,
+     0.036, 0.0, 0.0,
+    -0.026, 0.28, 0.03,
+     0.026, 0.28, 0.03,
+    -0.014, 0.54, 0.09,
+     0.014, 0.54, 0.09,
+     0.0,   0.82, 0.20
   ]);
   const cols = new Float32Array([
-    0.14, 0.24, 0.07,
-    0.14, 0.24, 0.07,
-    0.28, 0.44, 0.12,
-    0.28, 0.44, 0.12,
-    0.52, 0.64, 0.18,
-    0.52, 0.64, 0.18,
-    0.78, 0.76, 0.26
+    0.16, 0.27, 0.07,
+    0.16, 0.27, 0.07,
+    0.34, 0.48, 0.12,
+    0.34, 0.48, 0.12,
+    0.62, 0.68, 0.16,
+    0.62, 0.68, 0.16,
+    0.88, 0.78, 0.24
   ]);
   const indices = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6];
   geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
@@ -626,27 +630,26 @@ function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2
   let placed = 0;
 
   while (placed < grassCount) {
-    const cx = (Math.random() - 0.5) * 130;
-    const cz = (Math.random() - 0.5) * 130;
+    const cx = (Math.random() - 0.5) * 145;
+    const cz = (Math.random() - 0.5) * 145;
     if (cx > -14.8 && cx < 14.8 && cz > -3.2 && cz < 16.2) continue;
-    if (Math.abs(cx + 19 - cz * 0.12) < 2.9) continue;
+    if (Math.abs(cx + 17 - Math.sin(cz * 0.05) * 6.5) < 2.8) continue;
 
-    const clusterSize = 9 + Math.floor(Math.random() * 10);
+    const clusterSize = 10 + Math.floor(Math.random() * 12);
     for (let k = 0; k < clusterSize && placed < grassCount; k++) {
       const ox = cx + (Math.random() - 0.5) * 0.85;
       const oz = cz + (Math.random() - 0.5) * 0.85;
-      const distFactor = Math.min(1, Math.hypot(ox, oz) / 55);
-      const gy = (Math.sin(ox * 0.06) * Math.cos(oz * 0.06) * 1.25 + Math.sin(ox * 0.14 + oz * 0.11) * 0.42) * distFactor;
-      dummy.position.set(ox, Math.max(0, gy - 0.04), oz);
-      dummy.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
-      const scH = 0.78 + Math.random() * 0.96;
-      const scW = 0.9 + Math.random() * 0.68;
+      const gy = getGroundY(ox, oz);
+      dummy.position.set(ox, Math.max(0, gy - 0.03), oz);
+      dummy.rotation.set((Math.random() - 0.5) * 0.28, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.28);
+      const scH = 0.72 + Math.random() * 0.88;
+      const scW = 0.82 + Math.random() * 0.58;
       dummy.scale.set(scW, scH, scW);
       dummy.updateMatrix();
       inst.setMatrixAt(placed, dummy.matrix);
 
-      const shade = 0.82 + Math.random() * 0.44;
-      cVar.setRGB(shade * 0.95, shade * 1.05, shade * 0.76);
+      const shade = 0.84 + Math.random() * 0.42;
+      cVar.setRGB(shade * 1.02, shade * 1.04, shade * 0.72);
       inst.setColorAt(placed, cVar);
       placed++;
     }
@@ -655,39 +658,39 @@ function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   scene.add(inst);
 
-  const flowerGeo = new THREE.CircleGeometry(0.11, 7);
-  flowerGeo.rotateX(-Math.PI / 2);
+  // أزهار برية دقيقة بتلات صغيرة
+  const petalGeo = new THREE.ConeGeometry(0.036, 0.11, 5);
+  petalGeo.rotateX(Math.PI * 0.36);
   const flowerMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.55,
     side: THREE.DoubleSide
   });
-  const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+  const flowerInst = new THREE.InstancedMesh(petalGeo, flowerMat, flowerCount);
   const flowerPalette = [
-    new THREE.Color(0xfafaf9),
+    new THREE.Color(0xfefce8),
     new THREE.Color(0xfacc15),
     new THREE.Color(0xfde047),
-    new THREE.Color(0xef4444)
+    new THREE.Color(0xf87171)
   ];
 
   let fPlaced = 0;
   while (fPlaced < flowerCount) {
-    const fx = (Math.random() - 0.5) * 115;
-    const fz = (Math.random() - 0.5) * 115;
+    const fx = (Math.random() - 0.5) * 120;
+    const fz = (Math.random() - 0.5) * 120;
     if (fx > -14.8 && fx < 14.8 && fz > -3.2 && fz < 16.2) continue;
-    if (Math.abs(fx + 19 - fz * 0.12) < 2.9) continue;
+    if (Math.abs(fx + 17 - Math.sin(fz * 0.05) * 6.5) < 2.8) continue;
 
-    const distFactor = Math.min(1, Math.hypot(fx, fz) / 55);
-    const fy = (Math.sin(fx * 0.06) * Math.cos(fz * 0.06) * 1.25 + Math.sin(fx * 0.14 + fz * 0.11) * 0.42) * distFactor;
-    dummy.position.set(fx, Math.max(0.08, fy + 0.36 + Math.random() * 0.32), fz);
-    dummy.rotation.set((Math.random() - 0.5) * 0.45, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.45);
-    const fScale = 0.65 + Math.random() * 0.95;
+    const fy = getGroundY(fx, fz);
+    dummy.position.set(fx, Math.max(0.06, fy + 0.28 + Math.random() * 0.24), fz);
+    dummy.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.4);
+    const fScale = 0.65 + Math.random() * 0.72;
     dummy.scale.set(fScale, fScale, fScale);
     dummy.updateMatrix();
     flowerInst.setMatrixAt(fPlaced, dummy.matrix);
 
     const rPick = Math.random();
-    const fc = rPick < 0.45 ? flowerPalette[0] : (rPick < 0.82 ? flowerPalette[1 + (fPlaced % 2)] : flowerPalette[3]);
+    const fc = rPick < 0.48 ? flowerPalette[0] : (rPick < 0.85 ? flowerPalette[1 + (fPlaced % 2)] : flowerPalette[3]);
     flowerInst.setColorAt(fPlaced, fc);
     fPlaced++;
   }
@@ -698,21 +701,23 @@ function buildInstancedMeadowGrassAndFlowers(grassCount = 16000, flowerCount = 2
   return { grassInst: inst, flowerInst };
 }
 
-const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildInstancedMeadowGrassAndFlowers(16000, 2600);
+const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildInstancedMeadowGrassAndFlowers(19000, 2200);
 
+// سياج خشبي ممتد على طول المرج والطريق
 const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.86 });
-const postGeo = new THREE.BoxGeometry(0.24, 1.25, 0.24);
+const postGeo = new THREE.BoxGeometry(0.24, 1.28, 0.24);
 const railGeo = new THREE.BoxGeometry(4.2, 0.14, 0.1);
-for (let i = -5; i <= 5; i++) {
+for (let i = -7; i <= 7; i++) {
   const xPos = i * 4.2;
   for (const zEdge of [-4.2, 19.5]) {
+    const gy = getGroundY(xPos, zEdge);
     const post = new THREE.Mesh(postGeo, fenceMat);
-    post.position.set(xPos, 0.62, zEdge); post.castShadow = true; post.receiveShadow = true;
+    post.position.set(xPos, gy + 0.64, zEdge); post.castShadow = true; post.receiveShadow = true;
     scene.add(post);
-    if (i < 5) {
-      for (const ry of [0.52, 0.95]) {
+    if (i < 7) {
+      for (const ry of [0.54, 0.96]) {
         const rail = new THREE.Mesh(railGeo, fenceMat);
-        rail.position.set(xPos + 2.1, ry, zEdge); rail.castShadow = true;
+        rail.position.set(xPos + 2.1, gy + ry, zEdge); rail.castShadow = true;
         scene.add(rail);
       }
     }
@@ -721,14 +726,13 @@ for (let i = -5; i <= 5; i++) {
 
 const rockGeo = new THREE.DodecahedronGeometry(0.75, 1);
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8175, roughness: 0.92 });
-for (let i = 0; i < 34; i++) {
+for (let i = 0; i < 36; i++) {
   const ang = i * 2.39996;
-  const rad = 22 + (i % 7) * 5.2;
+  const rad = 24 + (i % 7) * 5.8;
   const tx = Math.cos(ang) * rad;
   const tz = Math.sin(ang) * rad;
   if (Math.abs(tx) < 18 && tz > -6 && tz < 21) continue;
-  const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
-  const gy = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
+  const gy = getGroundY(tx, tz);
   const rk = new THREE.Mesh(rockGeo, rockMat);
   rk.position.set(tx, gy + 0.28, tz);
   rk.scale.set(1.4, 0.65, 1.1);
@@ -737,13 +741,20 @@ for (let i = 0; i < 34; i++) {
   scene.add(rk);
 }
 
+// طريق ترابي منحني يقود نحو الحظيرة والمروج
+const roadPts = [];
+for (let i = -18; i <= 18; i++) {
+  const z = i * 4.5;
+  const x = -17 + Math.sin(z * 0.05) * 6.5;
+  roadPts.push(new THREE.Vector3(x, 0.03, z));
+}
+const roadCurve = new THREE.CatmullRomCurve3(roadPts);
+const roadGeo = new THREE.TubeGeometry(roadCurve, 64, 2.15, 6, false);
+roadGeo.scale(1.0, 0.035, 1.0);
 const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(5.8, 130),
-  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xb8966c, roughness: 0.95 })
+  roadGeo,
+  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xc29f72, roughness: 0.94 })
 );
-road.rotation.x = -Math.PI / 2;
-road.rotation.z = 0.12;
-road.position.set(-19, 0.02, 4);
 road.receiveShadow = true;
 scene.add(road);
 
@@ -756,14 +767,14 @@ function makeBeacon(colorHex) {
 
 // أشجار واقعية متفرعة بعناقيد أوراق مائلة متناثرة
 const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.93 });
-const leafCardGeo = new THREE.PlaneGeometry(0.48, 0.27);
+const leafCardGeo = new THREE.PlaneGeometry(0.52, 0.29);
 const leafCardMat = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   roughness: 0.66,
   side: THREE.DoubleSide
 });
 
-function buildForestTreesInstanced(treeCount = 48) {
+function buildForestTreesInstanced(treeCount = 54) {
   const leafTransforms = [];
   const leafColors = [];
   const dummy = new THREE.Object3D();
@@ -779,12 +790,11 @@ function buildForestTreesInstanced(treeCount = 48) {
 
   for (let i = 0; i < treeCount; i++) {
     const ang = (i / treeCount) * Math.PI * 2;
-    const rad = 31 + (i % 4) * 8.2;
-    const sc = 0.88 + (i % 5) * 0.16;
+    const rad = 29 + (i % 4) * 9.5;
+    const sc = 0.95 + (i % 5) * 0.18;
     const tx = Math.cos(ang) * rad;
     const tz = Math.sin(ang) * rad;
-    const distFactor = Math.min(1, Math.hypot(tx, tz) / 55);
-    const ty = (Math.sin(tx * 0.06) * Math.cos(tz * 0.06) * 1.25 + Math.sin(tx * 0.14 + tz * 0.11) * 0.42) * distFactor;
+    const ty = getGroundY(tx, tz);
     const rotY = i * 1.25;
 
     const tree = new THREE.Group();
@@ -825,10 +835,10 @@ function buildForestTreesInstanced(treeCount = 48) {
     scene.add(tree);
 
     for (const anchor of tipAnchors) {
-      for (let l = 0; l < 26; l++) {
+      for (let l = 0; l < 28; l++) {
         const a1 = Math.random() * Math.PI * 2;
         const a2 = (Math.random() - 0.35) * Math.PI * 0.7;
-        const dist = 0.25 + Math.random() * 1.38 * sc;
+        const dist = 0.25 + Math.random() * 1.45 * sc;
         dummy.position.set(
           anchor.x + Math.cos(a1) * Math.cos(a2) * dist,
           anchor.y + Math.sin(a2) * dist * 0.78 + 0.2,
@@ -839,7 +849,7 @@ function buildForestTreesInstanced(treeCount = 48) {
           Math.random() * Math.PI * 2,
           (Math.random() - 0.5) * 1.4
         );
-        const lScale = (0.76 + Math.random() * 0.76) * sc;
+        const lScale = (0.78 + Math.random() * 0.82) * sc;
         dummy.scale.set(lScale, lScale, lScale);
         dummy.updateMatrix();
         leafTransforms.push(dummy.matrix.clone());
@@ -865,83 +875,83 @@ function buildForestTreesInstanced(treeCount = 48) {
   return leafInst;
 }
 
-const forestLeaves = buildForestTreesInstanced(48);
+const forestLeaves = buildForestTreesInstanced(54);
 
 // بيت ريفي فاتح مع نوافذ وشرفة
 const farmHouse = new THREE.Group();
 const hWall = new THREE.Mesh(
-  new THREE.BoxGeometry(7.4, 4.5, 5.6),
-  new THREE.MeshStandardMaterial({ color: 0xeae5db, roughness: 0.85 })
+  new THREE.BoxGeometry(7.8, 4.6, 5.8),
+  new THREE.MeshStandardMaterial({ color: 0xf0ebe1, roughness: 0.85 })
 );
-hWall.position.y = 2.25; hWall.castShadow = true; hWall.receiveShadow = true;
+hWall.position.y = 2.3; hWall.castShadow = true; hWall.receiveShadow = true;
 
 const hRoofL = new THREE.Mesh(
-  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.BoxGeometry(8.2, 0.25, 3.5),
   new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
 );
-hRoofL.position.set(0, 5.2, -1.25); hRoofL.rotation.x = 0.42; hRoofL.castShadow = true;
+hRoofL.position.set(0, 5.3, -1.3); hRoofL.rotation.x = 0.42; hRoofL.castShadow = true;
 
 const hRoofR = new THREE.Mesh(
-  new THREE.BoxGeometry(7.8, 0.24, 3.4),
+  new THREE.BoxGeometry(8.2, 0.25, 3.5),
   new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.55, metalness: 0.45 })
 );
-hRoofR.position.set(0, 5.2, 1.25); hRoofR.rotation.x = -0.42; hRoofR.castShadow = true;
+hRoofR.position.set(0, 5.3, 1.3); hRoofR.rotation.x = -0.42; hRoofR.castShadow = true;
 
 const winMat = new THREE.MeshStandardMaterial({ color: 0x29323c, roughness: 0.2, metalness: 0.6 });
-for (const wx of [-1.8, 1.8]) {
-  const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.12), winMat);
-  win.position.set(wx, 2.5, 2.82);
+for (const wx of [-1.9, 1.9]) {
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.2, 0.12), winMat);
+  win.position.set(wx, 2.55, 2.92);
   farmHouse.add(win);
 }
 
 const porchMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.88 });
-const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.16, 1.8), new THREE.MeshStandardMaterial({ color: 0x7c8288, roughness: 0.6, metalness: 0.4 }));
-porchRoof.position.set(0, 2.85, 3.3); porchRoof.rotation.x = -0.22; porchRoof.castShadow = true;
-for (const px of [-3.3, 0, 3.3]) {
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.85, 8), porchMat);
-  post.position.set(px, 1.42, 4.0); post.castShadow = true;
+const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.18, 1.9), new THREE.MeshStandardMaterial({ color: 0x7c8288, roughness: 0.6, metalness: 0.4 }));
+porchRoof.position.set(0, 2.9, 3.4); porchRoof.rotation.x = -0.22; porchRoof.castShadow = true;
+for (const px of [-3.5, 0, 3.5]) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.9, 8), porchMat);
+  post.position.set(px, 1.45, 4.15); post.castShadow = true;
   farmHouse.add(post);
 }
 farmHouse.add(hWall, hRoofL, hRoofR, porchRoof);
-farmHouse.position.set(-22, 0, -14);
-farmHouse.rotation.y = 0.25;
+farmHouse.position.set(-21, 0, -13);
+farmHouse.rotation.y = 0.28;
 scene.add(farmHouse);
 
 // حظيرة حمراء قوسية السقف بتفاصيل واجهة وأبواب
 const redBarn = new THREE.Group();
-const bBody = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.6, 6.8), new THREE.MeshStandardMaterial({ color: 0xa12222, roughness: 0.76 }));
-bBody.position.y = 2.3; bBody.castShadow = true; bBody.receiveShadow = true;
+const bBody = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.0, 7.4), new THREE.MeshStandardMaterial({ color: 0xa82424, roughness: 0.74 }));
+bBody.position.y = 2.5; bBody.castShadow = true; bBody.receiveShadow = true;
 
 const archRoof = new THREE.Mesh(
-  new THREE.CylinderGeometry(4.4, 4.4, 7.2, 16, 1, false, 0, Math.PI),
-  new THREE.MeshStandardMaterial({ color: 0xd6d9de, roughness: 0.45, metalness: 0.5 })
+  new THREE.CylinderGeometry(4.9, 4.9, 7.8, 18, 1, false, 0, Math.PI),
+  new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.42, metalness: 0.52 })
 );
 archRoof.rotation.set(0, 0, Math.PI / 2);
 archRoof.rotation.y = Math.PI / 2;
-archRoof.position.y = 4.6;
+archRoof.position.y = 5.0;
 archRoof.castShadow = true;
 
-const bDoor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.9, 0.22), new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.88 }));
-bDoor.position.set(0, 1.45, 3.42);
+const bDoor = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.1, 0.24), new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.88 }));
+bDoor.position.set(0, 1.55, 3.72);
 redBarn.add(bBody, archRoof, bDoor);
-redBarn.position.set(22, 0, -16);
-redBarn.rotation.y = -0.22;
+redBarn.position.set(22, 0, -14);
+redBarn.rotation.y = -0.24;
 scene.add(redBarn);
 
 // طاحونة هوائية معدنية ذات مراوح دوارة
 const windmill = new THREE.Group();
 const wmMat = new THREE.MeshStandardMaterial({ color: 0x7a7f85, roughness: 0.5, metalness: 0.65 });
-const wmLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
-wmLeg1.position.set(-1.1, 6.25, -1.1); wmLeg1.rotation.set(0.12, 0, -0.12); wmLeg1.castShadow = true;
-const wmLeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
-wmLeg2.position.set(1.1, 6.25, -1.1); wmLeg2.rotation.set(0.12, 0, 0.12); wmLeg2.castShadow = true;
-const wmLeg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
-wmLeg3.position.set(-1.1, 6.25, 1.1); wmLeg3.rotation.set(-0.12, 0, -0.12); wmLeg3.castShadow = true;
-const wmLeg4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 12.5, 6), wmMat);
-wmLeg4.position.set(1.1, 6.25, 1.1); wmLeg4.rotation.set(-0.12, 0, 0.12); wmLeg4.castShadow = true;
+const wmLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 13.0, 6), wmMat);
+wmLeg1.position.set(-1.1, 6.5, -1.1); wmLeg1.rotation.set(0.12, 0, -0.12); wmLeg1.castShadow = true;
+const wmLeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 13.0, 6), wmMat);
+wmLeg2.position.set(1.1, 6.5, -1.1); wmLeg2.rotation.set(0.12, 0, 0.12); wmLeg2.castShadow = true;
+const wmLeg3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 13.0, 6), wmMat);
+wmLeg3.position.set(-1.1, 6.5, 1.1); wmLeg3.rotation.set(-0.12, 0, -0.12); wmLeg3.castShadow = true;
+const wmLeg4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 13.0, 6), wmMat);
+wmLeg4.position.set(1.1, 6.5, 1.1); wmLeg4.rotation.set(-0.12, 0, 0.12); wmLeg4.castShadow = true;
 
 const rotorGroup = new THREE.Group();
-rotorGroup.position.set(0, 12.6, 1.0);
+rotorGroup.position.set(0, 13.1, 1.0);
 const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.35, 12), wmMat);
 hub.rotation.x = Math.PI / 2;
 rotorGroup.add(hub);
@@ -977,8 +987,8 @@ function buildCow(x, z, rotY) {
   cow.rotation.y = rotY;
   scene.add(cow);
 }
-buildCow(17.5, -11.5, 0.6);
-buildCow(20.5, -10.5, -0.4);
+buildCow(17.5, -10.5, 0.6);
+buildCow(20.5, -9.5, -0.4);
 
 const wellPos = new THREE.Vector3(-12, 0, -7.5);
 const wellGroup = new THREE.Group();
@@ -991,13 +1001,13 @@ wellGroup.add(wWall, wWater, wBeacon);
 wellGroup.position.copy(wellPos);
 scene.add(wellGroup);
 
-const siloPos = new THREE.Vector3(14, 0, -9.5);
+const siloPos = new THREE.Vector3(14.5, 0, -10.5);
 const siloGroup = new THREE.Group();
-const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 10.5, 20), new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.72 }));
-sBody.position.y = 5.25; sBody.castShadow = true;
-const sRoof = new THREE.Mesh(new THREE.ConeGeometry(3.35, 2.5, 20), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.68 }));
-sRoof.position.y = 11.75; sRoof.castShadow = true;
-const sBeacon = makeBeacon(0xfbbf24); sBeacon.position.y = 14.5;
+const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 11.2, 20), new THREE.MeshStandardMaterial({ color: 0xd8dee4, roughness: 0.72 }));
+sBody.position.y = 5.6; sBody.castShadow = true;
+const sRoof = new THREE.Mesh(new THREE.ConeGeometry(3.45, 2.6, 20), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.68 }));
+sRoof.position.y = 12.5; sRoof.castShadow = true;
+const sBeacon = makeBeacon(0xfbbf24); sBeacon.position.y = 15.2;
 siloGroup.add(sBody, sRoof, sBeacon);
 siloGroup.position.copy(siloPos);
 scene.add(siloGroup);
@@ -1482,7 +1492,7 @@ const game = {
   wheat: 2, bread: 2, water: 2,
   cropLoad: 0, maxLoad: 30,
   inHarvester: false,
-  camYaw: 0, camPitch: 0.44, camDist: 19.5
+  camYaw: 0.14, camPitch: 0.28, camDist: 28.0
 };
 
 let aiBusy = false;
@@ -1561,7 +1571,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   const dy = e.clientY - lastPtr.y;
   lastPtr = { x: e.clientX, y: e.clientY };
   game.camYaw -= dx * 0.007;
-  game.camPitch = Math.max(0.22, Math.min(1.05, game.camPitch + dy * 0.005));
+  game.camPitch = Math.max(0.16, Math.min(0.95, game.camPitch + dy * 0.005));
 });
 function endCam(e) { if (e.pointerId === camDragId) camDragId = null; }
 renderer.domElement.addEventListener('pointerup', endCam);
@@ -1722,12 +1732,12 @@ function tick(now) {
   if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
 
   const dayFactor = 0.5 + 0.5 * Math.cos((game.time - 0.3) * Math.PI * 2);
-  sun.intensity = 1.05 + dayFactor * 1.25;
-  rimLight.intensity = 0.45 + dayFactor * 0.45;
-  hemi.intensity = 0.78 + dayFactor * 0.48;
-  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xd5dfd8), dayFactor);
+  sun.intensity = 1.25 + dayFactor * 1.35;
+  rimLight.intensity = 0.52 + dayFactor * 0.48;
+  hemi.intensity = 0.85 + dayFactor * 0.48;
+  const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xf4dfad), dayFactor);
   skyUniforms.horizonColor.value.copy(skyCol);
-  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x5b7e96), dayFactor);
+  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x4a789c), dayFactor);
   scene.fog.color.copy(skyCol);
 
   meadowGrass.rotation.z = Math.sin(now * 0.0014) * 0.012;
@@ -1875,12 +1885,12 @@ function tick(now) {
 
   const target = game.inHarvester ? harvesterGroup.position : playerGroup.position;
   const cx = target.x + Math.sin(game.camYaw) * Math.cos(game.camPitch) * game.camDist;
-  const cy = target.y + Math.sin(game.camPitch) * game.camDist + 1.9;
+  const cy = target.y + Math.sin(game.camPitch) * game.camDist + 2.8;
   const cz = target.z + Math.cos(game.camYaw) * Math.cos(game.camPitch) * game.camDist;
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
-  camera.lookAt(target.x, target.y + 1.9, target.z);
+  camera.lookAt(target.x, target.y + 3.2, target.z - 5.5);
 
-  let hint = 'المروج والأزهار والبيوت أمامك';
+  let hint = 'أفق المزرعة والحظيرة والطريق أمامك';
   if (distXZ(target, harvesterGroup.position) < 6.5 && !game.inHarvester) hint = 'اضغط زرع/حصاد لركوب الحصادة';
   else if (distXZ(target, wellPos) < 7) hint = 'اضغط زرع/حصاد لتعبئة الماء';
   else if (distXZ(target, siloPos) < 8.5) hint = 'اضغط زرع/حصاد لخبز القمح';
@@ -1908,4 +1918,6 @@ requestAnimationFrame(tick);
 </body>
 </html>
 
-ارفع هذا الكود إلى index.html على GitHub وافتح الرابط مع ?ver=v16000-ULTRA-REAL بعد اكتمال النشر. جرّب الحركة بالكاميرا الواسعة والمروج المزهرة والحصادة والبيوت؛ هل هناك أي تفصيل محدد تود ضبطه أكثر بعد التجربة؟
+ملاحظة مهمة حول "حقيقية ١٠٠٠٪؜" في المتصفح
+في Three.js بالاعتماد على الأشكال الهندسية (BoxGeometry / CylinderGeometry) والألوان المولدة برمجياً، يصل المشهد إلى واقعـية أسلوبية/نصف واقعية (مثل ألعاب البقاء والزراعة الحديثة)، لكن الوصول إلى واقعية فوتوغرافية عالية جداً يتطلب خرائط خامات حقيقية (albedo + normalMap + roughnessMap) أو ملفات نماذج ثلاثية الأبعاد (.glb) وإضاءة بيئية (PMREMGenerator / Environment).
+ارفع نسخة v17000-GOLDEN-HORIZON وافتح الرابط مع ?ver=v17000-GOLDEN-HORIZON بعد النشر. هل أصبحت زاوية الكاميرا أوسع وأقرب لما تريد، أم تفضل إبعاد الكاميرا أكثر أو تعديل زاوية النظر نحو الحظيرة والمروج؟
