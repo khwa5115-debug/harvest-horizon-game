@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>التحكم بشخصية الفارمر - Three.js</title>
+  <title>لعبة الجلكة - Three.js</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,7 +14,7 @@
 
     body {
       overflow: hidden;
-      background: #101520;
+      background: #0f172a;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
       touch-action: none;
@@ -35,7 +35,7 @@
 
     .badge {
       pointer-events: auto;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(8px);
       padding: 8px 12px;
@@ -43,9 +43,9 @@
       font-size: 12.5px;
     }
 
-    #status {
+    #turn-status {
       color: #38bdf8;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     #controls {
@@ -79,12 +79,6 @@
     button:active {
       transform: scale(0.97);
     }
-
-    button.active {
-      background: #0284c7;
-      border-color: #38bdf8;
-      color: #ffffff;
-    }
   </style>
 
   <script type="importmap">
@@ -98,37 +92,34 @@
 </head>
 <body>
   <div id="hud">
-    <div class="badge">الحالة: <span id="status">جاري تحميل farmer.glb...</span></div>
-    <div class="badge">سحب للتدوير • اصبعان للتحريك</div>
+    <div class="badge">الدور الحالي: <span id="turn-status">اللاعب 1</span></div>
+    <div class="badge">لمس القطعة ثم لمس المربع</div>
   </div>
 
   <div id="controls">
-    <button id="btn-walk">مشي الفارمر</button>
-    <button id="btn-spin">دوران الفارمر</button>
-    <button id="btn-anim">حركة الملف (GLB)</button>
-    <button id="btn-reset">إعادة الوضع والكاميرا</button>
+    <button id="btn-reset-game">إعادة الجولة</button>
+    <button id="btn-reset-cam">إعادة الكاميرا</button>
   </div>
 
   <script type="module">
     import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const statusEl = document.getElementById('status');
+    const turnEl = document.getElementById('turn-status');
 
     // 1. المشهد والكاميرا والرندر
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x131a26);
-    scene.fog = new THREE.Fog(0x131a26, 12, 35);
+    scene.background = new THREE.Color(0x111827);
+    scene.fog = new THREE.Fog(0x111827, 14, 38);
 
     const camera = new THREE.PerspectiveCamera(
-      50,
+      48,
       window.innerWidth / window.innerHeight,
       0.1,
       200
     );
-    const defaultCamPos = new THREE.Vector3(2.6, 1.9, 4.0);
-    const defaultTarget = new THREE.Vector3(0, 1.0, 0);
+    const defaultCamPos = new THREE.Vector3(0, 7.2, 7.8);
+    const defaultTarget = new THREE.Vector3(0, 0, 0);
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -141,174 +132,209 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    // 2. التحكم باللمس والماوس
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.target.copy(defaultTarget);
 
-    // 3. الإضاءة والأرضية
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
+    // 2. الإضاءة والأرضية
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
-    dirLight.position.set(5, 9, 6);
+    const dirLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
+    dirLight.position.set(6, 11, 7);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
     scene.add(dirLight);
 
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40),
-      new THREE.MeshStandardMaterial({ color: 0x243042, roughness: 0.9, metalness: 0.05 })
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 })
     );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-    // 4. متغيرات شخصية الفارمر والحركة
-    let farmer = null;
-    let mixer = null;
-    let glbAction = null;
-    let baseY = 0;
+    // 3. بناء رقعة اللعب (شبكة 5x5 قابلة للتعديل حسب قواعد نسختك)
+    const gridSize = 5;
+    const cellSize = 1.15;
+    const boardGroup = new THREE.Group();
+    const cells = []; // [row][col]
+    const cellMeshes = [];
 
-    let isWalking = false;
-    let isSpinning = false;
-    let walkPhase = 0;
-
-    const loader = new GLTFLoader();
-
-    // غيّر './farmer.glb' إلى مسار ملف الشخصية الفعلي في مستودع GitHub
-    loader.load(
-      './farmer.glb',
-      (gltf) => {
-        farmer = gltf.scene;
-
-        farmer.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-
-        // توسيط الشخصية وتثبيتها على الأرض
-        const box = new THREE.Box3().setFromObject(farmer);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-
-        farmer.position.x -= center.x;
-        farmer.position.z -= center.z;
-        farmer.position.y -= box.min.y;
-        baseY = farmer.position.y;
-
-        scene.add(farmer);
-
-        defaultTarget.set(0, Math.max(0.8, size.y * 0.5), 0);
-        controls.target.copy(defaultTarget);
-        controls.update();
-
-        // إعداد أول حركة مدمجة داخل ملف GLB إن وجدت
-        if (gltf.animations && gltf.animations.length > 0) {
-          console.log('الحركات المتوفرة:', gltf.animations.map((a) => a.name));
-          mixer = new THREE.AnimationMixer(farmer);
-          glbAction = mixer.clipAction(gltf.animations[0]);
-          glbAction.play();
-          btnAnim.classList.add('active');
-          statusEl.textContent = `تم التحميل (حركة: ${gltf.animations[0].name || 'Default'})`;
-        } else {
-          btnAnim.textContent = 'لا توجد حركة بالملف';
-          btnAnim.disabled = true;
-          statusEl.textContent = 'تم التحميل (جاهز للتحريك)';
-        }
-      },
-      (xhr) => {
-        if (xhr.total > 0) {
-          statusEl.textContent = `جاري التحميل ${Math.round((xhr.loaded / xhr.total) * 100)}%`;
-        }
-      },
-      (error) => {
-        console.error('خطأ تحميل farmer.glb:', error);
-        statusEl.textContent = 'تعذر تحميل ./farmer.glb (تحقق من اسم الملف ومساره)';
-      }
+    const boardBase = new THREE.Mesh(
+      new THREE.BoxGeometry(gridSize * cellSize + 0.5, 0.25, gridSize * cellSize + 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x3b2818, roughness: 0.78, metalness: 0.08 })
     );
+    boardBase.position.y = -0.125;
+    boardBase.receiveShadow = true;
+    boardGroup.add(boardBase);
 
-    // 5. أزرار التحكم بالحركة والكاميرا
-    const btnWalk = document.getElementById('btn-walk');
-    const btnSpin = document.getElementById('btn-spin');
-    const btnAnim = document.getElementById('btn-anim');
-    const btnReset = document.getElementById('btn-reset');
+    const offset = ((gridSize - 1) * cellSize) / 2;
 
-    btnWalk.addEventListener('click', () => {
-      isWalking = !isWalking;
-      btnWalk.classList.toggle('active', isWalking);
-      if (!isWalking && farmer) {
-        farmer.position.z = 0;
-        farmer.position.y = baseY;
-        farmer.rotation.y = 0;
+    for (let r = 0; r < gridSize; r++) {
+      cells[r] = [];
+      for (let c = 0; c < gridSize; c++) {
+        const isDark = (r + c) % 2 === 1;
+        const tile = new THREE.Mesh(
+          new THREE.BoxGeometry(cellSize - 0.08, 0.08, cellSize - 0.08),
+          new THREE.MeshStandardMaterial({
+            color: isDark ? 0xd9b382 : 0xf3e5ab,
+            roughness: 0.65,
+            metalness: 0.05
+          })
+        );
+        const x = c * cellSize - offset;
+        const z = r * cellSize - offset;
+        tile.position.set(x, 0.04, z);
+        tile.receiveShadow = true;
+        tile.userData = { row: r, col: c, baseColor: tile.material.color.getHex() };
+
+        boardGroup.add(tile);
+        cellMeshes.push(tile);
+        cells[r][c] = null;
       }
-      statusEl.textContent = isWalking ? 'الفارمر يمشي' : 'جاهز';
-    });
+    }
+    scene.add(boardGroup);
 
-    btnSpin.addEventListener('click', () => {
-      isSpinning = !isSpinning;
-      btnSpin.classList.toggle('active', isSpinning);
-      statusEl.textContent = isSpinning ? 'دوران الفارمر نشط' : 'جاهز';
-    });
+    // 4. إنشاء قطع اللعب وتبديل الأدوار
+    const piecesGroup = new THREE.Group();
+    scene.add(piecesGroup);
 
-    btnAnim.addEventListener('click', () => {
-      if (!glbAction) return;
-      glbAction.paused = !glbAction.paused;
-      btnAnim.classList.toggle('active', !glbAction.paused);
-    });
+    let currentPlayer = 1; // 1 أو 2
+    let selectedPiece = null;
 
-    btnReset.addEventListener('click', () => {
-      isWalking = false;
-      isSpinning = false;
-      walkPhase = 0;
-      btnWalk.classList.remove('active');
-      btnSpin.classList.remove('active');
+    function createPieceMesh(player) {
+      const geo = new THREE.CylinderGeometry(0.36, 0.4, 0.24, 28);
+      const mat = new THREE.MeshStandardMaterial({
+        color: player === 1 ? 0xef4444 : 0x38bdf8,
+        roughness: 0.4,
+        metalness: 0.15
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
 
-      if (farmer) {
-        farmer.position.set(0, baseY, 0);
-        farmer.rotation.set(0, 0, 0);
+    function cellToWorld(r, c) {
+      return new THREE.Vector3(c * cellSize - offset, 0.2, r * cellSize - offset);
+    }
+
+    function clearSelection() {
+      if (selectedPiece) {
+        selectedPiece.mesh.position.y = 0.2;
+        selectedPiece = null;
+      }
+      cellMeshes.forEach((tile) => {
+        tile.material.color.setHex(tile.userData.baseColor);
+      });
+    }
+
+    function setupPieces() {
+      clearSelection();
+      while (piecesGroup.children.length > 0) {
+        piecesGroup.remove(piecesGroup.children[0]);
+      }
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          cells[r][c] = null;
+        }
       }
 
+      // صف علوي للاعب 2 وصف سفلي للاعب 1 كبداية قابلة للتخصيص
+      for (let c = 0; c < gridSize; c++) {
+        const p2Mesh = createPieceMesh(2);
+        const pos2 = cellToWorld(0, c);
+        p2Mesh.position.copy(pos2);
+        const p2Data = { player: 2, row: 0, col: c, mesh: p2Mesh };
+        p2Mesh.userData.piece = p2Data;
+        piecesGroup.add(p2Mesh);
+        cells[0][c] = p2Data;
+
+        const p1Mesh = createPieceMesh(1);
+        const pos1 = cellToWorld(gridSize - 1, c);
+        p1Mesh.position.copy(pos1);
+        const p1Data = { player: 1, row: gridSize - 1, col: c, mesh: p1Mesh };
+        p1Mesh.userData.piece = p1Data;
+        piecesGroup.add(p1Mesh);
+        cells[gridSize - 1][c] = p1Data;
+      }
+
+      currentPlayer = 1;
+      turnEl.textContent = 'اللاعب 1';
+    }
+
+    setupPieces();
+
+    // 5. التفاعل باللمس/النقر لاختيار القطعة وتحريكها إلى مربع مجاور فارغ
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const pieceHits = raycaster.intersectObjects(piecesGroup.children, true);
+      if (pieceHits.length > 0) {
+        const piece = pieceHits[0].object.userData.piece;
+        if (piece && piece.player === currentPlayer) {
+          clearSelection();
+          selectedPiece = piece;
+          piece.mesh.position.y = 0.42;
+          return;
+        }
+      }
+
+      const tileHits = raycaster.intersectObjects(cellMeshes, false);
+      if (tileHits.length > 0 && selectedPiece) {
+        const { row: targetR, col: targetC } = tileHits[0].object.userData;
+        const dr = Math.abs(targetR - selectedPiece.row);
+        const dc = Math.abs(targetC - selectedPiece.col);
+        const isAdjacent = (dr + dc === 1); // حركة خطوة واحدة أفقية أو رأسية
+
+        if (isAdjacent && !cells[targetR][targetC]) {
+          cells[selectedPiece.row][selectedPiece.col] = null;
+          selectedPiece.row = targetR;
+          selectedPiece.col = targetC;
+          cells[targetR][targetC] = selectedPiece;
+
+          const newPos = cellToWorld(targetR, targetC);
+          selectedPiece.mesh.position.copy(newPos);
+
+          clearSelection();
+          currentPlayer = currentPlayer === 1 ? 2 : 1;
+          turnEl.textContent = currentPlayer === 1 ? 'اللاعب 1' : 'اللاعب 2';
+        }
+      }
+    });
+
+    // 6. أزرار التحكم وتغيير الحجم وحلقة الرسم
+    document.getElementById('btn-reset-game').addEventListener('click', setupPieces);
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
       camera.position.copy(defaultCamPos);
       controls.target.copy(defaultTarget);
       controls.update();
-      statusEl.textContent = 'تمت إعادة الضبط';
     });
 
-    // 6. استجابة تغيير أبعاد الشاشة وحلقة الرسم
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    const clock = new THREE.Clock();
-
     function animate() {
       requestAnimationFrame(animate);
-      const delta = clock.getDelta();
-
-      if (mixer) {
-        mixer.update(delta);
-      }
-
-      if (farmer) {
-        if (isWalking) {
-          walkPhase += delta * 2.0;
-          farmer.position.z = Math.sin(walkPhase) * 2.5;
-          farmer.rotation.y = Math.cos(walkPhase) >= 0 ? 0 : Math.PI;
-          farmer.position.y = baseY + Math.abs(Math.sin(walkPhase * 3.0)) * 0.05;
-        }
-
-        if (isSpinning) {
-          farmer.rotation.y += delta * 1.1;
-        }
-      }
-
       controls.update();
       renderer.render(scene, camera);
     }
