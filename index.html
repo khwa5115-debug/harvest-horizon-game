@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — تحكم بالفارمر + ذكاء اصطناعي للبقية + إضافة أعداد كبيرة</title>
+  <title>لعبة المزرع — تحكم بالفارمر + ذكاء اصطناعي (أكل، شرب، حركة)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -31,7 +31,7 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 520px; line-height: 1.45;
+      max-width: 540px; line-height: 1.45;
     }
 
     .asset-bar {
@@ -48,7 +48,7 @@
     input.spawn-count { width: 58px; text-align: center; }
 
     .controls-box {
-      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 330px;
+      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 335px;
     }
     .controls-body.collapsed { display: none; }
     .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
@@ -220,7 +220,7 @@
         <div class="stat-coins">العملات: <span id="hud-coins">0</span></div>
         <div class="stat-harvest">المحصود: <span id="hud-harvest">0</span></div>
         <div class="stat-plots">الجاهز: <span id="hud-ready">0</span></div>
-        <div class="stat-ai">الذكاء الاصطناعي: <span id="hud-ai-count">0</span></div>
+        <div class="stat-ai">كائنات AI: <span id="hud-ai-count">0</span></div>
       </div>
 
       <div class="asset-bar">
@@ -242,7 +242,7 @@
         <button class="btn btn-shop" id="btn-open-shop">🛒 المتجر</button>
       </div>
 
-      <div id="status-bar">أنت تتحكم بالفارمر فقط، والشخصيات والحيوانات المضافة تتحرك بالذكاء الاصطناعي.</div>
+      <div id="status-bar">أنت تتحكم بالفارمر فقط، والبقية يأكلون ويشربون ويتحركون تلقائياً بالذكاء الاصطناعي.</div>
     </div>
 
     <div class="card controls-box">
@@ -252,9 +252,9 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>تحكمك أنت:</b> يحرك <b>الفارمر</b> فقط (عصا المشي + عصا الاتجاه / WASD)<br />
-        • <b>شخصيات وحيوانات AI:</b> تتحرك وتدور وتتوقف تلقائياً في المزرعة<br />
-        • غيّر خانة <b>العدد</b> (مثلاً 10) لإضافة عدد كبير من نفس الملف دفعة واحدة
+        • <b>أنت:</b> تتحكم بالفارمر فقط (عصا المشي + الاتجاه / WASD)<br />
+        • <b>الذكاء الاصطناعي (AI):</b> يتحرك في المزرعة، يذهب للأكل، ويتجه لحوض الماء للشرب<br />
+        • يمكنك إضافة <b>عدد كبير</b> من نفس الملف بتغيير رقم <b>العدد</b>
       </div>
     </div>
   </div>
@@ -369,7 +369,7 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. أرضية المزرعة والسياج
+    // 2. أرضية المزرعة، السياج، وحوض الشرب للذكاء الاصطناعي
     // =========================================================================
     const groundMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(160, 160),
@@ -395,7 +395,29 @@
       scene.add(pSouth);
     }
 
-    const aiEntities = []; // يشمل الشخصيات والحيوانات المدارة بالذكاء الاصطناعي
+    // حوض ماء للشرب يقصده الذكاء الاصطناعي عند العطش
+    const waterTroughGroup = new THREE.Group();
+    waterTroughGroup.position.set(11.5, 0, 8.5);
+    const troughRim = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.55, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0x6c757d, roughness: 0.75 })
+    );
+    troughRim.position.y = 0.275;
+    troughRim.castShadow = true;
+    troughRim.receiveShadow = true;
+    waterTroughGroup.add(troughRim);
+
+    const waterSurface = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.12, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.1 })
+    );
+    waterSurface.position.y = 0.52;
+    waterTroughGroup.add(waterSurface);
+    scene.add(waterTroughGroup);
+
+    const drinkingSpot = new THREE.Vector3(11.5, 0, 10.2);
+
+    const aiEntities = [];
     const housesGroup = new THREE.Group();
     scene.add(housesGroup);
     const aiWorldGroup = new THREE.Group();
@@ -409,7 +431,7 @@
     // =========================================================================
     // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_ai_crowd_game_v1';
+    const STORAGE_KEY = 'farmer_ai_eat_drink_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -519,7 +541,7 @@
     });
 
     // =========================================================================
-    // 4. نظام الرقع الزراعية ونمو المحاصيل
+    // 4. نظام الرقع الزراعية ونمو المحاصيل (مصدر غذاء للذكاء الاصطناعي)
     // =========================================================================
     const plots = [];
     const plotGeo = new THREE.BoxGeometry(2.1, 0.16, 2.1);
@@ -603,7 +625,6 @@
     let playerDeformMeshes = [];
 
     function sanitizeAndPrepModel(rawScene, targetHeight) {
-      // استنساخ آمن يدعم الهياكل العظمية (SkinnedMesh)
       const model = SkeletonUtils.clone(rawScene);
       model.visible = true;
 
@@ -637,8 +658,7 @@
 
       const maxDim = Math.max(size.x, size.y, size.z);
       if (maxDim > 0.0001) {
-        const scaleFactor = targetHeight / maxDim;
-        model.scale.multiplyScalar(scaleFactor);
+        model.scale.multiplyScalar(targetHeight / maxDim);
       } else {
         model.scale.setScalar(1);
       }
@@ -671,7 +691,7 @@
 
       rootObj.traverse((child) => {
         if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
-        if (child.isSkinnedMesh) return; // نحمي الهياكل العظمية من تشويه الرؤوس المباشر
+        if (child.isSkinnedMesh) return;
 
         child.geometry = child.geometry.clone();
         const posAttr = child.geometry.attributes.position;
@@ -708,7 +728,7 @@
 
     const defTmpVec = new THREE.Vector3();
 
-    function applyCalmGaitToList(meshList, phase, blend, isRunning, turnTilt) {
+    function applyCalmGaitToList(meshList, phase, blend, isRunning, turnTilt, actionMode = 'move') {
       if (!meshList || !meshList.length) return;
 
       const sinP = Math.sin(phase);
@@ -730,7 +750,13 @@
           const ry = relYArr[i];
           const rx = relXArr[i];
 
-          if (blend > 0.002) {
+          if (actionMode === 'eat' || actionMode === 'drink') {
+            // انحناء الرأس والجذع واليدين نحو الطعام أو الماء
+            const bendWeight = Math.max(0, (ry - 0.35) / 0.65);
+            const nod = Math.abs(Math.sin(phase * 1.4)) * 0.14 * bendWeight;
+            defTmpVec.z += nod;
+            defTmpVec.y -= nod * 0.65;
+          } else if (blend > 0.002) {
             if (ry < 0.48) {
               const legSide = rx >= 0 ? 1 : -1;
               const legWeight = Math.min(1, (0.48 - ry) / 0.35);
@@ -854,16 +880,19 @@
           phase: Math.random() * Math.PI * 2,
           yaw: initialYaw,
           desiredYaw: initialYaw,
-          decisionTimer: 1.2 + Math.random() * 2.2,
-          isMoving: true,
-          walkBlend: 1,
-          speed: kind === 'animal' ? (1.4 + Math.random() * 0.6) : (2.1 + Math.random() * 0.7)
+          hunger: 35 + Math.random() * 45, // 0 = جائع جداً، 100 = شبعان
+          thirst: 35 + Math.random() * 45, // 0 = عطشان جداً، 100 = مرتوٍ
+          aiMode: 'roam', // 'roam' | 'seek_food' | 'eating' | 'seek_water' | 'drinking'
+          targetPos: null,
+          targetPlot: null,
+          actionTimer: 1.5 + Math.random() * 2.5,
+          speed: kind === 'animal' ? (1.45 + Math.random() * 0.55) : (2.15 + Math.random() * 0.65)
         });
         spawned++;
       }
 
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${spawned} من (${name}) بنظام الذكاء الاصطناعي.`;
+      statusBar.textContent = `تمت إضافة ${spawned} من (${name}) يأكلون ويشربون ويتحركون بالذكاء الاصطناعي.`;
     }
 
     function spawnHousesFromGltf(gltf, name, count) {
@@ -886,7 +915,7 @@
     // =========================================================================
     // 6. قاعدة البيانات المحلية للشخصيات والحيوانات والبيوت المضافة
     // =========================================================================
-    const DB_NAME = 'farmer_ai_crowd_db_v1';
+    const DB_NAME = 'farmer_ai_eat_drink_db_v1';
     const STORE_NAME = 'assets';
 
     function openAssetDB() {
@@ -984,7 +1013,6 @@
 
     charSelectEl.addEventListener('change', (e) => activateControlledFarmer(e.target.value));
 
-    // إضافة شخصية جديدة تتحرك بالذكاء الاصطناعي (وتتوفر أيضاً كخيار للفارمر إذا رغبت)
     document.getElementById('ai-char-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       const count = getRequestedSpawnCount();
@@ -1004,7 +1032,6 @@
       e.target.value = '';
     });
 
-    // إضافة حيوانات تتحرك بالذكاء الاصطناعي بأعداد قابلة للتحديد
     document.getElementById('animal-file-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       const count = getRequestedSpawnCount();
@@ -1021,7 +1048,6 @@
       e.target.value = '';
     });
 
-    // إضافة بيوت من ملف GLB بأعداد قابلة للتحديد
     document.getElementById('house-file-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       const count = getRequestedSpawnCount();
@@ -1276,7 +1302,7 @@
     });
 
     // =========================================================================
-    // 9. حلقة اللعبة الرئيسية: تحكم الفارمر + ذكاء اصطناعي للبقية
+    // 9. حلقة اللعبة الرئيسية: تحكم الفارمر + ذكاء اصطناعي (أكل، شرب، حركة)
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
@@ -1311,7 +1337,7 @@
       turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 8));
 
       if (!playerMixer) {
-        applyCalmGaitToList(playerDeformMeshes, gaitCycle, walkBlend, isRunning, turnLean);
+        applyCalmGaitToList(playerDeformMeshes, gaitCycle, walkBlend, isRunning, turnLean, 'move');
       }
 
       if (landingSquash > 0.001) {
@@ -1325,20 +1351,88 @@
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
+    function findFoodPlotForAi(pos) {
+      const candidates = plots.filter(p => p.data.state === 'ready' || p.data.state === 'watered' || p.data.state === 'planted');
+      if (!candidates.length) return null;
+      candidates.sort((a, b) =>
+        Math.hypot(a.mesh.position.x - pos.x, a.mesh.position.z - pos.z) -
+        Math.hypot(b.mesh.position.x - pos.x, b.mesh.position.z - pos.z)
+      );
+      return candidates[0];
+    }
+
     function updateAutonomousAiEntities(dt) {
       for (const ai of aiEntities) {
-        ai.decisionTimer -= dt;
-        if (ai.decisionTimer <= 0) {
-          ai.isMoving = !ai.isMoving;
-          ai.decisionTimer = ai.isMoving ? (1.8 + Math.random() * 2.8) : (1.1 + Math.random() * 2.0);
-          if (ai.isMoving) {
-            // توجيه ذكي نحو مساحة مفتوحة داخل حدود المزرعة
-            const px = ai.wrapper.position.x;
-            const pz = ai.wrapper.position.z;
-            if (Math.abs(px) > 17 || Math.abs(pz) > 17) {
-              ai.desiredYaw = Math.atan2(-px, -pz) + (Math.random() - 0.5) * 0.5;
+        ai.hunger = Math.max(0, ai.hunger - dt * 4.2);
+        ai.thirst = Math.max(0, ai.thirst - dt * 5.0);
+
+        const pos = ai.wrapper.position;
+
+        if (ai.aiMode === 'eating') {
+          ai.actionTimer -= dt;
+          ai.hunger = Math.min(100, ai.hunger + dt * 26);
+          ai.phase += dt * 5.0;
+          if (ai.actionTimer <= 0 || ai.hunger >= 95) {
+            if (ai.targetPlot && ai.targetPlot.data.state === 'ready') {
+              ai.targetPlot.data.state = 'empty';
+              ai.targetPlot.data.progress = 0;
+              updatePlotVisual(ai.targetPlot);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              refreshHUD();
+            }
+            ai.targetPlot = null;
+            ai.aiMode = 'roam';
+            ai.actionTimer = 1.5 + Math.random() * 2.0;
+          }
+        } else if (ai.aiMode === 'drinking') {
+          ai.actionTimer -= dt;
+          ai.thirst = Math.min(100, ai.thirst + dt * 30);
+          ai.phase += dt * 5.0;
+          if (ai.actionTimer <= 0 || ai.thirst >= 95) {
+            ai.aiMode = 'roam';
+            ai.actionTimer = 1.5 + Math.random() * 2.0;
+          }
+        } else {
+          // اتخاذ قرار الذكاء الاصطناعي: العطش ثم الجوع ثم التجول
+          if (ai.thirst < 32) {
+            ai.aiMode = 'seek_water';
+            ai.targetPos = drinkingSpot;
+          } else if (ai.hunger < 35) {
+            const foodPlot = findFoodPlotForAi(pos);
+            if (foodPlot) {
+              ai.aiMode = 'seek_food';
+              ai.targetPlot = foodPlot;
+              ai.targetPos = foodPlot.mesh.position;
             } else {
-              ai.desiredYaw += (Math.random() - 0.5) * 2.4;
+              ai.aiMode = 'roam';
+            }
+          } else {
+            ai.aiMode = 'roam';
+            ai.actionTimer -= dt;
+            if (ai.actionTimer <= 0) {
+              ai.actionTimer = 1.6 + Math.random() * 2.4;
+              if (Math.abs(pos.x) > 18 || Math.abs(pos.z) > 18) {
+                ai.desiredYaw = Math.atan2(-pos.x, -pos.z) + (Math.random() - 0.5) * 0.5;
+              } else {
+                ai.desiredYaw += (Math.random() - 0.5) * 2.5;
+              }
+            }
+          }
+
+          if ((ai.aiMode === 'seek_water' || ai.aiMode === 'seek_food') && ai.targetPos) {
+            const dx = ai.targetPos.x - pos.x;
+            const dz = ai.targetPos.z - pos.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 1.55) {
+              if (ai.aiMode === 'seek_water') {
+                ai.aiMode = 'drinking';
+                ai.actionTimer = 2.8;
+              } else {
+                ai.aiMode = 'eating';
+                ai.actionTimer = 2.6;
+              }
+            } else {
+              ai.desiredYaw = Math.atan2(dx, dz);
             }
           }
         }
@@ -1346,38 +1440,47 @@
         let diff = ai.desiredYaw - ai.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        const turnStep = diff * Math.min(1, dt * 4.5);
+        const turnStep = diff * Math.min(1, dt * 5.0);
         ai.yaw += turnStep;
         ai.wrapper.rotation.y = ai.yaw;
 
-        const targetBlend = ai.isMoving ? 1 : 0;
+        const isWalking = ai.aiMode === 'roam' || ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water';
+        const targetBlend = isWalking ? 1 : 0;
         ai.walkBlend = THREE.MathUtils.lerp(ai.walkBlend, targetBlend, Math.min(1, dt * 8));
 
-        if (ai.isMoving) {
-          const nx = ai.wrapper.position.x + Math.sin(ai.yaw) * ai.speed * dt;
-          const nz = ai.wrapper.position.z + Math.cos(ai.yaw) * ai.speed * dt;
+        if (isWalking) {
+          const moveSpd = (ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water') ? ai.speed * 1.15 : ai.speed;
+          const nx = pos.x + Math.sin(ai.yaw) * moveSpd * dt;
+          const nz = pos.z + Math.cos(ai.yaw) * moveSpd * dt;
           if (Math.abs(nx) > 21 || Math.abs(nz) > 21) {
             ai.desiredYaw = Math.atan2(-nx, -nz);
           } else {
-            ai.wrapper.position.x = nx;
-            ai.wrapper.position.z = nz;
+            pos.x = nx;
+            pos.z = nz;
           }
           ai.phase += dt * (ai.kind === 'animal' ? 5.6 : 6.0);
         }
 
         if (ai.mixer) {
           if (ai.walkAction) {
-            ai.walkAction.paused = !ai.isMoving;
+            ai.walkAction.paused = !isWalking;
             ai.walkAction.timeScale = 0.85;
           }
           ai.mixer.update(dt);
         } else {
-          applyCalmGaitToList(ai.meshes, ai.phase, ai.walkBlend, false, turnStep * 2);
+          applyCalmGaitToList(ai.meshes, ai.phase, ai.walkBlend, false, turnStep * 2, ai.aiMode);
         }
 
         const s = Math.sin(ai.phase);
-        ai.visualHolder.position.y = Math.abs(s) * 0.02 * ai.walkBlend;
-        ai.visualHolder.rotation.z = -s * 0.02 * ai.walkBlend;
+        if (ai.aiMode === 'eating' || ai.aiMode === 'drinking') {
+          ai.visualHolder.position.y = -0.04 * Math.abs(Math.sin(ai.phase * 1.4));
+          ai.visualHolder.rotation.x = 0.16 * Math.abs(Math.sin(ai.phase * 1.4));
+          ai.visualHolder.rotation.z = 0;
+        } else {
+          ai.visualHolder.position.y = Math.abs(s) * 0.02 * ai.walkBlend;
+          ai.visualHolder.rotation.x = 0;
+          ai.visualHolder.rotation.z = -s * 0.02 * ai.walkBlend;
+        }
       }
     }
 
