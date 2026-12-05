@@ -1,122 +1,2789 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
-    />
-    <meta name="theme-color" content="#203829" />
-    <meta
-      name="description"
-      content="مزرعة السهل — لعبة قيادة وزراعة ثلاثية الأبعاد في المتصفح"
-    />
-    <title>مزرعة السهل</title>
-
-    <link rel="icon" type="image/png" href="./assets/share/favicon.png" />
-
-    <link
-      rel="preload"
-      href="./fonts/ManusCC0-Bold.ttf"
-      as="font"
-      type="font/ttf"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="./fonts/ManusCC0-Regular.ttf"
-      as="font"
-      type="font/ttf"
-      crossorigin
-    />
-
-    <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        -webkit-tap-highlight-color: transparent;
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FARM LIFE | محاكي الحياة الزراعية</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
       }
+    }
+  </script>
+  <style>
+    /* ===== css/style.css ===== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
 
-      html,
-      body,
-      #game {
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d130f;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: #f4f6f0;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(28, 43, 30, 0.85), rgba(10, 15, 11, 0.96));
+      padding: 16px;
+    }
+
+    .start-card {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(22, 32, 24, 0.92);
+      border: 1px solid rgba(196, 164, 96, 0.45);
+      border-radius: 18px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+
+    .start-card h1 {
+      font-size: 2.6rem;
+      letter-spacing: 3px;
+      color: #e8b948;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: #9cb39e;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .story-intro {
+      line-height: 1.7;
+      font-size: 0.95rem;
+      color: #dce3dd;
+      margin-bottom: 24px;
+    }
+
+    .start-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 600;
+      transition: transform 0.12s, background 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #5d8f3b, #3f6b24);
+      color: #fff;
+      padding: 12px 24px;
+      font-size: 1rem;
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #cinematic-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+    }
+
+    .cinematic-bars {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 11vh;
+      background: #000;
+    }
+    .cinematic-bars.top { top: 0; }
+    .cinematic-bars.bottom { bottom: 0; }
+
+    #cinematic-caption-box {
+      position: fixed;
+      bottom: 13vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(740px, 92vw);
+      background: rgba(12, 16, 13, 0.86);
+      border: 1px solid rgba(232, 185, 72, 0.4);
+      border-radius: 12px;
+      padding: 14px 20px;
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    #cinematic-text {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: #f8f3e3;
+      margin-bottom: 10px;
+    }
+
+    #btn-skip-cinematic {
+      background: rgba(255,255,255,0.14);
+      color: #e8b948;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+    }
+
+    .hud-top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .stat-pill {
+      background: rgba(18, 24, 20, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .stat-pill.money {
+      color: #8ce063;
+      border-color: rgba(140, 224, 99, 0.35);
+    }
+
+    .quest-tracker {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: min(300px, 46vw);
+      background: rgba(18, 24, 20, 0.84);
+      backdrop-filter: blur(8px);
+      border-right: 4px solid #e8b948;
+      border-radius: 10px;
+      padding: 10px 12px;
+      z-index: 20;
+    }
+
+    .quest-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #e8b948;
+      margin-bottom: 4px;
+    }
+
+    #quest-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    #quest-desc {
+      font-size: 0.78rem;
+      color: #c7d1c9;
+      line-height: 1.4;
+    }
+
+    .quest-progress-bar {
+      height: 5px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      margin-top: 7px;
+      overflow: hidden;
+    }
+
+    #quest-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #7bc950;
+      transition: width 0.3s;
+    }
+
+    .minimap-wrapper {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid rgba(212, 184, 114, 0.65);
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      z-index: 20;
+      background: #1a261c;
+    }
+
+    #coords-display {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      background: rgba(0,0,0,0.65);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: #ddd;
+    }
+
+    .tool-belt {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      background: rgba(18, 24, 20, 0.86);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      z-index: 20;
+      max-width: 94vw;
+      overflow-x: auto;
+    }
+
+    .tool-btn {
+      background: rgba(255,255,255,0.08);
+      color: #e4ece6;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .tool-btn.active {
+      background: #5d8f3b;
+      color: #fff;
+      box-shadow: 0 0 0 2px #a6e37b;
+    }
+
+    .menu-dock {
+      position: fixed;
+      top: 56px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .dock-btn {
+      background: rgba(22, 30, 24, 0.86);
+      color: #f0f4f1;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      text-align: right;
+    }
+
+    #context-action-btn {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #e8b948, #c7901e);
+      color: #161813;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      z-index: 22;
+    }
+
+    #toast-container {
+      position: fixed;
+      top: 120px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(22, 34, 24, 0.94);
+      border-right: 4px solid #7bc950;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      animation: fadeInOut 3.5s forwards;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translateX(20px); }
+      12% { opacity: 1; transform: translateX(0); }
+      85% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-window {
+      width: min(760px, 96vw);
+      max-height: 84vh;
+      background: #17211a;
+      border: 1px solid rgba(212, 184, 114, 0.4);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: #111913;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    #btn-close-modal {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      width: 32px;
+      height: 32px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-item {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-item h4 {
+      color: #e8b948;
+      font-size: 0.95rem;
+    }
+
+    .card-item p {
+      font-size: 0.8rem;
+      color: #c5cfc7;
+      line-height: 1.45;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .card-actions button {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      background: #4e7d32;
+      color: #fff;
+    }
+
+    .card-actions button.sell-btn {
+      background: #b57b1b;
+    }
+
+    #mobile-controls {
+      display: none;
+    }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      #mobile-controls {
+        display: block;
+      }
+      .minimap-wrapper {
+        width: 104px;
+        height: 104px;
+        bottom: 155px;
+      }
+      .tool-belt {
+        bottom: 8px;
+      }
+      #joystick-zone {
+        position: fixed;
+        bottom: 62px;
+        right: 16px;
+        width: 110px;
+        height: 110px;
+        z-index: 25;
+      }
+      #joystick-base {
         width: 100%;
         height: 100%;
-        overflow: hidden;
-        background: #1b2e22;
-        color: #f8fafc;
-        font-family: system-ui, -apple-system, sans-serif;
-        touch-action: none;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.12);
+        border: 2px solid rgba(255,255,255,0.25);
+        position: relative;
       }
-
-      #ui {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 10;
+      #joystick-stick {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: rgba(232, 185, 72, 0.85);
+        position: absolute;
+        top: 31px;
+        left: 31px;
       }
-
-      .hud-panel {
-        pointer-events: auto;
+      .mobile-action-pad {
         position: fixed;
-        top: 12px;
-        right: 12px;
-        left: 12px;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
+        bottom: 64px;
+        left: 14px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
+        z-index: 25;
       }
-
-      .badge {
-        background: rgba(20, 36, 26, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        backdrop-filter: blur(8px);
-        padding: 8px 12px;
+      .mob-btn {
+        width: 58px;
+        height: 44px;
         border-radius: 12px;
-        font-size: 13px;
-        font-weight: 700;
+        background: rgba(22, 32, 24, 0.85);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,0.22);
+        font-size: 0.78rem;
+      }
+      .mob-btn.primary { background: #5d8f3b; }
+      .mob-btn.accent { background: #c7901e; color: #111; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="cinematic-overlay">
+    <div class="cinematic-bars top"></div>
+    <div id="cinematic-caption-box">
+      <p id="cinematic-text"></p>
+      <button id="btn-skip-cinematic">تخطي المشهد ⏭</button>
+    </div>
+    <div class="cinematic-bars bottom"></div>
+  </div>
+
+  <div id="start-screen">
+    <div class="start-card">
+      <h1>FARM LIFE</h1>
+      <p class="subtitle">محاكي الزراعة والعالم المفتوح</p>
+      <p class="story-intro">
+        وصلت للتو إلى مزرعة جدك القديمة بعد أن ورثتها. الأرض مهجورة والسياج متهالك والجرار معطل...
+        ابدأ من الصفر، أعد بناء المزرعة، وحوّلها إلى أكبر مشروع زراعي في المنطقة.
+      </p>
+      <div class="start-actions">
+        <button id="btn-new-game" class="primary-btn">بدء رحلة جديدة</button>
+        <button id="btn-continue-game" class="secondary-btn" style="display:none;">استكمال اللعب المحفوظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud" style="display:none;">
+    <div class="hud-top-bar">
+      <div class="stat-pill money">💵 <span id="hud-money">2,000</span>$</div>
+      <div class="stat-pill">🕒 <span id="hud-time">06:30</span> | <span id="hud-season">الربيع</span></div>
+      <div class="stat-pill">🌤 <span id="hud-weather">مشمس</span></div>
+      <div class="stat-pill" id="hud-vehicle-panel" style="display:none;">
+        ⛽ <span id="hud-fuel">100</span>% | 🔧 <span id="hud-condition">100</span>%
+      </div>
+    </div>
+
+    <div class="quest-tracker">
+      <div class="quest-header">
+        <span class="quest-tag">المهمة الحالية</span>
+        <span id="quest-distance">0m</span>
+      </div>
+      <div id="quest-title">تنظيف أرض المزرعة وإصلاح السياج</div>
+      <div id="quest-desc">اقترب من السياج المتهالك واضغط تفاعل للإصلاح.</div>
+      <div class="quest-progress-bar"><div id="quest-progress-fill"></div></div>
+    </div>
+
+    <div class="minimap-wrapper">
+      <canvas id="minimap-canvas" width="140" height="140"></canvas>
+      <div id="coords-display">0, 0</div>
+    </div>
+
+    <div class="tool-belt" id="tool-belt">
+      <button class="tool-btn active" data-tool="hand">✋ يد</button>
+      <button class="tool-btn" data-tool="repair">🔨 إصلاح</button>
+      <button class="tool-btn" data-tool="plow">🚜 محراث</button>
+      <button class="tool-btn" data-tool="seed">🌱 بذر</button>
+      <button class="tool-btn" data-tool="water">💧 ري</button>
+      <button class="tool-btn" data-tool="fertilize">🧪 سماد</button>
+      <button class="tool-btn" data-tool="pesticide">🛡 مبيد</button>
+      <button class="tool-btn" data-tool="harvest">🌾 حصاد</button>
+    </div>
+
+    <div class="menu-dock">
+      <button class="dock-btn" data-modal="modal-market">🏪 القرية والسوق</button>
+      <button class="dock-btn" data-modal="modal-farm">🏡 المزرعة والحظائر</button>
+      <button class="dock-btn" data-modal="modal-factory">🏭 المصانع والعمال</button>
+      <button class="dock-btn" data-modal="modal-bag">🎒 المخزون</button>
+      <button class="dock-btn" data-modal="modal-settings">⚙️ الإعدادات</button>
+    </div>
+
+    <button id="context-action-btn" style="display:none;">تفاعل [E]</button>
+    <div id="toast-container"></div>
+
+    <div id="mobile-controls">
+      <div id="joystick-zone">
+        <div id="joystick-base"><div id="joystick-stick"></div></div>
+      </div>
+      <div class="mobile-action-pad">
+        <button id="mob-sprint" class="mob-btn">ركض</button>
+        <button id="mob-jump" class="mob-btn">قفز</button>
+        <button id="mob-use" class="mob-btn accent">أداة</button>
+        <button id="mob-interact" class="mob-btn primary">تفاعل</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" style="display:none;">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h2 id="modal-title">القائمة</h2>
+        <button id="btn-close-modal">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // ===== js/config.js =====
+    const CROPS = {
+      wheat:     { id: 'wheat',     name: 'القمح',    seedCost: 20,  basePrice: 65,  growTime: 36, color: 0xd9a74a, height: 1.05 },
+      barley:    { id: 'barley',    name: 'الشعير',   seedCost: 18,  basePrice: 58,  growTime: 32, color: 0xc8b26b, height: 0.95 },
+      corn:      { id: 'corn',      name: 'الذرة',    seedCost: 30,  basePrice: 95,  growTime: 44, color: 0x6ba832, height: 1.65 },
+      tomato:    { id: 'tomato',    name: 'الطماطم',  seedCost: 35,  basePrice: 110, growTime: 40, color: 0xc93b2b, height: 0.90 },
+      potato:    { id: 'potato',    name: 'البطاطا',  seedCost: 25,  basePrice: 80,  growTime: 35, color: 0x578c36, height: 0.55 },
+      cucumber:  { id: 'cucumber',  name: 'الخيار',   seedCost: 28,  basePrice: 88,  growTime: 34, color: 0x3b7a2a, height: 0.65 },
+      watermelon:{ id: 'watermelon',name: 'البطيخ',   seedCost: 45,  basePrice: 145, growTime: 50, color: 0x2f6b29, height: 0.50 },
+      cotton:    { id: 'cotton',    name: 'القطن',    seedCost: 40,  basePrice: 130, growTime: 48, color: 0xf0eee9, height: 0.95 }
+    };
+
+    const ANIMALS = {
+      cow:     { id: 'cow',     name: 'بقرة حلوب', cost: 450,  product: 'milk', productName: 'حليب طازج', price: 45, interval: 28, color: 0xf2f2f2, scale: 1.15 },
+      sheep:   { id: 'sheep',   name: 'خروف',      cost: 280,  product: 'wool', productName: 'صوف خام',   price: 38, interval: 32, color: 0xe6e1d3, scale: 0.78 },
+      chicken: { id: 'chicken', name: 'دجاجة',     cost: 90,   product: 'egg',  productName: 'بيض بلدي',  price: 18, interval: 20, color: 0xb86b35, scale: 0.42 },
+      goat:    { id: 'goat',    name: 'ماعز',      cost: 240,  product: 'milk', productName: 'حليب طازج', price: 45, interval: 26, color: 0x8c7b6b, scale: 0.72 },
+      horse:   { id: 'horse',   name: 'حصان عربي', cost: 950,  product: 'manure', productName: 'سماد عضوي', price: 30, interval: 35, color: 0x5c341d, scale: 1.25 }
+    };
+
+    const VEHICLES_CATALOG = [
+      { id: 'starter_tractor', name: 'جرار الجد المستعمل', type: 'tractor', tier: 1, cost: 0,    maxSpeed: 13, fuelRate: 0.18, color: 0xd9a126, workWidth: 3.2 },
+      { id: 'pickup_truck',    name: 'سيارة نقل ريفية',   type: 'car',     tier: 1, cost: 900,  maxSpeed: 22, fuelRate: 0.14, color: 0x3b5978, workWidth: 0 },
+      { id: 'mid_tractor',     name: 'جرار متوسط 140 حصان',type: 'tractor', tier: 2, cost: 2400, maxSpeed: 17, fuelRate: 0.22, color: 0xb82925, workWidth: 5.0 },
+      { id: 'water_tanker',    name: 'جرار بصهريج ري',     type: 'tanker',  tier: 2, cost: 3100, maxSpeed: 15, fuelRate: 0.24, color: 0x2673a8, workWidth: 6.5 },
+      { id: 'heavy_harvester', name: 'حصادة عملاقة',       type: 'harvester',tier: 3,cost: 5200, maxSpeed: 14, fuelRate: 0.30, color: 0x2f7d32, workWidth: 7.5 },
+      { id: 'cargo_truck',     name: 'شاحنة نقل محاصيل',   type: 'truck',   tier: 3, cost: 4600, maxSpeed: 20, fuelRate: 0.26, color: 0xdedede, workWidth: 0 }
+    ];
+
+    const FACTORIES_CATALOG = [
+      { id: 'mill',       name: 'مطحنة الحبوب',      cost: 1600, input: 'wheat',  inputQty: 3, output: 'flour',      outputName: 'طحين فاخر',   sellPrice: 280, cycleTime: 22 },
+      { id: 'dairy',      name: 'مصنع الألبان',      cost: 2200, input: 'milk',   inputQty: 3, output: 'cheese',     outputName: 'جبن ولبن',    sellPrice: 230, cycleTime: 20 },
+      { id: 'cannery',    name: 'معمل معجون الطماطم',cost: 1900, input: 'tomato', inputQty: 3, output: 'paste',      outputName: 'معجون طماطم', sellPrice: 440, cycleTime: 24 },
+      { id: 'feed_plant', name: 'مصنع الأعلاف',      cost: 1500, input: 'corn',   inputQty: 2, output: 'feed',       outputName: 'علف مركز',    sellPrice: 240, cycleTime: 18 },
+      { id: 'textile',    name: 'مشغل المنسوجات',    cost: 2100, input: 'wool',   inputQty: 3, output: 'wool_cloth', outputName: 'منتجات صوفية',sellPrice: 210, cycleTime: 25 }
+    ];
+
+    const WORKERS_CATALOG = [
+      { id: 'driver',   name: 'سائق جرارات',      wage: 120, desc: 'يحرث ويبذر الحقول الجاهزة تلقائياً.' },
+      { id: 'harvester',name: 'عامل حصاد',        wage: 150, desc: 'يحصد المحاصيل الناضجة وينقلها للمخزن.' },
+      { id: 'caretaker',name: 'عامل رعاية حيوانات',wage: 110, desc: 'يطعم الحيوانات وينظف الحظائر ويجمع الإنتاج.' },
+      { id: 'warehouse',name: 'عامل مخازن',       wage: 100, desc: 'ينظم المخزون ويزيد كفاءة المصانع.' },
+      { id: 'trucker',  name: 'سائق شاحنات',      wage: 140, desc: 'يبيع الفائض تلقائياً عند ارتفاع أسعار السوق.' }
+    ];
+
+    const SEASONS = ['الربيع', 'الصيف', 'الخريف', 'الشتاء'];
+    const WEATHERS = [
+      { id: 'sunny',   name: 'مشمس',  growthMult: 1.15, waterDrain: 1.0, traction: 1.0 },
+      { id: 'rain',    name: 'ممطر',  growthMult: 1.25, waterDrain: 0.0, traction: 0.78 },
+      { id: 'storm',   name: 'عاصف',  growthMult: 0.85, waterDrain: 0.2, traction: 0.68 },
+      { id: 'drought', name: 'جفاف',  growthMult: 0.70, waterDrain: 2.1, traction: 1.0 }
+    ];
+
+    // ===== js/state.js =====
+    const SAVE_KEY = 'farm_life_save_v1';
+
+    function createInitialState() {
+      return {
+        money: 2000,
+        day: 1,
+        timeOfDay: 6.5,
+        seasonIndex: 0,
+        weatherId: 'sunny',
+        freePlay: false,
+        endingShown: false,
+        repairs: {
+          debrisCleared: false,
+          fenceRepaired: false,
+          houseRepaired: false,
+          barnRepaired: false,
+          tractorRepaired: false
+        },
+        upgrades: {
+          houseLevel: 1,
+          storageCapacity: 120,
+          barnCapacity: 6,
+          irrigationSystem: false,
+          greenhouse: false
+        },
+        fields: [
+          { id: 0, name: 'الحقل الشمالي (الأساسي)', unlocked: true,  buyCost: 0,    x: -18, z: -18, width: 16, depth: 16, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
+          { id: 1, name: 'الحقل الشرقي',            unlocked: false, buyCost: 1400, x: 18,  z: -18, width: 18, depth: 18, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
+          { id: 2, name: 'الحقل الغربي',            unlocked: false, buyCost: 2600, x: -42, z: -18, width: 20, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
+          { id: 3, name: 'سهل الوادي الكبير',       unlocked: false, buyCost: 4200, x: 18,  z: -44, width: 22, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false }
+        ],
+        inventory: {
+          seeds: { wheat: 5, barley: 2, corn: 2, tomato: 2, potato: 2, cucumber: 1, watermelon: 1, cotton: 1 },
+          crops: { wheat: 0, barley: 0, corn: 0, tomato: 0, potato: 0, cucumber: 0, watermelon: 0, cotton: 0 },
+          goods: { milk: 0, wool: 0, egg: 0, manure: 2, feed: 6, flour: 0, cheese: 0, paste: 0, wool_cloth: 0 }
+        },
+        animals: [],
+        barnCleanliness: 100,
+        ownedVehicles: [
+          { id: 'starter_tractor', fuel: 65, condition: 35, x: -6, z: 6, rotY: 0 }
+        ],
+        factories: [],
+        workers: [],
+        marketMultipliers: {},
+        questIndex: 0,
+        challenge: { active: false, timeLeft: 600, wheatDelivered: 0, completed: false },
+        settings: { quality: 'high', muted: false }
+      };
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        return { ...createInitialState(), ...JSON.parse(raw) };
+      } catch {
+        return null;
+      }
+    }
+
+    const gameState = loadGame() || createInitialState();
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+      } catch (err) {
+        console.warn('تعذر حفظ التقدم:', err);
+      }
+    }
+
+    function hasSavedGame() {
+      try {
+        return !!localStorage.getItem(SAVE_KEY);
+      } catch {
+        return false;
+      }
+    }
+
+    function resetSave() {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    // ===== js/audio.js =====
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.engineOsc = null;
+        this.engineGain = null;
+        this.ambientTimer = 0;
       }
 
-      .controls-bar {
-        pointer-events: auto;
-        position: fixed;
-        bottom: 14px;
-        right: 12px;
-        left: 12px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        justify-content: center;
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.engineOsc = this.ctx.createOscillator();
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.value = 42;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 140;
+
+        this.engineGain = this.ctx.createGain();
+        this.engineGain.gain.value = 0.0;
+
+        this.engineOsc.connect(filter);
+        filter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+        this.engineOsc.start();
       }
 
-      button {
-        padding: 10px 14px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(32, 56, 41, 0.95);
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
+      resume() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
       }
 
-      button:active {
-        transform: scale(0.97);
+      updateEngine(active, speedRatio = 0) {
+        if (!this.ctx || !this.engineGain) return;
+        if (gameState.settings.muted || !active) {
+          this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+          return;
+        }
+        this.engineOsc.frequency.setTargetAtTime(38 + speedRatio * 52, this.ctx.currentTime, 0.08);
+        this.engineGain.gain.setTargetAtTime(0.06 + speedRatio * 0.05, this.ctx.currentTime, 0.08);
       }
 
-      button.active {
-        background: #d97706;
-        border-color: #fbbf24;
+      playTone(freq, duration = 0.18, type = 'sine', volume = 0.12) {
+        if (gameState.settings.muted) return;
+        this.init();
+        this.resume();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
       }
-    </style>
-  </head>
 
-  <body>
-    <canvas id="game"></canvas>
-    <div id="ui"></div>
+      playStep() {
+        this.playTone(110 + Math.random() * 25, 0.07, 'triangle', 0.04);
+      }
 
-    <script type="module" src="./src/main.ts"></script>
-  </body>
+      playTool(tool) {
+        if (tool === 'repair') {
+          this.playTone(220, 0.12, 'square', 0.1);
+          setTimeout(() => this.playTone(330, 0.14, 'square', 0.1), 110);
+        } else if (tool === 'water') {
+          this.playTone(520, 0.25, 'sine', 0.08);
+        } else if (tool === 'harvest') {
+          this.playTone(440, 0.12, 'triangle', 0.1);
+          setTimeout(() => this.playTone(587, 0.18, 'triangle', 0.1), 100);
+        } else {
+          this.playTone(280, 0.14, 'triangle', 0.09);
+        }
+      }
+
+      playCash() {
+        this.playTone(660, 0.12, 'sine', 0.12);
+        setTimeout(() => this.playTone(880, 0.22, 'sine', 0.14), 90);
+      }
+
+      playQuestComplete() {
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.25, 'triangle', 0.13), idx * 110);
+        });
+      }
+
+      updateAmbient(dt) {
+        if (gameState.settings.muted || !this.ctx) return;
+        this.ambientTimer += dt;
+        if (this.ambientTimer > 4.5) {
+          this.ambientTimer = 0;
+          if (gameState.timeOfDay > 5.5 && gameState.timeOfDay < 18.5) {
+            const base = 1400 + Math.random() * 600;
+            this.playTone(base, 0.09, 'sine', 0.025);
+            setTimeout(() => this.playTone(base * 1.18, 0.11, 'sine', 0.025), 110);
+          }
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ===== js/world.js =====
+    class FarmWorld {
+      constructor(scene) {
+        this.scene = scene;
+        this.colliders = [];
+        this.interactables = [];
+        this.fieldMeshes = new Map();
+        this.farmStructures = {};
+        this.waterMesh = null;
+        this.birds = [];
+        this.rainSystem = null;
+        this.sunLight = null;
+        this.hemiLight = null;
+
+        this.setupLightingAndSky();
+        this.buildTerrainAndRiver();
+        this.buildFarmCompound();
+        this.buildFields();
+        this.buildVillage();
+        this.buildFoliageAndGrass();
+        this.buildRainAndBirds();
+      }
+
+      setupLightingAndSky() {
+        this.scene.background = new THREE.Color(0x9ec4d9);
+        this.scene.fog = new THREE.FogExp2(0xb8d1db, 0.0055);
+        this.hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3b4d34, 0.95);
+        this.scene.add(this.hemiLight);
+
+        this.sunLight = new THREE.DirectionalLight(0xffdfb0, 2.3);
+        this.sunLight.position.set(55, 65, 45);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.camera.near = 5;
+        this.sunLight.shadow.camera.far = 220;
+        const d = 85;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.sunLight.shadow.bias = -0.0005;
+        this.scene.add(this.sunLight);
+      }
+
+      createProceduralTexture(baseHex, noiseHex, repeat = 16) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = noiseHex;
+        for (let i = 0; i < 650; i++) {
+          ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeat, repeat);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      buildTerrainAndRiver() {
+        const grassTex = this.createProceduralTexture('#466933', '#365226', 45);
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(340, 340, 32, 32),
+          new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, metalness: 0.02 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        this.scene.add(ground);
+
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x6e6456, roughness: 0.95 });
+        const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(7, 150), roadMat);
+        mainRoad.rotation.x = -Math.PI / 2;
+        mainRoad.position.set(0, 0.03, 55);
+        mainRoad.receiveShadow = true;
+        this.scene.add(mainRoad);
+
+        const farmTrack = new THREE.Mesh(new THREE.PlaneGeometry(90, 5), roadMat);
+        farmTrack.rotation.x = -Math.PI / 2;
+        farmTrack.position.set(-10, 0.03, -4);
+        farmTrack.receiveShadow = true;
+        this.scene.add(farmTrack);
+
+        const riverMat = new THREE.MeshStandardMaterial({ color: 0x24627a, roughness: 0.18, metalness: 0.65 });
+        this.waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(340, 14), riverMat);
+        this.waterMesh.rotation.x = -Math.PI / 2;
+        this.waterMesh.position.set(0, 0.05, 42);
+        this.scene.add(this.waterMesh);
+
+        const bridge = new THREE.Mesh(
+          new THREE.BoxGeometry(8.5, 0.5, 16),
+          new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.8 })
+        );
+        bridge.position.set(0, 0.25, 42);
+        bridge.castShadow = true;
+        bridge.receiveShadow = true;
+        this.scene.add(bridge);
+
+        const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b592b, roughness: 0.95 });
+        for (let i = 0; i < 16; i++) {
+          const angle = (i / 16) * Math.PI * 2;
+          const dist = 148 + (i % 3) * 14;
+          const hill = new THREE.Mesh(new THREE.ConeGeometry(28 + (i % 4) * 6, 18 + (i % 3) * 5, 12), hillMat);
+          hill.position.set(Math.cos(angle) * dist, 8, Math.sin(angle) * dist);
+          this.scene.add(hill);
+        }
+      }
+
+      addBoxCollider(x, z, w, d, label) {
+        this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, label });
+      }
+
+      buildFarmCompound() {
+        const houseGroup = new THREE.Group();
+        houseGroup.position.set(12, 0, 8);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.85 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a2e22, roughness: 0.7 });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 7), wallMat);
+        body.position.y = 2.1;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        houseGroup.add(body);
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(6.2, 2.6, 4), roofMat);
+        roof.position.y = 5.5;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        houseGroup.add(roof);
+
+        this.scene.add(houseGroup);
+        this.farmStructures.house = { group: houseGroup, body, roof };
+        this.addBoxCollider(12, 8, 8.2, 7.2, 'المنزل');
+        this.interactables.push({ id: 'house', type: 'house', label: 'منزل المزرعة', x: 12, z: 12.8, radius: 3.5 });
+
+        const barnGroup = new THREE.Group();
+        barnGroup.position.set(-14, 0, 14);
+        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.8 });
+        const barnBack = new THREE.Mesh(new THREE.BoxGeometry(12, 4.6, 0.5), barnWallMat);
+        barnBack.position.set(0, 2.3, 4.5);
+        barnBack.castShadow = true;
+        barnGroup.add(barnBack);
+
+        const barnRoof = new THREE.Mesh(
+          new THREE.BoxGeometry(13, 0.4, 10.5),
+          new THREE.MeshStandardMaterial({ color: 0x3b4248, roughness: 0.5, metalness: 0.6 })
+        );
+        barnRoof.position.set(0, 4.8, 0);
+        barnRoof.castShadow = true;
+        barnGroup.add(barnRoof);
+
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x262b30, metalness: 0.7, roughness: 0.4 });
+        [-5.5, 0, 5.5].forEach((px) => {
+          [-4.2, 4.2].forEach((pz) => {
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.8, 0.3), pillarMat);
+            pillar.position.set(px, 2.4, pz);
+            barnGroup.add(pillar);
+          });
+        });
+
+        this.scene.add(barnGroup);
+        this.farmStructures.barn = { group: barnGroup, roof: barnRoof };
+        this.addBoxCollider(-14, 18.5, 12, 1.2, 'جدار الحظيرة');
+        this.interactables.push({ id: 'barn', type: 'barn', label: 'الحظيرة ومخزن الحبوب', x: -14, z: 10, radius: 4.5 });
+
+        const fenceGroup = new THREE.Group();
+        const fenceMat = new THREE.MeshStandardMaterial({ color: 0x6b4b32, roughness: 0.85 });
+        for (let i = -8; i <= 8; i += 2) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.18), fenceMat);
+          post.position.set(12 + i, 0.6, 2);
+          fenceGroup.add(post);
+        }
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.14, 0.12), fenceMat);
+        rail.position.set(12, 0.9, 2);
+        fenceGroup.add(rail);
+        this.scene.add(fenceGroup);
+        this.farmStructures.fence = fenceGroup;
+        this.interactables.push({ id: 'fence', type: 'fence', label: 'سياج المزرعة', x: 12, z: 2, radius: 4.0 });
+
+        const debrisGroup = new THREE.Group();
+        const debrisMat = new THREE.MeshStandardMaterial({ color: 0x4d4338, roughness: 0.95 });
+        for (let i = 0; i < 8; i++) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65), debrisMat);
+          rock.position.set(-2 + (i % 4) * 2.5, 0.4, 2 + Math.floor(i / 4) * 3);
+          rock.castShadow = true;
+          debrisGroup.add(rock);
+        }
+        this.scene.add(debrisGroup);
+        this.farmStructures.debris = debrisGroup;
+        this.interactables.push({ id: 'debris', type: 'debris', label: 'أنقاض الساحة', x: 2, z: 3.5, radius: 4.5 });
+
+        this.syncFarmVisuals();
+      }
+
+      syncFarmVisuals() {
+        const r = gameState.repairs;
+        if (this.farmStructures.debris) this.farmStructures.debris.visible = !r.debrisCleared;
+        if (this.farmStructures.fence) this.farmStructures.fence.rotation.z = r.fenceRepaired ? 0 : 0.08;
+        if (this.farmStructures.house) {
+          this.farmStructures.house.body.material.color.setHex(r.houseRepaired ? 0xf2ebd9 : 0x8c8273);
+          this.farmStructures.house.roof.material.color.setHex(r.houseRepaired ? 0x9e3324 : 0x4a3833);
+        }
+      }
+
+      buildFields() {
+        const soilTex = this.createProceduralTexture('#4a3523', '#332215', 8);
+        gameState.fields.forEach((field) => {
+          const group = new THREE.Group();
+          group.position.set(field.x, 0.04, field.z);
+
+          const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, color: 0x6b5642, roughness: 0.95 });
+          const soilMesh = new THREE.Mesh(new THREE.PlaneGeometry(field.width, field.depth), soilMat);
+          soilMesh.rotation.x = -Math.PI / 2;
+          soilMesh.receiveShadow = true;
+          group.add(soilMesh);
+
+          const cols = Math.floor(field.width / 1.15);
+          const rows = Math.floor(field.depth / 1.15);
+          const count = cols * rows;
+          const stalkGeo = new THREE.ConeGeometry(0.16, 1.0, 5);
+          stalkGeo.translate(0, 0.5, 0);
+          const stalkMat = new THREE.MeshStandardMaterial({ color: 0x6ba832, roughness: 0.75 });
+          const cropInstanced = new THREE.InstancedMesh(stalkGeo, stalkMat, count);
+          cropInstanced.castShadow = true;
+          cropInstanced.visible = false;
+
+          const dummy = new THREE.Object3D();
+          let idx = 0;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const px = -field.width / 2 + 0.8 + c * 1.15;
+              const pz = -field.depth / 2 + 0.8 + r * 1.15;
+              dummy.position.set(px, 0, pz);
+              dummy.rotation.y = (idx * 1.3) % Math.PI;
+              dummy.scale.set(1, 0.1, 1);
+              dummy.updateMatrix();
+              cropInstanced.setMatrixAt(idx++, dummy.matrix);
+            }
+          }
+          cropInstanced.instanceMatrix.needsUpdate = true;
+          group.add(cropInstanced);
+
+          this.scene.add(group);
+          this.fieldMeshes.set(field.id, { group, soilMesh, cropInstanced, cols, rows });
+        });
+        this.updateFieldsVisuals();
+      }
+
+      updateFieldsVisuals() {
+        gameState.fields.forEach((field) => {
+          const entry = this.fieldMeshes.get(field.id);
+          if (!entry) return;
+          entry.group.visible = field.unlocked;
+          if (!field.unlocked) return;
+
+          if (field.soilState === 'unplowed') {
+            entry.soilMesh.material.color.setHex(0x7d6b52);
+          } else if (field.water > 55) {
+            entry.soilMesh.material.color.setHex(0x2e1e12);
+          } else {
+            entry.soilMesh.material.color.setHex(0x4f3622);
+          }
+
+          if (!field.cropId) {
+            entry.cropInstanced.visible = false;
+            return;
+          }
+
+          const cropCfg = CROPS[field.cropId];
+          entry.cropInstanced.visible = true;
+          const scaleY = Math.max(0.15, (field.growth / 100) * cropCfg.height);
+          const currentColor = new THREE.Color(0x4b8b2b).lerp(new THREE.Color(cropCfg.color), field.growth / 100);
+          if (field.pests) currentColor.lerp(new THREE.Color(0x5c471c), 0.5);
+          entry.cropInstanced.material.color.copy(currentColor);
+
+          const dummy = new THREE.Object3D();
+          let idx = 0;
+          for (let r = 0; r < entry.rows; r++) {
+            for (let c = 0; c < entry.cols; c++) {
+              const px = -field.width / 2 + 0.8 + c * 1.15;
+              const pz = -field.depth / 2 + 0.8 + r * 1.15;
+              dummy.position.set(px, 0, pz);
+              dummy.rotation.y = (idx * 1.3) % Math.PI;
+              dummy.scale.set(1, scaleY, 1);
+              dummy.updateMatrix();
+              entry.cropInstanced.setMatrixAt(idx++, dummy.matrix);
+            }
+          }
+          entry.cropInstanced.instanceMatrix.needsUpdate = true;
+        });
+      }
+
+      buildVillage() {
+        const buildings = [
+          { id: 'seed_shop',     label: 'متجر البذور والأسمدة',      x: -14, z: 75,  w: 9,  d: 8, color: 0x4b7a47 },
+          { id: 'crop_market',   label: 'سوق المحاصيل المركزي',     x: 14,  z: 75,  w: 11, d: 9, color: 0xb57b2b },
+          { id: 'machinery',     label: 'متجر الآلات وورشة التصليح', x: -16, z: 96,  w: 12, d: 9, color: 0x8f3329 },
+          { id: 'fuel_station',  label: 'محطة الوقود والبنك',        x: 15,  z: 96,  w: 10, d: 8, color: 0x2d5a7a },
+          { id: 'animal_market', label: 'سوق الحيوانات والأعلاف',    x: -14, z: 116, w: 11, d: 8, color: 0x735638 },
+          { id: 'dairy_silo',    label: 'مصنع الألبان ومستودع الحبوب',x: 15,  z: 116, w: 12, d: 9, color: 0xcfd4d9 }
+        ];
+
+        buildings.forEach((b) => {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(b.w, 5.2, b.d),
+            new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.75 })
+          );
+          mesh.position.set(b.x, 2.6, b.z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.scene.add(mesh);
+
+          const roof = new THREE.Mesh(
+            new THREE.BoxGeometry(b.w + 0.8, 0.5, b.d + 0.8),
+            new THREE.MeshStandardMaterial({ color: 0x2b2d2f, roughness: 0.6 })
+          );
+          roof.position.set(b.x, 5.4, b.z);
+          this.scene.add(roof);
+
+          this.addBoxCollider(b.x, b.z, b.w + 0.4, b.d + 0.4, b.label);
+          this.interactables.push({
+            id: b.id,
+            type: 'village_building',
+            label: b.label,
+            x: b.x > 0 ? b.x - b.w / 2 - 2.5 : b.x + b.w / 2 + 2.5,
+            z: b.z,
+            radius: 5.0
+          });
+        });
+      }
+
+      buildFoliageAndGrass() {
+        const treeCount = 140;
+        const trunkGeo = new THREE.CylinderGeometry(0.32, 0.48, 3.6, 7);
+        trunkGeo.translate(0, 1.8, 0);
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4f3622, roughness: 0.9 });
+
+        const crownGeo = new THREE.DodecahedronGeometry(2.6, 1);
+        crownGeo.translate(0, 4.8, 0);
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0x3b6329, roughness: 0.82 });
+
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+        const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
+        trunks.castShadow = true;
+        crowns.castShadow = true;
+
+        const dummy = new THREE.Object3D();
+        let placed = 0;
+        for (let i = 0; i < 300 && placed < treeCount; i++) {
+          const x = (Math.random() - 0.5) * 240;
+          const z = (Math.random() - 0.3) * 240;
+          if (Math.abs(x) < 12) continue;
+          if (x > -55 && x < 35 && z > -58 && z < 28) continue;
+          if (z > 32 && z < 130 && Math.abs(x) < 32) continue;
+          const s = 0.85 + Math.random() * 0.65;
+          dummy.position.set(x, 0, z);
+          dummy.scale.set(s, s, s);
+          dummy.rotation.y = Math.random() * Math.PI;
+          dummy.updateMatrix();
+          trunks.setMatrixAt(placed, dummy.matrix);
+          crowns.setMatrixAt(placed, dummy.matrix);
+          placed++;
+        }
+        trunks.count = placed;
+        crowns.count = placed;
+        this.scene.add(trunks, crowns);
+
+        const grassCount = 2400;
+        const bladeGeo = new THREE.ConeGeometry(0.08, 0.55, 3);
+        bladeGeo.translate(0, 0.27, 0);
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5d8734, roughness: 0.85 });
+        const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
+
+        for (let i = 0; i < grassCount; i++) {
+          const gx = (Math.random() - 0.5) * 110;
+          const gz = (Math.random() - 0.5) * 110;
+          dummy.position.set(gx, 0, gz);
+          dummy.scale.set(1, 0.6 + Math.random() * 0.9, 1);
+          dummy.rotation.y = Math.random() * Math.PI;
+          dummy.updateMatrix();
+          grassInst.setMatrixAt(i, dummy.matrix);
+        }
+        this.scene.add(grassInst);
+      }
+
+      buildRainAndBirds() {
+        const rainCount = 900;
+        const positions = new Float32Array(rainCount * 3);
+        for (let i = 0; i < rainCount; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 90;
+          positions[i * 3 + 1] = Math.random() * 35;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+        }
+        const rainGeo = new THREE.BufferGeometry();
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const rainMat = new THREE.PointsMaterial({ color: 0xcbdbe8, size: 0.18, transparent: true, opacity: 0.7 });
+        this.rainSystem = new THREE.Points(rainGeo, rainMat);
+        this.rainSystem.visible = false;
+        this.scene.add(this.rainSystem);
+
+        const birdMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+        for (let i = 0; i < 8; i++) {
+          const bird = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.8, 3), birdMat);
+          bird.rotation.x = Math.PI / 2;
+          bird.position.set(Math.cos(i) * 35, 22 + (i % 3) * 3, Math.sin(i) * 35);
+          this.scene.add(bird);
+          this.birds.push({ mesh: bird, angle: i * 0.8, radius: 28 + i * 3 });
+        }
+      }
+
+      updateEnvironment(dt, playerPos) {
+        const t = gameState.timeOfDay;
+        const sunAngle = ((t - 6) / 24) * Math.PI * 2;
+        const sunHeight = Math.sin(sunAngle);
+
+        this.sunLight.position.set(playerPos.x + Math.cos(sunAngle) * 70, Math.max(8, sunHeight * 75), playerPos.z + 45);
+        this.sunLight.target.position.copy(playerPos);
+        this.sunLight.target.updateMatrixWorld();
+
+        const dayFactor = THREE.MathUtils.clamp((sunHeight + 0.25) / 1.1, 0.12, 1.0);
+        const isGoldenHour = (t >= 5.5 && t <= 8.0) || (t >= 17.0 && t <= 19.2);
+
+        const skyColor = new THREE.Color(0x0c1424).lerp(
+          new THREE.Color(isGoldenHour ? 0xe0a96d : 0x8fbcd4),
+          dayFactor
+        );
+        if (gameState.weatherId === 'rain' || gameState.weatherId === 'storm') {
+          skyColor.lerp(new THREE.Color(0x4a545c), 0.65);
+        }
+        this.scene.background.copy(skyColor);
+        this.scene.fog.color.copy(skyColor);
+
+        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.2);
+        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff5e0);
+        this.hemiLight.intensity = 0.35 + dayFactor * 0.65;
+
+        const isRaining = gameState.weatherId === 'rain' || gameState.weatherId === 'storm';
+        this.rainSystem.visible = isRaining;
+        if (isRaining) {
+          this.rainSystem.position.set(playerPos.x, 0, playerPos.z);
+          const posAttr = this.rainSystem.geometry.attributes.position;
+          for (let i = 0; i < posAttr.count; i++) {
+            let y = posAttr.getY(i) - 26 * dt;
+            if (y < 0) y = 35;
+            posAttr.setY(i, y);
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        this.birds.forEach((b) => {
+          b.angle += dt * 0.25;
+          b.mesh.position.x = Math.cos(b.angle) * b.radius;
+          b.mesh.position.z = Math.sin(b.angle) * b.radius;
+          b.mesh.rotation.y = -b.angle;
+        });
+      }
+    }
+
+    // ===== js/entities.js =====
+    class EntityManager {
+      constructor(scene) {
+        this.scene = scene;
+        this.player = {
+          group: new THREE.Group(),
+          model: null,
+          mixer: null,
+          actions: {},
+          hasRig: false,
+          hasAnimations: false,
+          pos: new THREE.Vector3(6, 0, 14),
+          velY: 0,
+          onGround: true,
+          rotY: Math.PI,
+          currentTool: 'hand',
+          toolMesh: null,
+          inVehicle: null,
+          walkCycle: 0
+        };
+
+        this.vehicles = [];
+        this.animalMeshes = new Map();
+        this.scene.add(this.player.group);
+        this.createHeldToolMesh();
+        this.loadFarmerModel();
+        this.syncVehicles();
+        this.syncAnimals();
+      }
+
+      createHeldToolMesh() {
+        const toolGroup = new THREE.Group();
+        const handle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.03, 1.1, 6),
+          new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+        );
+        handle.rotation.x = Math.PI / 3;
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.14, 0.14),
+          new THREE.MeshStandardMaterial({ color: 0x889299, metalness: 0.7, roughness: 0.3 })
+        );
+        head.position.set(0, 0.25, 0.45);
+        toolGroup.add(handle, head);
+        toolGroup.position.set(0.38, 1.05, 0.25);
+        toolGroup.visible = false;
+        this.player.group.add(toolGroup);
+        this.player.toolMesh = toolGroup;
+      }
+
+      loadFarmerModel() {
+        const loader = new GLTFLoader();
+        loader.load(
+          './assets/models/farmer.glb',
+          (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const scale = size.y > 0.01 ? 1.8 / size.y : 1;
+            model.scale.setScalar(scale);
+
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            model.position.y = -scaledBox.min.y;
+
+            let boneCount = 0;
+            let skinnedCount = 0;
+            model.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+              if (child.isBone) boneCount++;
+              if (child.isSkinnedMesh) skinnedCount++;
+            });
+
+            this.player.hasRig = boneCount > 0 || skinnedCount > 0;
+            this.player.hasAnimations = Array.isArray(gltf.animations) && gltf.animations.length > 0;
+            this.player.model = model;
+            this.player.group.add(model);
+
+            if (this.player.hasAnimations) {
+              this.player.mixer = new THREE.AnimationMixer(model);
+              gltf.animations.forEach((clip) => {
+                this.player.actions[clip.name.toLowerCase()] = this.player.mixer.clipAction(clip);
+              });
+            } else {
+              console.warn('[FARMER.GLB] لا توجد حركات مدمجة في النموذج؛ يُستخدم تحريك مؤقت حتى توفر نموذج Rigged متحرك.');
+            }
+          },
+          undefined,
+          () => this.buildFallbackFarmer()
+        );
+      }
+
+      buildFallbackFarmer() {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.28, 0.85, 6, 12),
+          new THREE.MeshStandardMaterial({ color: 0x2c4c6e, roughness: 0.7 })
+        );
+        body.position.y = 0.9;
+        body.castShadow = true;
+
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xe0b189, roughness: 0.6 })
+        );
+        head.position.y = 1.62;
+        head.castShadow = true;
+
+        const hat = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14),
+          new THREE.MeshStandardMaterial({ color: 0xc99c49, roughness: 0.8 })
+        );
+        hat.position.y = 1.8;
+        g.add(body, head, hat);
+
+        this.player.model = g;
+        this.player.group.add(g);
+      }
+
+      setTool(toolId) {
+        this.player.currentTool = toolId;
+        if (this.player.toolMesh) {
+          this.player.toolMesh.visible = toolId !== 'hand' && !this.player.inVehicle;
+        }
+      }
+
+      syncVehicles() {
+        this.vehicles.forEach((v) => this.scene.remove(v.group));
+        this.vehicles = [];
+
+        gameState.ownedVehicles.forEach((savedV, idx) => {
+          const spec = VEHICLES_CATALOG.find((c) => c.id === savedV.id) || VEHICLES_CATALOG[0];
+          const group = new THREE.Group();
+          group.position.set(savedV.x ?? -6 - idx * 4.5, 0, savedV.z ?? 6);
+          group.rotation.y = savedV.rotY ?? 0;
+
+          const bodyLen = spec.type === 'truck' || spec.type === 'harvester' ? 4.4 : 3.2;
+          const bodyW = spec.type === 'harvester' ? 2.6 : 1.9;
+          const chassis = new THREE.Mesh(
+            new THREE.BoxGeometry(bodyW, 1.15, bodyLen),
+            new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.45, metalness: 0.3 })
+          );
+          chassis.position.y = 1.05;
+          chassis.castShadow = true;
+          group.add(chassis);
+
+          const cabin = new THREE.Mesh(
+            new THREE.BoxGeometry(bodyW * 0.82, 1.05, bodyLen * 0.45),
+            new THREE.MeshStandardMaterial({ color: 0x1e2830, roughness: 0.2, metalness: 0.8 })
+          );
+          cabin.position.set(0, 2.05, -0.2);
+          cabin.castShadow = true;
+          group.add(cabin);
+
+          const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.85 });
+          const wheelPositions = [
+            [-bodyW / 2 - 0.15, 0.65, bodyLen * 0.32, 0.65],
+            [ bodyW / 2 + 0.15, 0.65, bodyLen * 0.32, 0.65],
+            [-bodyW / 2 - 0.18, 0.85, -bodyLen * 0.32, 0.85],
+            [ bodyW / 2 + 0.18, 0.85, -bodyLen * 0.32, 0.85]
+          ];
+          const wheels = [];
+          wheelPositions.forEach(([wx, wy, wz, rad]) => {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.42, 14), wheelMat);
+            w.rotation.z = Math.PI / 2;
+            w.position.set(wx, wy, wz);
+            w.castShadow = true;
+            group.add(w);
+            wheels.push(w);
+          });
+
+          if (spec.workWidth > 0) {
+            const hitch = new THREE.Mesh(
+              new THREE.BoxGeometry(spec.workWidth, 0.35, 0.9),
+              new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.5 })
+            );
+            hitch.position.set(0, 0.45, -bodyLen / 2 - 0.6);
+            hitch.castShadow = true;
+            group.add(hitch);
+          }
+
+          this.scene.add(group);
+          this.vehicles.push({ stateRef: savedV, spec, group, wheels, speed: 0 });
+        });
+      }
+
+      syncAnimals() {
+        const currentIds = new Set(gameState.animals.map((a) => a.uid));
+        for (const [uid, obj] of this.animalMeshes.entries()) {
+          if (!currentIds.has(uid)) {
+            this.scene.remove(obj.group);
+            this.animalMeshes.delete(uid);
+          }
+        }
+
+        gameState.animals.forEach((animal) => {
+          if (this.animalMeshes.has(animal.uid)) return;
+          const cfg = ANIMALS[animal.type];
+          const group = new THREE.Group();
+
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.65, 1.25),
+            new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.8 })
+          );
+          body.position.y = 0.68;
+          body.castShadow = true;
+
+          const head = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 0.42, 0.48),
+            new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.75 })
+          );
+          head.position.set(0, 0.95, 0.72);
+          head.castShadow = true;
+
+          group.add(body, head);
+          group.scale.setScalar(cfg.scale);
+
+          const x = -14 + (Math.random() - 0.5) * 9;
+          const z = 14 + (Math.random() - 0.5) * 6;
+          group.position.set(x, 0, z);
+          this.scene.add(group);
+
+          this.animalMeshes.set(animal.uid, { group, targetX: x, targetZ: z, timer: Math.random() * 4 });
+        });
+      }
+
+      updateAnimals(dt) {
+        this.animalMeshes.forEach((obj) => {
+          obj.timer -= dt;
+          if (obj.timer <= 0) {
+            obj.timer = 3 + Math.random() * 4;
+            obj.targetX = -14 + (Math.random() - 0.5) * 10;
+            obj.targetZ = 14 + (Math.random() - 0.5) * 7;
+          }
+          const dx = obj.targetX - obj.group.position.x;
+          const dz = obj.targetZ - obj.group.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.25) {
+            obj.group.position.x += (dx / dist) * 0.9 * dt;
+            obj.group.position.z += (dz / dist) * 0.9 * dt;
+            obj.group.rotation.y = Math.atan2(dx, dz);
+          }
+        });
+      }
+
+      updatePlayerVisuals(dt, isMoving, isSprinting) {
+        if (this.player.inVehicle) {
+          this.player.group.visible = false;
+          return;
+        }
+        this.player.group.visible = true;
+        this.player.group.position.copy(this.player.pos);
+        this.player.group.rotation.y = this.player.rotY;
+
+        if (this.player.mixer) {
+          this.player.mixer.update(dt);
+        } else if (this.player.model) {
+          if (isMoving) {
+            this.player.walkCycle += dt * (isSprinting ? 14 : 9);
+            this.player.model.position.y = Math.abs(Math.sin(this.player.walkCycle)) * 0.08;
+            this.player.model.rotation.z = Math.sin(this.player.walkCycle) * 0.05;
+          } else {
+            this.player.model.position.y = 0;
+            this.player.model.rotation.z = 0;
+          }
+        }
+      }
+    }
+
+    // ===== js/gameplay.js =====
+    const QUESTS = [
+      { id: 'clear_debris', title: 'تنظيف ساحة المزرعة', desc: 'اقترب من الأنقاض أمام المنزل واضغط تفاعل لتنظيفها (+250$).', target: { x: 2, z: 3.5 }, reward: 250, check: () => gameState.repairs.debrisCleared },
+      { id: 'repair_fence', title: 'إصلاح سياج المزرعة', desc: 'اختر أداة الإصلاح وتفاعل مع السياج المتهالك (+300$).', target: { x: 12, z: 2 }, reward: 300, check: () => gameState.repairs.fenceRepaired },
+      { id: 'repair_house_barn', title: 'ترميم المنزل والحظيرة', desc: 'أصلح المنزل والحظيرة لتصبح جاهزة للعمل (+500$).', target: { x: 12, z: 12.8 }, reward: 500, check: () => gameState.repairs.houseRepaired && gameState.repairs.barnRepaired },
+      { id: 'repair_tractor', title: 'إصلاح جرار الجد', desc: 'اقترب من الجرار الأصفر وأصلحه قبل ركوبه (+400$).', target: { x: -6, z: 6 }, reward: 400, check: () => gameState.repairs.tractorRepaired },
+      { id: 'first_harvest', title: 'أول موسم حصاد', desc: 'احرث الحقل الشمالي، ازرع القمح، اسقه، ثم احصده (+650$).', target: { x: -18, z: -18 }, reward: 650, check: () => gameState.inventory.crops.wheat >= 1 },
+      { id: 'buy_animal', title: 'بدء تربية الحيوانات', desc: 'اذهب إلى سوق الحيوانات في القرية واشترِ أول بقرة أو خروف (+500$).', target: { x: -10, z: 116 }, reward: 500, check: () => gameState.animals.length >= 1 },
+      { id: 'grand_challenge', title: 'التحدي الكبير لأفضل مشروع زراعي', desc: 'امتلك 3 أبقار، مصنع ألبان، عاملين، وأنتج 12 وحدة قمح.', target: { x: 10, z: 116 }, reward: 5000, check: () => {
+        const cows = gameState.animals.filter((a) => a.type === 'cow').length;
+        const hasDairy = gameState.factories.some((f) => f.id === 'dairy');
+        return cows >= 3 && hasDairy && gameState.workers.length >= 2 && gameState.inventory.crops.wheat >= 12;
+      }}
+    ];
+
+    class GameplayController {
+      constructor(world, entities, ui) {
+        this.world = world;
+        this.entities = entities;
+        this.ui = ui;
+        this.randomEventTimer = 45;
+        this.workerTimer = 0;
+        this.autoSaveTimer = 0;
+        this.rollMarketPrices();
+      }
+
+      rollMarketPrices() {
+        Object.keys(CROPS).forEach((k) => {
+          gameState.marketMultipliers[k] = Number((0.8 + Math.random() * 0.55).toFixed(2));
+        });
+        ['milk', 'wool', 'egg', 'flour', 'cheese', 'paste', 'feed', 'wool_cloth'].forEach((k) => {
+          gameState.marketMultipliers[k] = Number((0.85 + Math.random() * 0.45).toFixed(2));
+        });
+      }
+
+      getCurrentQuest() {
+        return QUESTS[Math.min(gameState.questIndex, QUESTS.length - 1)];
+      }
+
+      checkQuestProgress(onEndingCallback) {
+        if (gameState.freePlay) return;
+        const q = this.getCurrentQuest();
+        if (q && q.check()) {
+          gameState.money += q.reward;
+          sound.playQuestComplete();
+          this.ui.showToast(`🎉 اكتملت المهمة: ${q.title} (+${q.reward}$)`);
+          gameState.questIndex++;
+          saveGame();
+          if (gameState.questIndex >= QUESTS.length && !gameState.endingShown) {
+            gameState.endingShown = true;
+            gameState.freePlay = true;
+            saveGame();
+            if (onEndingCallback) onEndingCallback();
+          }
+        }
+      }
+
+      getFieldUnderPoint(x, z) {
+        return gameState.fields.find(
+          (f) => f.unlocked && Math.abs(x - f.x) <= f.width / 2 + 1.5 && Math.abs(z - f.z) <= f.depth / 2 + 1.5
+        );
+      }
+
+      useToolAt(x, z, tool) {
+        sound.playTool(tool);
+        if (tool === 'repair') {
+          const near = this.world.interactables.find((it) => Math.hypot(x - it.x, z - it.z) <= it.radius + 1.5);
+          if (near) {
+            if (near.type === 'debris' && !gameState.repairs.debrisCleared) {
+              gameState.repairs.debrisCleared = true;
+              this.world.syncFarmVisuals();
+              this.ui.showToast('✅ تم تنظيف ساحة المزرعة!');
+              return;
+            }
+            if (near.type === 'fence' && !gameState.repairs.fenceRepaired) {
+              gameState.repairs.fenceRepaired = true;
+              this.world.syncFarmVisuals();
+              this.ui.showToast('✅ تم إصلاح السياج الخشبي!');
+              return;
+            }
+            if (near.type === 'house' && !gameState.repairs.houseRepaired) {
+              gameState.repairs.houseRepaired = true;
+              this.world.syncFarmVisuals();
+              this.ui.showToast('✅ تم ترميم منزل المزرعة!');
+              return;
+            }
+            if (near.type === 'barn' && !gameState.repairs.barnRepaired) {
+              gameState.repairs.barnRepaired = true;
+              this.world.syncFarmVisuals();
+              this.ui.showToast('✅ تم إصلاح الحظيرة والمخزن!');
+              return;
+            }
+          }
+          const v = this.entities.vehicles.find((veh) => Math.hypot(x - veh.group.position.x, z - veh.group.position.z) < 4.5);
+          if (v) {
+            v.stateRef.condition = 100;
+            gameState.repairs.tractorRepaired = true;
+            this.ui.showToast(`🔧 تم إصلاح ${v.spec.name} بالكامل!`);
+            return;
+          }
+        }
+
+        const field = this.getFieldUnderPoint(x, z);
+        if (!field) {
+          this.ui.showToast('⚠️ قف داخل حقل مفتوح أو قرب عنصر قابل للتفاعل.');
+          return;
+        }
+
+        if (tool === 'plow') {
+          field.soilState = 'plowed';
+          this.world.updateFieldsVisuals();
+          this.ui.showToast(`🚜 تم حراثة وتسوية ${field.name}`);
+        } else if (tool === 'seed') {
+          if (field.soilState !== 'plowed') return this.ui.showToast('⚠️ يجب حراثة الأرض أولاً قبل البذر!');
+          if (field.cropId) return this.ui.showToast('🌱 الحقل مزروع بالفعل.');
+          const availSeed = Object.keys(gameState.inventory.seeds).find((k) => gameState.inventory.seeds[k] > 0);
+          if (!availSeed) return this.ui.showToast('⚠️ لا تملك بذوراً! اشترِ بذوراً من متجر القرية.');
+          gameState.inventory.seeds[availSeed]--;
+          field.cropId = availSeed;
+          field.growth = 8;
+          this.world.updateFieldsVisuals();
+          this.ui.showToast(`🌱 تمت زراعة ${CROPS[availSeed].name}`);
+        } else if (tool === 'water') {
+          field.water = 100;
+          this.world.updateFieldsVisuals();
+          this.ui.showToast('💧 تم ري الحقل بالماء.');
+        } else if (tool === 'fertilize') {
+          if (gameState.inventory.goods.manure <= 0) return this.ui.showToast('⚠️ لا يوجد سماد في المخزون.');
+          gameState.inventory.goods.manure--;
+          field.fertilized = true;
+          this.ui.showToast('🧪 تم تسميد التربة لتسريع النمو!');
+        } else if (tool === 'pesticide') {
+          field.pests = false;
+          this.world.updateFieldsVisuals();
+          this.ui.showToast('🛡 تمت مكافحة الآفات بنجاح.');
+        } else if (tool === 'harvest') {
+          if (!field.cropId || field.growth < 95) return this.ui.showToast('⏳ المحصول لم ينضج بعد للحصاد.');
+          const cropId = field.cropId;
+          const yieldAmount = field.fertilized ? 6 : 4;
+          gameState.inventory.crops[cropId] = (gameState.inventory.crops[cropId] || 0) + yieldAmount;
+          field.cropId = null;
+          field.growth = 0;
+          field.fertilized = false;
+          field.soilState = 'unplowed';
+          this.world.updateFieldsVisuals();
+          this.ui.showToast(`🌾 تم حصاد +${yieldAmount} من ${CROPS[cropId].name}!`);
+        }
+        saveGame();
+      }
+
+      interact(player) {
+        if (player.inVehicle) {
+          const v = player.inVehicle;
+          player.pos.set(v.group.position.x + 2.4, 0, v.group.position.z);
+          player.inVehicle = null;
+          sound.updateEngine(false, 0);
+          this.ui.showToast('نزلت من المركبة.');
+          return;
+        }
+
+        const nearVehicle = this.entities.vehicles.find(
+          (v) => Math.hypot(player.pos.x - v.group.position.x, player.pos.z - v.group.position.z) < 4.2
+        );
+        if (nearVehicle) {
+          if (nearVehicle.stateRef.condition < 40) {
+            this.ui.showToast('🔧 المركبة متعطلة! اختر أداة الإصلاح واضغط [أداة] لإصلاحها أولاً.');
+            return;
+          }
+          player.inVehicle = nearVehicle;
+          this.ui.showToast(`🚜 ركبت ${nearVehicle.spec.name}`);
+          return;
+        }
+
+        const near = this.world.interactables.find(
+          (it) => Math.hypot(player.pos.x - it.x, player.pos.z - it.z) <= it.radius
+        );
+        if (!near) return;
+
+        if (near.type === 'debris' || near.type === 'fence' || near.type === 'house') {
+          this.useToolAt(player.pos.x, player.pos.z, 'repair');
+        } else if (near.type === 'barn') {
+          this.ui.openModal('modal-farm');
+        } else if (near.type === 'village_building') {
+          this.ui.openModal('modal-market');
+        }
+      }
+
+      update(dt, onEndingCallback) {
+        gameState.timeOfDay += (dt * 4) / 60;
+        if (gameState.timeOfDay >= 24) {
+          gameState.timeOfDay -= 24;
+          gameState.day++;
+          if (gameState.day % 7 === 0) {
+            gameState.seasonIndex = (gameState.seasonIndex + 1) % SEASONS.length;
+            this.rollMarketPrices();
+            this.ui.showToast(`🍂 بدأ فصل ${SEASONS[gameState.seasonIndex]} وتغيرت أسعار السوق!`);
+          }
+          const totalWages = gameState.workers.reduce((sum, wId) => {
+            const w = WORKERS_CATALOG.find((x) => x.id === wId);
+            return sum + (w ? w.wage : 0);
+          }, 0);
+          if (totalWages > 0 && gameState.money >= totalWages) {
+            gameState.money -= totalWages;
+            this.ui.showToast(`👷 تم دفع أجور العمال اليومية (-${totalWages}$)`);
+          }
+        }
+
+        const weather = WEATHERS.find((w) => w.id === gameState.weatherId) || WEATHERS[0];
+        let fieldsChanged = false;
+
+        gameState.fields.forEach((f) => {
+          if (!f.unlocked) return;
+          if (gameState.upgrades.irrigationSystem || weather.id === 'rain') {
+            f.water = Math.min(100, f.water + 12 * dt);
+          } else {
+            f.water = Math.max(0, f.water - 1.2 * weather.waterDrain * dt);
+          }
+
+          if (f.cropId && f.growth < 100) {
+            const cfg = CROPS[f.cropId];
+            const waterBonus = f.water > 25 ? 1.0 : 0.35;
+            const fertBonus = f.fertilized ? 1.45 : 1.0;
+            const pestPenalty = f.pests ? 0.3 : 1.0;
+            const rate = (100 / cfg.growTime) * weather.growthMult * waterBonus * fertBonus * pestPenalty;
+            f.growth = Math.min(100, f.growth + rate * dt);
+            fieldsChanged = true;
+          }
+        });
+        if (fieldsChanged) this.world.updateFieldsVisuals();
+
+        if (gameState.animals.length > 0) {
+          gameState.barnCleanliness = Math.max(0, gameState.barnCleanliness - 0.35 * dt);
+          gameState.animals.forEach((a) => {
+            const spec = ANIMALS[a.type];
+            a.timer = (a.timer || 0) + dt;
+            if (a.timer >= spec.interval) {
+              a.timer = 0;
+              if (gameState.inventory.goods.feed > 0) {
+                gameState.inventory.goods.feed--;
+                gameState.inventory.goods[spec.product] = (gameState.inventory.goods[spec.product] || 0) + 1;
+              }
+            }
+          });
+        }
+
+        gameState.factories.forEach((f) => {
+          const spec = FACTORIES_CATALOG.find((c) => c.id === f.id);
+          if (!spec) return;
+          const pool = CROPS[spec.input] ? gameState.inventory.crops : gameState.inventory.goods;
+          if ((pool[spec.input] || 0) >= spec.inputQty) {
+            f.progress = (f.progress || 0) + dt;
+            if (f.progress >= spec.cycleTime) {
+              f.progress = 0;
+              pool[spec.input] -= spec.inputQty;
+              gameState.inventory.goods[spec.output] = (gameState.inventory.goods[spec.output] || 0) + 1;
+              this.ui.showToast(`🏭 أنتج ${spec.name}: +1 ${spec.outputName}`);
+            }
+          }
+        });
+
+        this.workerTimer += dt;
+        if (this.workerTimer >= 12) {
+          this.workerTimer = 0;
+          if (gameState.workers.includes('driver')) {
+            const f = gameState.fields.find((x) => x.unlocked && x.soilState === 'unplowed');
+            if (f) { f.soilState = 'plowed'; this.world.updateFieldsVisuals(); }
+          }
+          if (gameState.workers.includes('harvester')) {
+            const f = gameState.fields.find((x) => x.unlocked && x.cropId && x.growth >= 95);
+            if (f) {
+              gameState.inventory.crops[f.cropId] += 4;
+              f.cropId = null; f.growth = 0; f.soilState = 'unplowed';
+              this.world.updateFieldsVisuals();
+            }
+          }
+          if (gameState.workers.includes('caretaker')) {
+            gameState.barnCleanliness = 100;
+          }
+        }
+
+        this.randomEventTimer -= dt;
+        if (this.randomEventTimer <= 0) {
+          this.randomEventTimer = 55;
+          const nextWeather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+          gameState.weatherId = nextWeather.id;
+          this.ui.showToast(`🌦 تغير الطقس إلى: ${nextWeather.name}`);
+          const activeField = gameState.fields.find((f) => f.unlocked && f.cropId && !f.pests);
+          if (activeField && Math.random() < 0.35) {
+            activeField.pests = true;
+            this.world.updateFieldsVisuals();
+            this.ui.showToast(`🐛 تحذير: انتشرت آفات في ${activeField.name}! استخدم المبيد.`);
+          }
+        }
+
+        this.autoSaveTimer += dt;
+        if (this.autoSaveTimer >= 15) {
+          this.autoSaveTimer = 0;
+          saveGame();
+        }
+
+        this.checkQuestProgress(onEndingCallback);
+      }
+    }
+
+    // ===== js/ui.js =====
+    class UIController {
+      constructor(world, entities, gameplay) {
+        this.world = world;
+        this.entities = entities;
+        this.gameplay = gameplay;
+        this.keys = {};
+        this.joystick = { x: 0, y: 0, active: false };
+        this.camYaw = 0;
+        this.camPitch = 0.35;
+        this.camDist = 7.5;
+        this.isDraggingCam = false;
+        this.lastPointer = { x: 0, y: 0 };
+
+        this.bindInputs();
+        this.bindHUDButtons();
+      }
+
+      bindInputs() {
+        window.addEventListener('keydown', (e) => {
+          this.keys[e.code] = true;
+          if (e.code === 'KeyE') this.gameplay.interact(this.entities.player);
+          if (e.code === 'KeyF') this.triggerActiveTool();
+        });
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        const canvas = document.getElementById('game-canvas');
+        canvas.addEventListener('pointerdown', (e) => {
+          this.isDraggingCam = true;
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isDraggingCam) return;
+          const dx = e.clientX - this.lastPointer.x;
+          const dy = e.clientY - this.lastPointer.y;
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+          this.camYaw -= dx * 0.006;
+          this.camPitch = Math.max(0.12, Math.min(1.15, this.camPitch + dy * 0.005));
+        });
+        window.addEventListener('pointerup', () => {
+          this.isDraggingCam = false;
+        });
+        canvas.addEventListener('wheel', (e) => {
+          this.camDist = Math.max(4.0, Math.min(18.0, this.camDist + e.deltaY * 0.006));
+        }, { passive: true });
+
+        const joyZone = document.getElementById('joystick-zone');
+        const joyStick = document.getElementById('joystick-stick');
+        joyZone.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          this.joystick.active = true;
+        });
+        joyZone.addEventListener('pointermove', (e) => {
+          if (!this.joystick.active) return;
+          e.stopPropagation();
+          const rect = joyZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = 36;
+          let dx = e.clientX - cx;
+          let dy = e.clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+          this.joystick.x = dx / maxR;
+          this.joystick.y = dy / maxR;
+        });
+        const resetJoy = () => {
+          this.joystick.active = false;
+          this.joystick.x = 0;
+          this.joystick.y = 0;
+          joyStick.style.transform = 'translate(0px, 0px)';
+        };
+        joyZone.addEventListener('pointerup', resetJoy);
+        joyZone.addEventListener('pointercancel', resetJoy);
+
+        const mobSprint = document.getElementById('mob-sprint');
+        mobSprint.addEventListener('pointerdown', () => (this.keys['ShiftLeft'] = true));
+        mobSprint.addEventListener('pointerup', () => (this.keys['ShiftLeft'] = false));
+
+        document.getElementById('mob-jump').addEventListener('click', () => (this.keys['Space'] = true));
+        document.getElementById('mob-use').addEventListener('click', () => this.triggerActiveTool());
+        document.getElementById('mob-interact').addEventListener('click', () => this.gameplay.interact(this.entities.player));
+      }
+
+      triggerActiveTool() {
+        const p = this.entities.player;
+        const x = p.inVehicle ? p.inVehicle.group.position.x : p.pos.x;
+        const z = p.inVehicle ? p.inVehicle.group.position.z : p.pos.z;
+        this.gameplay.useToolAt(x, z, p.currentTool);
+      }
+
+      bindHUDButtons() {
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tool-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.entities.setTool(btn.dataset.tool);
+          });
+        });
+
+        document.querySelectorAll('.dock-btn').forEach((btn) => {
+          btn.addEventListener('click', () => this.openModal(btn.dataset.modal));
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', () => {
+          document.getElementById('modal-backdrop').style.display = 'none';
+        });
+
+        document.getElementById('context-action-btn').addEventListener('click', () => {
+          this.gameplay.interact(this.entities.player);
+        });
+      }
+
+      showToast(msg) {
+        const container = document.getElementById('toast-container');
+        const div = document.createElement('div');
+        div.className = 'toast';
+        div.textContent = msg;
+        container.appendChild(div);
+        setTimeout(() => div.remove(), 3500);
+      }
+
+      openModal(modalId) {
+        const backdrop = document.getElementById('modal-backdrop');
+        const title = document.getElementById('modal-title');
+        const body = document.getElementById('modal-body');
+        backdrop.style.display = 'flex';
+        body.innerHTML = '';
+
+        if (modalId === 'modal-market') {
+          title.textContent = '🏪 متاجر القرية والسوق والورشة';
+          body.innerHTML = this.renderMarketHTML();
+          this.bindMarketActions(body);
+        } else if (modalId === 'modal-farm') {
+          title.textContent = '🏡 إدارة المزرعة والأراضي والحظائر';
+          body.innerHTML = this.renderFarmHTML();
+          this.bindFarmActions(body);
+        } else if (modalId === 'modal-factory') {
+          title.textContent = '🏭 المصانع التحويلية والعمال';
+          body.innerHTML = this.renderFactoryHTML();
+          this.bindFactoryActions(body);
+        } else if (modalId === 'modal-bag') {
+          title.textContent = '🎒 المخزون الشامل';
+          body.innerHTML = this.renderBagHTML();
+        } else if (modalId === 'modal-settings') {
+          title.textContent = '⚙️ الإعدادات والحفظ';
+          body.innerHTML = this.renderSettingsHTML();
+          this.bindSettingsActions(body);
+        }
+      }
+
+      renderMarketHTML() {
+        let html = `<h3>🌱 شراء البذور والأسمدة</h3><div class="grid-cards">`;
+        Object.values(CROPS).forEach((c) => {
+          html += `
+            <div class="card-item">
+              <h4>${c.name}</h4>
+              <p>سعر البذرة: ${c.seedCost}$ | سعر البيع الأساسي: ${c.basePrice}$</p>
+              <div class="card-actions"><button data-buy-seed="${c.id}">شراء بذرة (${c.seedCost}$)</button></div>
+            </div>`;
+        });
+        html += `
+          <div class="card-item">
+            <h4>🧪 سماد عضوي وأعلاف</h4>
+            <p>سماد: 25$ | علف حيوانات (5 وحدات): 60$</p>
+            <div class="card-actions">
+              <button data-buy-supply="manure">سماد (25$)</button>
+              <button data-buy-supply="feed">أعلاف (60$)</button>
+            </div>
+          </div></div>`;
+
+        html += `<h3>💰 بيع المحاصيل والمنتجات (أسعار متغيرة)</h3><div class="grid-cards">`;
+        Object.entries(gameState.inventory.crops).forEach(([k, qty]) => {
+          if (qty > 0) {
+            const price = Math.round(CROPS[k].basePrice * (gameState.marketMultipliers[k] || 1));
+            html += `
+              <div class="card-item">
+                <h4>${CROPS[k].name} (المتوفر: ${qty})</h4>
+                <p>سعر السوق الحالي: ${price}$ للوحدة</p>
+                <div class="card-actions"><button class="sell-btn" data-sell-crop="${k}">بيع الكل (+${qty * price}$)</button></div>
+              </div>`;
+          }
+        });
+        const goodNames = { milk: 'حليب', wool: 'صوف', egg: 'بيض', flour: 'طحين', cheese: 'جبن ولبن', paste: 'معجون طماطم', wool_cloth: 'منسوجات صوفية' };
+        Object.entries(goodNames).forEach(([k, label]) => {
+          const qty = gameState.inventory.goods[k] || 0;
+          if (qty > 0) {
+            const unit = k === 'flour' ? 280 : k === 'paste' ? 440 : k === 'cheese' ? 230 : 45;
+            html += `
+              <div class="card-item">
+                <h4>${label} (المتوفر: ${qty})</h4>
+                <div class="card-actions"><button class="sell-btn" data-sell-good="${k}" data-unit="${unit}">بيع الكل (+${qty * unit}$)</button></div>
+              </div>`;
+          }
+        });
+        html += `</div>`;
+
+        html += `<h3>🚜 متجر الآلات ومحطة الوقود</h3><div class="grid-cards">`;
+        VEHICLES_CATALOG.forEach((v) => {
+          const owned = gameState.ownedVehicles.some((ov) => ov.id === v.id);
+          html += `
+            <div class="card-item">
+              <h4>${v.name}</h4>
+              <p>السرعة: ${v.maxSpeed} | عرض العمل: ${v.workWidth}m</p>
+              <div class="card-actions">
+                ${owned ? '<button disabled>مملوكة</button>' : `<button data-buy-veh="${v.id}">شراء (${v.cost}$)</button>`}
+              </div>
+            </div>`;
+        });
+        html += `
+          <div class="card-item">
+            <h4>⛽ محطة الوقود والورشة</h4>
+            <p>تعبئة وقود وصيانة جميع المركبات.</p>
+            <div class="card-actions"><button data-refuel-all="1">تعبئة وصيانة (80$)</button></div>
+          </div></div>`;
+        return html;
+      }
+
+      bindMarketActions(body) {
+        body.querySelectorAll('[data-buy-seed]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.buySeed;
+            const cost = CROPS[id].seedCost;
+            if (gameState.money < cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= cost;
+            gameState.inventory.seeds[id]++;
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-market');
+          });
+        });
+
+        body.querySelectorAll('[data-buy-supply]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const type = btn.dataset.buySupply;
+            const cost = type === 'manure' ? 25 : 60;
+            if (gameState.money < cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= cost;
+            gameState.inventory.goods[type] += type === 'manure' ? 1 : 5;
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-market');
+          });
+        });
+
+        body.querySelectorAll('[data-sell-crop]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.sellCrop;
+            const qty = gameState.inventory.crops[k];
+            const price = Math.round(CROPS[k].basePrice * (gameState.marketMultipliers[k] || 1));
+            gameState.money += qty * price;
+            gameState.inventory.crops[k] = 0;
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-market');
+          });
+        });
+
+        body.querySelectorAll('[data-sell-good]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.sellGood;
+            const unit = Number(btn.dataset.unit);
+            const qty = gameState.inventory.goods[k];
+            gameState.money += qty * unit;
+            gameState.inventory.goods[k] = 0;
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-market');
+          });
+        });
+
+        body.querySelectorAll('[data-buy-veh]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const spec = VEHICLES_CATALOG.find((v) => v.id === btn.dataset.buyVeh);
+            if (gameState.money < spec.cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= spec.cost;
+            gameState.ownedVehicles.push({ id: spec.id, fuel: 100, condition: 100, x: -6 - gameState.ownedVehicles.length * 4.5, z: 6, rotY: 0 });
+            this.entities.syncVehicles();
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-market');
+          });
+        });
+
+        body.querySelector('[data-refuel-all]')?.addEventListener('click', () => {
+          if (gameState.money < 80) return this.showToast('❌ الرصيد غير كافٍ!');
+          gameState.money -= 80;
+          gameState.ownedVehicles.forEach((v) => { v.fuel = 100; v.condition = 100; });
+          sound.playCash();
+          saveGame();
+          this.showToast('⛽ تم تزويد جميع المركبات بالوقود والصيانة!');
+        });
+      }
+
+      renderFarmHTML() {
+        let html = `<h3>🐄 تربية الحيوانات (الحظيرة: ${gameState.animals.length}/${gameState.upgrades.barnCapacity} | النظافة: ${Math.round(gameState.barnCleanliness)}%)</h3>`;
+        html += `<div class="card-actions" style="margin-bottom:12px;"><button data-clean-barn="1">🧹 تنظيف الحظائر</button></div><div class="grid-cards">`;
+        Object.values(ANIMALS).forEach((a) => {
+          html += `
+            <div class="card-item">
+              <h4>${a.name} (${a.cost}$)</h4>
+              <p>ينتج: ${a.productName} كل ${a.interval} ثانية</p>
+              <div class="card-actions"><button data-buy-animal="${a.id}">شراء</button></div>
+            </div>`;
+        });
+        html += `</div><h3>🗺 توسيع الأراضي وتطوير المزرعة</h3><div class="grid-cards">`;
+        gameState.fields.forEach((f) => {
+          html += `
+            <div class="card-item">
+              <h4>${f.name}</h4>
+              <p>${f.unlocked ? 'مملوك وجاهز للزراعة' : `سعر الشراء: ${f.buyCost}$`}</p>
+              <div class="card-actions">
+                ${f.unlocked ? '<button disabled>مفتوح</button>' : `<button data-buy-field="${f.id}">شراء الأرض (${f.buyCost}$)</button>`}
+              </div>
+            </div>`;
+        });
+        html += `
+          <div class="card-item">
+            <h4>💧 نظام ري آلي متطور</h4>
+            <p>يروي جميع الحقول تلقائياً دون الحاجة للري اليدوي.</p>
+            <div class="card-actions">
+              ${gameState.upgrades.irrigationSystem ? '<button disabled>مُفعّل</button>' : '<button data-buy-upgrade="irrigation">تركيب (1800$)</button>'}
+            </div>
+          </div>
+          <div class="card-item">
+            <h4>🏠 توسيع الحظائر (+6 سعة)</h4>
+            <p>يستوعب عدداً أكبر من الأبقار والأغنام والخيول.</p>
+            <div class="card-actions"><button data-buy-upgrade="barn">توسيع (1200$)</button></div>
+          </div></div>`;
+        return html;
+      }
+
+      bindFarmActions(body) {
+        body.querySelector('[data-clean-barn]')?.addEventListener('click', () => {
+          gameState.barnCleanliness = 100;
+          sound.playTool('water');
+          saveGame();
+          this.openModal('modal-farm');
+        });
+
+        body.querySelectorAll('[data-buy-animal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const spec = ANIMALS[btn.dataset.buyAnimal];
+            if (gameState.animals.length >= gameState.upgrades.barnCapacity) return this.showToast('⚠️ الحظيرة ممتلئة! وسّع الحظيرة أولاً.');
+            if (gameState.money < spec.cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= spec.cost;
+            gameState.animals.push({ uid: Date.now() + Math.random(), type: spec.id, timer: 0 });
+            this.entities.syncAnimals();
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-farm');
+          });
+        });
+
+        body.querySelectorAll('[data-buy-field]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const f = gameState.fields.find((x) => x.id === Number(btn.dataset.buyField));
+            if (gameState.money < f.buyCost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= f.buyCost;
+            f.unlocked = true;
+            this.world.updateFieldsVisuals();
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-farm');
+          });
+        });
+
+        body.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const u = btn.dataset.buyUpgrade;
+            const cost = u === 'irrigation' ? 1800 : 1200;
+            if (gameState.money < cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= cost;
+            if (u === 'irrigation') gameState.upgrades.irrigationSystem = true;
+            if (u === 'barn') gameState.upgrades.barnCapacity += 6;
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-farm');
+          });
+        });
+      }
+
+      renderFactoryHTML() {
+        let html = `<h3>🏭 المصانع التحويلية</h3><div class="grid-cards">`;
+        FACTORIES_CATALOG.forEach((f) => {
+          const built = gameState.factories.some((x) => x.id === f.id);
+          html += `
+            <div class="card-item">
+              <h4>${f.name}</h4>
+              <p>يحوّل ${f.inputQty} خام إلى ${f.outputName} (${f.sellPrice}$)</p>
+              <div class="card-actions">
+                ${built ? '<button disabled>يعمل تلقائياً</button>' : `<button data-buy-factory="${f.id}">بناء (${f.cost}$)</button>`}
+              </div>
+            </div>`;
+        });
+        html += `</div><h3>👷 توظيف العمال (أجر يومي)</h3><div class="grid-cards">`;
+        WORKERS_CATALOG.forEach((w) => {
+          const hired = gameState.workers.includes(w.id);
+          html += `
+            <div class="card-item">
+              <h4>${w.name} (${w.wage}$/يوم)</h4>
+              <p>${w.desc}</p>
+              <div class="card-actions">
+                ${hired ? '<button disabled>موظف حالياً</button>' : `<button data-hire-worker="${w.id}">توظيف</button>`}
+              </div>
+            </div>`;
+        });
+        html += `</div>`;
+        return html;
+      }
+
+      bindFactoryActions(body) {
+        body.querySelectorAll('[data-buy-factory]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const spec = FACTORIES_CATALOG.find((x) => x.id === btn.dataset.buyFactory);
+            if (gameState.money < spec.cost) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= spec.cost;
+            gameState.factories.push({ id: spec.id, progress: 0 });
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-factory');
+          });
+        });
+
+        body.querySelectorAll('[data-hire-worker]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const spec = WORKERS_CATALOG.find((x) => x.id === btn.dataset.hireWorker);
+            if (gameState.money < spec.wage) return this.showToast('❌ الرصيد غير كافٍ!');
+            gameState.money -= spec.wage;
+            gameState.workers.push(spec.id);
+            sound.playCash();
+            saveGame();
+            this.openModal('modal-factory');
+          });
+        });
+      }
+
+      renderBagHTML() {
+        let html = `<h3>🌱 البذور</h3><div class="grid-cards">`;
+        Object.entries(gameState.inventory.seeds).forEach(([k, v]) => {
+          html += `<div class="card-item"><h4>بذور ${CROPS[k].name}</h4><p>الكمية: ${v}</p></div>`;
+        });
+        html += `</div><h3>🌾 المحاصيل المحصودة</h3><div class="grid-cards">`;
+        Object.entries(gameState.inventory.crops).forEach(([k, v]) => {
+          html += `<div class="card-item"><h4>${CROPS[k].name}</h4><p>الكمية: ${v}</p></div>`;
+        });
+        html += `</div><h3>🧀 المنتجات الحيوانية والمصنعة</h3><div class="grid-cards">`;
+        Object.entries(gameState.inventory.goods).forEach(([k, v]) => {
+          html += `<div class="card-item"><h4>${k}</h4><p>الكمية: ${v}</p></div>`;
+        });
+        html += `</div>`;
+        return html;
+      }
+
+      renderSettingsHTML() {
+        return `
+          <div class="grid-cards">
+            <div class="card-item">
+              <h4>🔊 الصوت والموسيقى</h4>
+              <p>حالة الصوت: ${gameState.settings.muted ? 'مكتوم' : 'مُفعّل'}</p>
+              <div class="card-actions"><button id="set-toggle-mute">${gameState.settings.muted ? 'تشغيل الصوت' : 'كتم الصوت'}</button></div>
+            </div>
+            <div class="card-item">
+              <h4>🖥 جودة الرسوم</h4>
+              <p>الحالية: ${gameState.settings.quality === 'high' ? 'عالية (ظلال كاملة)' : 'متوسطة (أداء للهواتف)'}</p>
+              <div class="card-actions"><button id="set-toggle-quality">تبديل الجودة</button></div>
+            </div>
+            <div class="card-item">
+              <h4>💾 إدارة الحفظ</h4>
+              <p>يتم الحفظ تلقائياً كل 15 ثانية.</p>
+              <div class="card-actions">
+                <button id="set-save-now">حفظ الآن</button>
+                <button id="set-reset-save" class="sell-btn">حذف الحفظ</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      bindSettingsActions(body) {
+        body.querySelector('#set-toggle-mute')?.addEventListener('click', () => {
+          gameState.settings.muted = !gameState.settings.muted;
+          saveGame();
+          this.openModal('modal-settings');
+        });
+        body.querySelector('#set-toggle-quality')?.addEventListener('click', () => {
+          gameState.settings.quality = gameState.settings.quality === 'high' ? 'low' : 'high';
+          this.world.sunLight.castShadow = gameState.settings.quality === 'high';
+          saveGame();
+          this.openModal('modal-settings');
+        });
+        body.querySelector('#set-save-now')?.addEventListener('click', () => {
+          saveGame();
+          this.showToast('💾 تم حفظ اللعبة بنجاح!');
+        });
+        body.querySelector('#set-reset-save')?.addEventListener('click', () => {
+          resetSave();
+          location.reload();
+        });
+      }
+
+      updateHUD() {
+        document.getElementById('hud-money').textContent = gameState.money.toLocaleString();
+        const hh = String(Math.floor(gameState.timeOfDay)).padStart(2, '0');
+        const mm = String(Math.floor((gameState.timeOfDay % 1) * 60)).padStart(2, '0');
+        document.getElementById('hud-time').textContent = `${hh}:${mm}`;
+        document.getElementById('hud-season').textContent = SEASONS[gameState.seasonIndex];
+        const w = WEATHERS.find((x) => x.id === gameState.weatherId) || WEATHERS[0];
+        document.getElementById('hud-weather').textContent = w.name;
+
+        const p = this.entities.player;
+        const vehPanel = document.getElementById('hud-vehicle-panel');
+        if (p.inVehicle) {
+          vehPanel.style.display = 'block';
+          document.getElementById('hud-fuel').textContent = Math.round(p.inVehicle.stateRef.fuel);
+          document.getElementById('hud-condition').textContent = Math.round(p.inVehicle.stateRef.condition);
+        } else {
+          vehPanel.style.display = 'none';
+        }
+
+        const q = this.gameplay.getCurrentQuest();
+        const curX = p.inVehicle ? p.inVehicle.group.position.x : p.pos.x;
+        const curZ = p.inVehicle ? p.inVehicle.group.position.z : p.pos.z;
+        if (q && !gameState.freePlay) {
+          document.getElementById('quest-title').textContent = q.title;
+          document.getElementById('quest-desc').textContent = q.desc;
+          const dist = Math.round(Math.hypot(curX - q.target.x, curZ - q.target.z));
+          document.getElementById('quest-distance').textContent = `${dist}m`;
+          document.getElementById('quest-progress-fill').style.width = `${(gameState.questIndex / 7) * 100}%`;
+        } else {
+          document.getElementById('quest-title').textContent = 'نمط اللعب الحر المفتوح';
+          document.getElementById('quest-desc').textContent = 'طوّر مزرعتك وتوسع بلا حدود!';
+          document.getElementById('quest-distance').textContent = '∞';
+          document.getElementById('quest-progress-fill').style.width = '100%';
+        }
+
+        const ctxBtn = document.getElementById('context-action-btn');
+        if (p.inVehicle) {
+          ctxBtn.style.display = 'block';
+          ctxBtn.textContent = 'النزول من المركبة [E]';
+        } else {
+          const nearVeh = this.entities.vehicles.find((v) => Math.hypot(curX - v.group.position.x, curZ - v.group.position.z) < 4.2);
+          const nearObj = this.world.interactables.find((it) => Math.hypot(curX - it.x, curZ - it.z) <= it.radius);
+          if (nearVeh) {
+            ctxBtn.style.display = 'block';
+            ctxBtn.textContent = `ركوب ${nearVeh.spec.name} [E]`;
+          } else if (nearObj) {
+            ctxBtn.style.display = 'block';
+            ctxBtn.textContent = `${nearObj.label} [E]`;
+          } else {
+            ctxBtn.style.display = 'none';
+          }
+        }
+
+        this.drawMinimap(curX, curZ);
+      }
+
+      drawMinimap(px, pz) {
+        const canvas = document.getElementById('minimap-canvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const scale = 0.85;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#263826';
+        ctx.fillRect(0, 0, w, h);
+
+        const toMap = (wx, wz) => ({
+          x: w / 2 + (wx - px) * scale,
+          y: h / 2 + (wz - pz) * scale
+        });
+
+        ctx.fillStyle = '#6e6456';
+        const roadStart = toMap(-3.5, -20);
+        ctx.fillRect(roadStart.x, roadStart.y, 7 * scale, 170 * scale);
+
+        ctx.fillStyle = '#24627a';
+        const riv = toMap(-170, 35);
+        ctx.fillRect(riv.x, riv.y, 340 * scale, 14 * scale);
+
+        gameState.fields.forEach((f) => {
+          const p = toMap(f.x - f.width / 2, f.z - f.depth / 2);
+          ctx.fillStyle = f.unlocked ? '#7a5836' : '#3d473c';
+          ctx.fillRect(p.x, p.y, f.width * scale, f.depth * scale);
+        });
+
+        const q = this.gameplay.getCurrentQuest();
+        if (q && !gameState.freePlay) {
+          const qp = toMap(q.target.x, q.target.z);
+          ctx.fillStyle = '#f5c542';
+          ctx.beginPath();
+          ctx.arc(qp.x, qp.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        document.getElementById('coords-display').textContent = `${Math.round(px)}, ${Math.round(pz)}`;
+      }
+    }
+
+    // ===== js/main.js =====
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 320);
+
+    const world = new FarmWorld(scene);
+    const entities = new EntityManager(scene);
+    const gameplay = new GameplayController(world, entities, null);
+    const ui = new UIController(world, entities, gameplay);
+    gameplay.ui = ui;
+
+    let mode = 'menu';
+    let cinematicTime = 0;
+    let stepSoundTimer = 0;
+
+    const arrivalCar = new THREE.Group();
+    const carBody = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 1.1, 4.1),
+      new THREE.MeshStandardMaterial({ color: 0x385775, roughness: 0.35, metalness: 0.4 })
+    );
+    carBody.position.y = 0.85;
+    carBody.castShadow = true;
+    arrivalCar.add(carBody);
+    arrivalCar.position.set(0, 0, -45);
+    arrivalCar.visible = false;
+    scene.add(arrivalCar);
+
+    function startIntroCinematic() {
+      mode = 'intro';
+      cinematicTime = 0;
+      arrivalCar.visible = true;
+      arrivalCar.position.set(0, 0, -42);
+      entities.player.group.visible = false;
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('cinematic-overlay').style.display = 'block';
+      document.getElementById('cinematic-text').textContent =
+        'في طريق ريفي هادئ عند شروق الشمس، تصل إلى مزرعة جدك القديمة...';
+    }
+
+    function finishIntroCinematic() {
+      mode = 'play';
+      arrivalCar.visible = false;
+      entities.player.pos.set(6, 0, 14);
+      entities.player.group.visible = true;
+      document.getElementById('cinematic-overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      ui.showToast('🌾 مرحباً بك في FARM LIFE! ابدأ بتنظيف الساحة وإصلاح السياج.');
+    }
+
+    function triggerEndingCinematic() {
+      mode = 'ending';
+      cinematicTime = 0;
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('cinematic-overlay').style.display = 'block';
+      document.getElementById('cinematic-text').textContent =
+        'لم تكن الأرض مجرد إرث، بل كانت حلماً صنعته بيديك.';
+    }
+
+    const btnContinue = document.getElementById('btn-continue-game');
+    if (hasSavedGame()) {
+      btnContinue.style.display = 'inline-block';
+    }
+
+    document.getElementById('btn-new-game').addEventListener('click', () => {
+      sound.init();
+      sound.resume();
+      resetSave();
+      Object.assign(gameState, createInitialState());
+      world.syncFarmVisuals();
+      world.updateFieldsVisuals();
+      entities.syncVehicles();
+      entities.syncAnimals();
+      startIntroCinematic();
+    });
+
+    btnContinue.addEventListener('click', () => {
+      sound.init();
+      sound.resume();
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      mode = 'play';
+    });
+
+    document.getElementById('btn-skip-cinematic').addEventListener('click', () => {
+      if (mode === 'intro') finishIntroCinematic();
+      else if (mode === 'ending') {
+        mode = 'play';
+        document.getElementById('cinematic-overlay').style.display = 'none';
+        document.getElementById('hud').style.display = 'block';
+        ui.showToast('🔓 تم فتح نمط اللعب الحر! استمر في تطوير إمبراطوريتك الزراعية.');
+      }
+    });
+
+    function checkCollision(nx, nz) {
+      if (Math.abs(nx) > 155 || Math.abs(nz) > 155) return true;
+      if (nz > 35.5 && nz < 48.5 && Math.abs(nx) > 4.2) return true;
+      for (const box of world.colliders) {
+        if (nx > box.minX - 0.6 && nx < box.maxX + 0.6 && nz > box.minZ - 0.6 && nz < box.maxZ + 0.6) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updatePlayMovement(dt) {
+      const p = entities.player;
+      const forwardInput = (ui.keys['KeyW'] || ui.keys['ArrowUp'] ? 1 : 0) - (ui.keys['KeyS'] || ui.keys['ArrowDown'] ? 1 : 0) - ui.joystick.y;
+      const turnInput = (ui.keys['KeyA'] || ui.keys['ArrowLeft'] ? 1 : 0) - (ui.keys['KeyD'] || ui.keys['ArrowRight'] ? 1 : 0) - ui.joystick.x;
+      const isSprinting = !!ui.keys['ShiftLeft'];
+
+      if (p.inVehicle) {
+        const v = p.inVehicle;
+        const weather = gameState.weatherId === 'storm' ? 0.7 : gameState.weatherId === 'rain' ? 0.85 : 1.0;
+
+        if (v.stateRef.fuel <= 0) {
+          v.speed = 0;
+          sound.updateEngine(false, 0);
+          return;
+        }
+
+        const accel = forwardInput * 14 * weather;
+        v.speed = THREE.MathUtils.clamp(v.speed + accel * dt - v.speed * 1.4 * dt, -6, v.spec.maxSpeed * weather);
+
+        if (Math.abs(v.speed) > 0.25) {
+          v.group.rotation.y += turnInput * 1.65 * dt * Math.sign(v.speed);
+          const nx = v.group.position.x + Math.sin(v.group.rotation.y) * v.speed * dt;
+          const nz = v.group.position.z + Math.cos(v.group.rotation.y) * v.speed * dt;
+          if (!checkCollision(nx, nz)) {
+            v.group.position.set(nx, 0, nz);
+            v.stateRef.x = nx;
+            v.stateRef.z = nz;
+            v.stateRef.rotY = v.group.rotation.y;
+          } else {
+            v.speed = 0;
+          }
+
+          v.stateRef.fuel = Math.max(0, v.stateRef.fuel - v.spec.fuelRate * dt);
+          v.wheels.forEach((w) => (w.rotation.x += v.speed * dt * 1.4));
+
+          if (v.spec.workWidth > 0 && Math.abs(v.speed) > 1.5) {
+            const f = gameplay.getFieldUnderPoint(nx, nz);
+            if (f && f.soilState === 'unplowed' && v.spec.type === 'tractor') {
+              f.soilState = 'plowed';
+              world.updateFieldsVisuals();
+            } else if (f && v.spec.type === 'tanker') {
+              f.water = 100;
+              world.updateFieldsVisuals();
+            } else if (f && f.cropId && f.growth >= 95 && v.spec.type === 'harvester') {
+              gameState.inventory.crops[f.cropId] += 5;
+              f.cropId = null; f.growth = 0; f.soilState = 'unplowed';
+              world.updateFieldsVisuals();
+            }
+          }
+        }
+        sound.updateEngine(true, Math.abs(v.speed) / v.spec.maxSpeed);
+
+        const camTarget = v.group.position.clone().add(new THREE.Vector3(0, 2.2, 0));
+        const offset = new THREE.Vector3(
+          Math.sin(ui.camYaw) * (ui.camDist + 2.5),
+          2.5 + ui.camPitch * 5.5,
+          Math.cos(ui.camYaw) * (ui.camDist + 2.5)
+        );
+        camera.position.lerp(camTarget.clone().add(offset), 0.12);
+        camera.lookAt(camTarget);
+        return;
+      }
+
+      sound.updateEngine(false, 0);
+      const moveMag = Math.min(1, Math.hypot(forwardInput, turnInput));
+      if (moveMag > 0.08) {
+        const moveAngle = ui.camYaw + Math.atan2(-turnInput, -forwardInput);
+        p.rotY = moveAngle;
+        const speed = isSprinting ? 7.8 : 4.5;
+        const nx = p.pos.x + Math.sin(moveAngle) * speed * moveMag * dt;
+        const nz = p.pos.z + Math.cos(moveAngle) * speed * moveMag * dt;
+        if (!checkCollision(nx, nz)) {
+          p.pos.x = nx;
+          p.pos.z = nz;
+        }
+
+        stepSoundTimer += dt * (isSprinting ? 1.6 : 1.0);
+        if (stepSoundTimer > 0.42) {
+          stepSoundTimer = 0;
+          sound.playStep();
+        }
+      }
+
+      if (ui.keys['Space'] && p.onGround) {
+        p.velY = 6.2;
+        p.onGround = false;
+        ui.keys['Space'] = false;
+      }
+      p.velY -= 16 * dt;
+      p.pos.y += p.velY * dt;
+      if (p.pos.y <= 0) {
+        p.pos.y = 0;
+        p.velY = 0;
+        p.onGround = true;
+      }
+
+      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting);
+
+      const focus = p.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+      const desiredCam = new THREE.Vector3(
+        focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist,
+        Math.max(0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
+        focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist
+      );
+      camera.position.lerp(desiredCam, 0.16);
+      camera.lookAt(focus);
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (mode === 'menu') {
+        const t = performance.now() * 0.00018;
+        camera.position.set(Math.cos(t) * 32, 14, Math.sin(t) * 32);
+        camera.lookAt(0, 2, 0);
+      } else if (mode === 'intro') {
+        cinematicTime += dt;
+        if (cinematicTime < 6.5) {
+          arrivalCar.position.z = -42 + (cinematicTime / 6.5) * 54;
+          camera.position.set(arrivalCar.position.x + 6, 3.2, arrivalCar.position.z - 7);
+          camera.lookAt(arrivalCar.position.x, 1.2, arrivalCar.position.z + 4);
+        } else if (cinematicTime < 13.5) {
+          entities.player.group.visible = true;
+          entities.player.pos.set(4, 0, 13);
+          entities.player.rotY = Math.PI;
+          entities.updatePlayerVisuals(dt, false, false);
+          document.getElementById('cinematic-text').textContent =
+            '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
+          camera.position.set(9, 2.6, 18);
+          camera.lookAt(-2, 2, 4);
+        } else {
+          finishIntroCinematic();
+        }
+      } else if (mode === 'ending') {
+        cinematicTime += dt;
+        entities.player.group.visible = true;
+        entities.player.pos.set(12, 0, 13);
+        entities.updatePlayerVisuals(dt, false, false);
+        const angle = cinematicTime * 0.35;
+        camera.position.set(12 + Math.cos(angle) * 14, 5.5, 13 + Math.sin(angle) * 14);
+        camera.lookAt(12, 2.2, 8);
+        if (cinematicTime > 12) {
+          mode = 'play';
+          document.getElementById('cinematic-overlay').style.display = 'none';
+          document.getElementById('hud').style.display = 'block';
+        }
+      } else if (mode === 'play') {
+        updatePlayMovement(dt);
+        gameplay.update(dt, triggerEndingCinematic);
+        entities.updateAnimals(dt);
+        ui.updateHUD();
+        sound.updateAmbient(dt);
+      }
+
+      const focusPos = entities.player.inVehicle ? entities.player.inVehicle.group.position : entities.player.pos;
+      world.updateEnvironment(dt, focusPos);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
 </html>
