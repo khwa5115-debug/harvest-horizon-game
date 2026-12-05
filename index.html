@@ -1,1878 +1,937 @@
 <!DOCTYPE html>
+
 <html lang="ar" dir="rtl">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>صالة الشطرنج والدومينو والبلياردو - Three.js</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
 
-    body {
-      overflow: hidden;
-      background: #0b0f17;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      touch-action: none;
-    }
+<meta charset="UTF-8">
 
-    #top-bar {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      left: 12px;
-      z-index: 20;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-    .pill {
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-    }
+<title>عالم المزارع الواقعي</title>
 
-    #game-status {
-      color: #fbbf24;
-      font-weight: 700;
-    }
+<style>
 
-    #room-badge {
-      color: #38bdf8;
-      font-weight: 700;
-    }
+*{box-sizing:border-box}
 
-    #sync-badge {
-      color: #34d399;
-      font-weight: 700;
-    }
+body{margin:0;overflow:hidden;background:#87b9d9;font-family:Arial}
 
-    #hall-panel {
-      position: fixed;
-      top: 62px;
-      right: 12px;
-      z-index: 20;
-      width: 275px;
-      max-width: calc(100vw - 24px);
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-    }
+#game{position:fixed;inset:0}
 
-    .name-box {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+#hud{
 
-    .name-box input {
-      flex: 1;
-      min-width: 0;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      background: rgba(2, 6, 23, 0.85);
-      color: #f8fafc;
-      font-size: 12px;
-    }
+ position:fixed;top:12px;right:12px;z-index:5;
 
-    #hall-panel h4 {
-      font-size: 12.5px;
-      margin-bottom: 6px;
-      color: #e2e8f0;
-    }
+ color:white;background:#10251dcc;padding:12px 18px;
 
-    .member-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    }
+ border:1px solid #ffffff44;border-radius:14px;
 
-    .member-row:last-child {
-      border-bottom: none;
-    }
+ line-height:1.8;font-size:14px
 
-    .member-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
+}
 
-    .member-name {
-      font-weight: 700;
-      color: #f8fafc;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+#message{
 
-    .team-a { color: #34d399; font-weight: 700; font-size: 11px; }
-    .team-b { color: #f87171; font-weight: 700; font-size: 11px; }
+ position:fixed;top:15px;left:50%;transform:translateX(-50%);
 
-    .mini-btn {
-      flex: 0 0 auto;
-      padding: 5px 8px;
-      border-radius: 8px;
-      font-size: 11px;
-      background: #0284c7;
-      border-color: #38bdf8;
-    }
+ background:#10251dcc;color:white;padding:10px 18px;
 
-    #invite-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(2, 6, 23, 0.75);
-      backdrop-filter: blur(4px);
-    }
+ border-radius:12px;z-index:5;text-align:center
 
-    #invite-modal.open {
-      display: flex;
-    }
+}
 
-    .modal-card {
-      width: 100%;
-      max-width: 340px;
-      background: #0f172a;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+#controls{position:fixed;inset:0;pointer-events:none;z-index:6}
 
-    .modal-card h3 {
-      font-size: 15px;
-      color: #fbbf24;
-    }
+#stick{
 
-    .modal-card p {
-      font-size: 12.5px;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
+ position:absolute;bottom:25px;left:25px;width:125px;height:125px;
 
-    .modal-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 4px;
-    }
+ border-radius:50%;background:#ffffff30;border:2px solid #ffffff77;
 
-    .sub-bar {
-      position: fixed;
-      bottom: 76px;
-      right: 12px;
-      left: 12px;
-      z-index: 20;
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(10px);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-    }
+ pointer-events:auto;touch-action:none
 
-    .sub-bar.visible {
-      display: flex;
-    }
+}
 
-    #domino-bar {
-      background: rgba(20, 46, 36, 0.92);
-      border-color: rgba(16, 185, 129, 0.35);
-    }
+#knob{
 
-    #btn-draw.must-draw {
-      background: #059669;
-      border-color: #34d399;
-      color: #ffffff;
-    }
+ position:absolute;left:37px;top:37px;width:48px;height:48px;
 
-    .power-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-    }
+ border-radius:50%;background:#ffffffbb
 
-    .power-wrap input[type="range"] {
-      flex: 1;
-      accent-color: #f59e0b;
-    }
+}
 
-    #switcher-bar {
-      position: fixed;
-      bottom: 12px;
-      right: 12px;
-      left: 12px;
-      z-index: 20;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(12px);
-      padding: 8px;
-      border-radius: 14px;
-    }
+.actions{
 
-    button {
-      flex: 1 1 88px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(30, 41, 59, 0.95);
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+ position:absolute;bottom:30px;right:22px;
 
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+ display:grid;grid-template-columns:repeat(2,65px);gap:10px;
 
-    button:active:not(:disabled) {
-      transform: scale(0.97);
-    }
+ pointer-events:auto
 
-    button.active-game {
-      background: #b45309;
-      border-color: #fbbf24;
-      color: #ffffff;
-    }
+}
 
-    button.green-btn {
-      background: #059669;
-      border-color: #34d399;
-    }
+.actions button{
 
-    button.red-btn {
-      background: #b91c1c;
-      border-color: #f87171;
-    }
-  </style>
+ width:65px;height:65px;border:1px solid #ffffff88;
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+ border-radius:50%;background:#173d2bd9;color:white;
+
+ font-weight:bold;font-size:12px;touch-action:none
+
+}
+
+#help{
+
+ position:fixed;bottom:12px;left:50%;transform:translateX(-50%);
+
+ color:white;background:#0009;padding:7px 12px;
+
+ border-radius:8px;font-size:12px;white-space:nowrap
+
+}
+
+</style>
+
 </head>
+
 <body>
-  <div id="top-bar">
-    <div class="pill">الوضع: <span id="game-status">الشطرنج • دور الفريق أ</span></div>
-    <div class="pill">القاعة: <span id="room-badge">---</span> • <span id="sync-badge">جاري الربط...</span></div>
-  </div>
 
-  <div id="hall-panel">
-    <div class="name-box">
-      <input id="player-name-input" type="text" maxlength="18" placeholder="اكتب اسمك هنا..." />
-      <button id="btn-save-name" class="mini-btn">حفظ</button>
-    </div>
-    <h4>المتواجدون في القاعة (<span id="hall-count">1</span>)</h4>
-    <div id="hall-members"></div>
-  </div>
+<div id="game"></div>
 
-  <div id="invite-modal">
-    <div class="modal-card">
-      <h3 id="modal-title">دعوة لعب</h3>
-      <p id="modal-desc"></p>
-      <div id="modal-actions" class="modal-actions"></div>
-    </div>
-  </div>
+<div id="hud">
 
-  <div id="domino-bar" class="sub-bar">
-    <div id="domino-stats">الخصوم: 0 | الصندوق: 0</div>
-    <button id="btn-draw" style="flex: 0 0 auto; padding: 7px 14px;">سحب قطعة</button>
-  </div>
+ <b>🌾 عالم المزارع</b><br>
 
-  <div id="pool-bar" class="sub-bar">
-    <div class="power-wrap">
-      <span>القوة:</span>
-      <input id="pool-power" type="range" min="15" max="100" value="60" />
-      <span id="pool-power-val">60%</span>
-    </div>
-    <button id="btn-pool-shoot" class="green-btn" style="flex: 0 0 auto; padding: 7px 14px;">ضرب الكرة</button>
-  </div>
+ الحالة: <span id="status">استكشاف</span><br>
 
-  <div id="switcher-bar">
-    <button id="btn-chess" class="active-game">الشطرنج</button>
-    <button id="btn-domino">الدومينو</button>
-    <button id="btn-pool">البلياردو</button>
-    <button id="btn-team-mode">النظام: 2×2</button>
-    <button id="btn-invite">نسخ الرابط</button>
-    <button id="btn-overview">كشف المشهد</button>
-    <button id="btn-reset">إعادة ضبط</button>
-  </div>
+ المركبة: <span id="vehicle">على الأقدام</span><br>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+ الوقت: <span id="clock">08:00</span>
 
-    const statusEl = document.getElementById('game-status');
-    const roomBadgeEl = document.getElementById('room-badge');
-    const syncBadgeEl = document.getElementById('sync-badge');
-    const nameInputEl = document.getElementById('player-name-input');
-    const btnSaveName = document.getElementById('btn-save-name');
-    const hallCountEl = document.getElementById('hall-count');
-    const hallMembersEl = document.getElementById('hall-members');
-    const inviteModalEl = document.getElementById('invite-modal');
-    const modalTitleEl = document.getElementById('modal-title');
-    const modalDescEl = document.getElementById('modal-desc');
-    const modalActionsEl = document.getElementById('modal-actions');
+</div>
 
-    const dominoBarEl = document.getElementById('domino-bar');
-    const dominoStatsEl = document.getElementById('domino-stats');
-    const btnDraw = document.getElementById('btn-draw');
+<div id="message">مرحباً بك في مزرعتك</div>
 
-    const poolBarEl = document.getElementById('pool-bar');
-    const poolPowerInput = document.getElementById('pool-power');
-    const poolPowerVal = document.getElementById('pool-power-val');
-    const btnPoolShoot = document.getElementById('btn-pool-shoot');
+<div id="controls">
 
-    const btnChess = document.getElementById('btn-chess');
-    const btnDomino = document.getElementById('btn-domino');
-    const btnPool = document.getElementById('btn-pool');
-    const btnTeamMode = document.getElementById('btn-team-mode');
-    const btnInvite = document.getElementById('btn-invite');
-    const btnOverview = document.getElementById('btn-overview');
-    const btnReset = document.getElementById('btn-reset');
+ <div id="stick"><div id="knob"></div></div>
 
-    const myClientId = `P_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    let myName = localStorage.getItem('hall_player_name') || 'لاعب';
-    nameInputEl.value = myName;
+ <div class="actions">
 
-    const urlParams = new URLSearchParams(window.location.search);
-    let roomCode = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!roomCode) {
-      roomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
-      const nextUrl = new URL(window.location.href);
-      nextUrl.searchParams.set('room', roomCode);
-      window.history.replaceState({}, '', nextUrl.toString());
+  <button id="interact">تفاعل</button>
+
+  <button id="jump">قفز</button>
+
+  <button id="run">ركض</button>
+
+  <button id="camera">الكاميرا</button>
+
+ </div>
+
+</div>
+
+<div id="help">WASD للحركة · E للتفاعل · Shift للركض · اسحب الشاشة لتدوير الكاميرا</div>
+
+<script type="module">
+
+import * as THREE from
+
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+import { GLTFLoader } from
+
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const container=document.getElementById('game');
+
+const scene=new THREE.Scene();
+
+scene.background=new THREE.Color(0x9cc8e4);
+
+scene.fog=new THREE.Fog(0x9cc8e4,100,420);
+
+const camera=new THREE.PerspectiveCamera(
+
+ 65,innerWidth/innerHeight,0.1,700
+
+);
+
+const renderer=new THREE.WebGLRenderer({
+
+ antialias:true,
+
+ powerPreference:'high-performance'
+
+});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+
+renderer.shadowMap.enabled=true;
+
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+
+renderer.toneMappingExposure=1.15;
+
+container.appendChild(renderer.domElement);
+
+// الإضاءة
+
+const hemi=new THREE.HemisphereLight(0xd9edff,0x65734c,2);
+
+scene.add(hemi);
+
+const sun=new THREE.DirectionalLight(0xfff1d6,3);
+
+sun.position.set(-80,120,60);
+
+sun.castShadow=true;
+
+sun.shadow.mapSize.set(2048,2048);
+
+sun.shadow.camera.left=-100;
+
+sun.shadow.camera.right=100;
+
+sun.shadow.camera.top=100;
+
+sun.shadow.camera.bottom=-100;
+
+scene.add(sun);
+
+// الأرض
+
+const groundGeometry=new THREE.PlaneGeometry(600,600,1,1);
+
+const groundMaterial=new THREE.MeshStandardMaterial({
+
+ color:0x66864b,
+
+ roughness:1
+
+});
+
+const ground=new THREE.Mesh(groundGeometry,groundMaterial);
+
+ground.rotation.x=-Math.PI/2;
+
+ground.receiveShadow=true;
+
+scene.add(ground);
+
+// طريق ترابي
+
+function makeRoad(x,z,w,h){
+
+ const road=new THREE.Mesh(
+
+  new THREE.PlaneGeometry(w,h),
+
+  new THREE.MeshStandardMaterial({
+
+   color:0x987b58,roughness:1
+
+  })
+
+ );
+
+ road.rotation.x=-Math.PI/2;
+
+ road.position.set(x,0.025,z);
+
+ road.receiveShadow=true;
+
+ scene.add(road);
+
+}
+
+makeRoad(0,-15,15,600);
+
+makeRoad(0,0,600,12);
+
+makeRoad(45,45,9,100);
+
+// الحقول
+
+function makeField(x,z,w,h,color){
+
+ const field=new THREE.Mesh(
+
+  new THREE.PlaneGeometry(w,h),
+
+  new THREE.MeshStandardMaterial({
+
+   color,roughness:1
+
+  })
+
+ );
+
+ field.rotation.x=-Math.PI/2;
+
+ field.position.set(x,0.04,z);
+
+ field.receiveShadow=true;
+
+ scene.add(field);
+
+}
+
+makeField(-45,-45,65,75,0x765333);
+
+makeField(55,-55,75,90,0x8a6b3f);
+
+makeField(-65,65,80,65,0x735331);
+
+// السماء
+
+const sky=new THREE.Mesh(
+
+ new THREE.SphereGeometry(500,32,20),
+
+ new THREE.MeshBasicMaterial({
+
+  color:0x9cc8e4,side:THREE.BackSide
+
+ })
+
+);
+
+scene.add(sky);
+
+// تحميل النماذج الحقيقية
+
+const loader=new GLTFLoader();
+
+const assets={};
+
+const mixers=[];
+
+const clock=new THREE.Clock();
+
+function showMessage(text){
+
+ const el=document.getElementById('message');
+
+ el.textContent=text;
+
+ el.style.display='block';
+
+ clearTimeout(showMessage.timer);
+
+ showMessage.timer=setTimeout(()=>{
+
+  el.style.display='none';
+
+ },3000);
+
+}
+
+function loadModel(name,path,scale=1){
+
+ return new Promise((resolve)=>{
+
+  loader.load(path,(gltf)=>{
+
+   const model=gltf.scene;
+
+   model.scale.setScalar(scale);
+
+   model.traverse(obj=>{
+
+    if(obj.isMesh){
+
+     obj.castShadow=true;
+
+     obj.receiveShadow=true;
+
+     if(obj.material){
+
+      obj.material.side=THREE.FrontSide;
+
+     }
+
     }
-    roomBadgeEl.textContent = roomCode;
 
-    // 1. المشهد، الكاميرا الواضحة الشاملة، والرندر
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0f17);
-    scene.fog = new THREE.Fog(0x0b0f17, 22, 54);
+   });
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 240);
-    const overviewCam = {
-      pos: new THREE.Vector3(0, 11.8, 12.6),
-      target: new THREE.Vector3(0, 0.2, 0)
-    };
-    camera.position.copy(overviewCam.pos);
+   if(gltf.animations.length){
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    document.body.appendChild(renderer.domElement);
+    const mixer=new THREE.AnimationMixer(model);
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.75;
+    const actions=gltf.animations.map(clip=>
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.minDistance = 5.0;
-    controls.maxDistance = 24;
-    controls.target.copy(overviewCam.target);
+     mixer.clipAction(clip)
 
-    function resetCameraView() {
-      camera.position.copy(overviewCam.pos);
-      controls.target.copy(overviewCam.target);
-      controls.update();
-    }
-
-    // 2. الإضاءة والقاعدة الثابتة للقاعة
-    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x1e293b, 0.95);
-    scene.add(hemiLight);
-
-    const mainLight = new THREE.DirectionalLight(0xfff4dc, 2.4);
-    mainLight.position.set(7, 13, 8);
-    mainLight.castShadow = true;
-    mainLight.shadow.mapSize.set(1024, 1024);
-    mainLight.shadow.camera.near = 2;
-    mainLight.shadow.camera.far = 38;
-    const sb = 9.0;
-    mainLight.shadow.camera.left = -sb;
-    mainLight.shadow.camera.right = sb;
-    mainLight.shadow.camera.top = sb;
-    mainLight.shadow.camera.bottom = -sb;
-    mainLight.shadow.bias = -0.0005;
-    scene.add(mainLight);
-
-    const fixedBaseGroup = new THREE.Group();
-    fixedBaseGroup.name = 'FixedHallBase';
-    scene.add(fixedBaseGroup);
-
-    const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(55, 55),
-      new THREE.MeshStandardMaterial({ color: 0x101724, roughness: 0.9, metalness: 0.05 })
     );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -0.6;
-    floorMesh.receiveShadow = true;
-    fixedBaseGroup.add(floorMesh);
-
-    const baseTableTop = new THREE.Mesh(
-      new THREE.BoxGeometry(11.6, 0.36, 11.6),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x24150e,
-        roughness: 0.34,
-        metalness: 0.06,
-        clearcoat: 0.65,
-        clearcoatRoughness: 0.22
-      })
-    );
-    baseTableTop.position.y = -0.18;
-    baseTableTop.receiveShadow = true;
-    baseTableTop.castShadow = true;
-    fixedBaseGroup.add(baseTableTop);
-
-    // 3. الحضور والدعوات الاختيارية (ضد أو 2×2)
-    const hallAvatarsGroup = new THREE.Group();
-    scene.add(hallAvatarsGroup);
-
-    let is2v2 = true;
-    const remotePlayers = new Map();
-    let myTeam = 'A';
-
-    function createPersonAvatar(teamColorHex) {
-      const g = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: teamColorHex, roughness: 0.55, metalness: 0.1 });
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.05, 18), bodyMat);
-      torso.position.y = 0.525;
-      torso.castShadow = true;
-      torso.receiveShadow = true;
-      g.add(torso);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), headMat);
-      head.position.y = 1.32;
-      head.castShadow = true;
-      g.add(head);
-
-      return g;
-    }
-
-    function closeModal() {
-      inviteModalEl.classList.remove('open');
-      modalActionsEl.innerHTML = '';
-    }
-
-    function openInviteChoiceModal(targetPlayer) {
-      modalTitleEl.textContent = `إرسال دعوة إلى ${targetPlayer.name}`;
-      modalDescEl.textContent = 'اختر نوع الدعوة الاختيارية لهذا اللاعب:';
-      modalActionsEl.innerHTML = '';
-
-      const btnVs = document.createElement('button');
-      btnVs.className = 'green-btn';
-      btnVs.textContent = 'لعب ضده (مواجهة 1×1)';
-      btnVs.addEventListener('click', () => {
-        sendDirectMessage(targetPlayer.clientId, {
-          type: 'game_invite',
-          fromId: myClientId,
-          fromName: myName,
-          mode: 'vs',
-          gameName: activeGame
-        });
-        closeModal();
-        statusEl.textContent = `تم إرسال دعوة (لعب ضده) إلى ${targetPlayer.name}`;
-      });
-
-      const btnTeammate = document.createElement('button');
-      btnTeammate.style.background = '#0284c7';
-      btnTeammate.style.borderColor = '#38bdf8';
-      btnTeammate.textContent = 'اللعب معه ضد 2 (فريق 2×2)';
-      btnTeammate.addEventListener('click', () => {
-        sendDirectMessage(targetPlayer.clientId, {
-          type: 'game_invite',
-          fromId: myClientId,
-          fromName: myName,
-          mode: '2v2_ally',
-          gameName: activeGame
-        });
-        closeModal();
-        statusEl.textContent = `تم إرسال دعوة (معه ضد 2) إلى ${targetPlayer.name}`;
-      });
-
-      const btnCancel = document.createElement('button');
-      btnCancel.className = 'red-btn';
-      btnCancel.textContent = 'إلغاء';
-      btnCancel.addEventListener('click', closeModal);
-
-      modalActionsEl.appendChild(btnVs);
-      modalActionsEl.appendChild(btnTeammate);
-      modalActionsEl.appendChild(btnCancel);
-      inviteModalEl.classList.add('open');
-    }
-
-    function openIncomingInviteModal(msg) {
-      const modeText = msg.mode === '2v2_ally'
-        ? 'اللعب معه كشريك ضد فريق من 2 (2×2)'
-        : 'اللعب ضده مواجهة مباشرة (1×1)';
-
-      modalTitleEl.textContent = `دعوة من ${msg.fromName}`;
-      modalDescEl.textContent = `يدعوك إلى: ${modeText}`;
-      modalActionsEl.innerHTML = '';
-
-      const btnAccept = document.createElement('button');
-      btnAccept.className = 'green-btn';
-      btnAccept.textContent = 'قبول الدعوة';
-      btnAccept.addEventListener('click', () => {
-        if (msg.mode === '2v2_ally') {
-          is2v2 = true;
-          myTeam = 'A';
-          btnTeamMode.textContent = 'النظام: 2×2';
-        } else {
-          is2v2 = false;
-          myTeam = 'B';
-          btnTeamMode.textContent = 'النظام: 1×1';
-        }
-        if (msg.gameName) switchGame(msg.gameName, false);
-        refreshHallUIAnd3D();
-        broadcastPresence();
-        sendDirectMessage(msg.fromId, {
-          type: 'invite_response',
-          fromId: myClientId,
-          fromName: myName,
-          accepted: true,
-          mode: msg.mode
-        });
-        closeModal();
-        statusEl.textContent = `تم قبول دعوة ${msg.fromName}`;
-      });
-
-      const btnDecline = document.createElement('button');
-      btnDecline.className = 'red-btn';
-      btnDecline.textContent = 'رفض الدعوة';
-      btnDecline.addEventListener('click', () => {
-        sendDirectMessage(msg.fromId, {
-          type: 'invite_response',
-          fromId: myClientId,
-          fromName: myName,
-          accepted: false
-        });
-        closeModal();
-        statusEl.textContent = `رفضت دعوة ${msg.fromName}`;
-      });
-
-      modalActionsEl.appendChild(btnAccept);
-      modalActionsEl.appendChild(btnDecline);
-      inviteModalEl.classList.add('open');
-    }
-
-    function refreshHallUIAnd3D() {
-      while (hallAvatarsGroup.children.length > 0) {
-        hallAvatarsGroup.remove(hallAvatarsGroup.children[0]);
-      }
-      hallMembersEl.innerHTML = '';
-
-      const allPlayers = [
-        { clientId: myClientId, name: `${myName} (أنت)`, team: myTeam, isMe: true },
-        ...Array.from(remotePlayers.values()).map((p) => ({ ...p, isMe: false }))
-      ];
-
-      hallCountEl.textContent = String(allPlayers.length);
-
-      const seatPositions = [
-        { pos: [0, -0.55, 7.1], rotY: Math.PI },
-        { pos: [0, -0.55, -7.1], rotY: 0 },
-        { pos: [-7.1, -0.55, 0], rotY: Math.PI / 2 },
-        { pos: [7.1, -0.55, 0], rotY: -Math.PI / 2 }
-      ];
-
-      allPlayers.forEach((person, idx) => {
-        const seat = seatPositions[idx % seatPositions.length];
-        const isTeamA = person.team === 'A';
-        const avatar = createPersonAvatar(isTeamA ? 0x10b981 : 0xef4444);
-        avatar.position.set(seat.pos[0], seat.pos[1], seat.pos[2]);
-        avatar.rotation.y = seat.rotY;
-        hallAvatarsGroup.add(avatar);
-
-        const row = document.createElement('div');
-        row.className = 'member-row';
-
-        const meta = document.createElement('div');
-        meta.className = 'member-meta';
-        meta.innerHTML = `<span class="member-name">${person.name}</span><span class="${isTeamA ? 'team-a' : 'team-b'}">${isTeamA ? 'فريق أ' : 'فريق ب'}</span>`;
-        row.appendChild(meta);
-
-        if (!person.isMe) {
-          const inviteBtn = document.createElement('button');
-          inviteBtn.className = 'mini-btn';
-          inviteBtn.textContent = 'دعوة';
-          inviteBtn.addEventListener('click', () => openInviteChoiceModal(person));
-          row.appendChild(inviteBtn);
-        }
-
-        hallMembersEl.appendChild(row);
-      });
-    }
-
-    btnSaveName.addEventListener('click', () => {
-      const val = nameInputEl.value.trim();
-      if (!val) return;
-      myName = val;
-      localStorage.setItem('hall_player_name', myName);
-      refreshHallUIAnd3D();
-      broadcastPresence();
-      statusEl.textContent = `تم حفظ اسمك: ${myName}`;
-    });
-
-    // 4. لعبة الشطرنج الواقعية
-    const chessGroup = new THREE.Group();
-    scene.add(chessGroup);
-
-    const tileSize = 1.0;
-    const chessTiles = [];
-    const chessPiecesGroup = new THREE.Group();
-    chessGroup.add(chessPiecesGroup);
-
-    const lightTileMat = new THREE.MeshPhysicalMaterial({ color: 0xf3e5c8, roughness: 0.36, clearcoat: 0.4 });
-    const darkTileMat = new THREE.MeshPhysicalMaterial({ color: 0x4a3020, roughness: 0.4, clearcoat: 0.4 });
-    const selTileMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, roughness: 0.4 });
-    const moveTileMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b, roughness: 0.4 });
-    const eatTileMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.4 });
-
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const baseMat = (r + c) % 2 === 0 ? lightTileMat : darkTileMat;
-        const tile = new THREE.Mesh(new THREE.BoxGeometry(tileSize - 0.02, 0.08, tileSize - 0.02), baseMat);
-        tile.position.set((c - 3.5) * tileSize, 0.04, (r - 3.5) * tileSize);
-        tile.receiveShadow = true;
-        tile.userData = { game: 'chess', r, c, baseMat };
-        chessGroup.add(tile);
-        chessTiles.push(tile);
-      }
-    }
-
-    const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4eb, roughness: 0.22, metalness: 0.05, clearcoat: 0.85, clearcoatRoughness: 0.15 });
-    const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x1b202a, roughness: 0.25, metalness: 0.12, clearcoat: 0.85, clearcoatRoughness: 0.15 });
-
-    function createChessPieceMesh(type, color) {
-      const mat = color === 'w' ? whiteMat : blackMat;
-      const g = new THREE.Group();
-      const addPart = (geo, y, rx = 0, ry = 0, rz = 0) => {
-        const m = new THREE.Mesh(geo, mat);
-        m.position.y = y;
-        m.rotation.set(rx, ry, rz);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        g.add(m);
-        return m;
-      };
-
-      addPart(new THREE.CylinderGeometry(0.34, 0.38, 0.1, 24), 0.05);
-      if (type === 'pawn') {
-        addPart(new THREE.CylinderGeometry(0.14, 0.27, 0.36, 22), 0.28);
-        addPart(new THREE.SphereGeometry(0.16, 20, 16), 0.56);
-      } else if (type === 'rook') {
-        addPart(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 22), 0.35);
-        addPart(new THREE.CylinderGeometry(0.27, 0.25, 0.12, 22), 0.65);
-      } else if (type === 'knight') {
-        addPart(new THREE.CylinderGeometry(0.18, 0.26, 0.22, 22), 0.21);
-        const h = addPart(new THREE.BoxGeometry(0.22, 0.42, 0.32), 0.5, -0.25);
-        h.position.z = 0.04;
-      } else if (type === 'bishop') {
-        addPart(new THREE.CylinderGeometry(0.12, 0.26, 0.54, 22), 0.37);
-        addPart(new THREE.SphereGeometry(0.17, 20, 16), 0.74);
-      } else if (type === 'queen') {
-        addPart(new THREE.CylinderGeometry(0.13, 0.28, 0.68, 24), 0.44);
-        addPart(new THREE.SphereGeometry(0.14, 20, 16), 0.86);
-      } else if (type === 'king') {
-        addPart(new THREE.CylinderGeometry(0.14, 0.29, 0.74, 24), 0.47);
-        addPart(new THREE.BoxGeometry(0.06, 0.22, 0.06), 0.96);
-        addPart(new THREE.BoxGeometry(0.18, 0.06, 0.06), 0.98);
-      }
-      return g;
-    }
-
-    let chessBoard = [];
-    let chessTurn = 'w';
-    let chessSelected = null;
-    let chessMoves = [];
-
-    function cInBounds(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
-
-    function getChessPseudoMoves(st, r, c) {
-      const p = st[r][c];
-      if (!p) return [];
-      const moves = [];
-      const enemy = p.color === 'w' ? 'b' : 'w';
-
-      if (p.type === 'pawn') {
-        const dir = p.color === 'w' ? -1 : 1;
-        const start = p.color === 'w' ? 6 : 1;
-        if (cInBounds(r + dir, c) && !st[r + dir][c]) {
-          moves.push({ r: r + dir, c });
-          if (r === start && !st[r + dir * 2][c]) moves.push({ r: r + dir * 2, c });
-        }
-        for (const dc of [-1, 1]) {
-          if (cInBounds(r + dir, c + dc) && st[r + dir][c + dc] && st[r + dir][c + dc].color === enemy) {
-            moves.push({ r: r + dir, c: c + dc });
-          }
-        }
-      } else if (p.type === 'knight') {
-        const jumps = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
-        for (const [dr, dc] of jumps) {
-          const nr = r + dr, nc = c + dc;
-          if (cInBounds(nr, nc) && (!st[nr][nc] || st[nr][nc].color === enemy)) moves.push({ r: nr, c: nc });
-        }
-      } else if (p.type === 'king') {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            const nr = r + dr, nc = c + dc;
-            if (cInBounds(nr, nc) && (!st[nr][nc] || st[nr][nc].color === enemy)) moves.push({ r: nr, c: nc });
-          }
-        }
-      } else {
-        const dirs = [];
-        if (p.type === 'rook' || p.type === 'queen') dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
-        if (p.type === 'bishop' || p.type === 'queen') dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
-        for (const [dr, dc] of dirs) {
-          let nr = r + dr, nc = c + dc;
-          while (cInBounds(nr, nc)) {
-            if (!st[nr][nc]) moves.push({ r: nr, c: nc });
-            else {
-              if (st[nr][nc].color === enemy) moves.push({ r: nr, c: nc });
-              break;
-            }
-            nr += dr;
-            nc += dc;
-          }
-        }
-      }
-      return moves;
-    }
-
-    function rebuildChessMeshes() {
-      while (chessPiecesGroup.children.length > 0) chessPiecesGroup.remove(chessPiecesGroup.children[0]);
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = chessBoard[r][c];
-          if (p) {
-            const m = createChessPieceMesh(p.type, p.color);
-            m.position.set((c - 3.5) * tileSize, 0.08, (r - 3.5) * tileSize);
-            m.userData = { game: 'chess', r, c };
-            m.traverse((ch) => { ch.userData = { game: 'chess', r, c }; });
-            p.mesh = m;
-            chessPiecesGroup.add(m);
-          }
-        }
-      }
-    }
-
-    function highlightChess() {
-      chessTiles.forEach((tile) => {
-        const { r, c, baseMat } = tile.userData;
-        tile.material = baseMat;
-        if (chessSelected && chessSelected.r === r && chessSelected.c === c) {
-          tile.material = selTileMat;
-        } else if (chessMoves.some((m) => m.r === r && m.c === c)) {
-          tile.material = chessBoard[r][c] ? eatTileMat : moveTileMat;
-        }
-      });
-    }
-
-    function applyChessMoveRemote(fr, fc, tr, tc) {
-      if (!chessBoard[fr] || !chessBoard[fr][fc]) return;
-      chessBoard[tr][tc] = chessBoard[fr][fc];
-      chessBoard[fr][fc] = null;
-      chessSelected = null;
-      chessMoves = [];
-      chessTurn = chessTurn === 'w' ? 'b' : 'w';
-      rebuildChessMeshes();
-      highlightChess();
-      if (activeGame === 'chess') {
-        statusEl.textContent = `الشطرنج (${is2v2 ? '2×2' : '1×1'}) • دور ${chessTurn === 'w' ? 'الفريق أ' : 'الفريق ب'}`;
-      }
-    }
-
-    function initChess(broadcast = false) {
-      const rank = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
-      chessBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
-      for (let c = 0; c < 8; c++) {
-        chessBoard[0][c] = { type: rank[c], color: 'b' };
-        chessBoard[1][c] = { type: 'pawn', color: 'b' };
-        chessBoard[6][c] = { type: 'pawn', color: 'w' };
-        chessBoard[7][c] = { type: rank[c], color: 'w' };
-      }
-      chessTurn = 'w';
-      chessSelected = null;
-      chessMoves = [];
-      rebuildChessMeshes();
-      highlightChess();
-      if (activeGame === 'chess') {
-        statusEl.textContent = `الشطرنج (${is2v2 ? '2×2' : '1×1'}) • دور الفريق أ`;
-      }
-      if (broadcast) broadcastSyncMessage({ type: 'reset_chess' });
-    }
-
-    // 5. لعبة الدومينو الواقعية
-    const dominoGroup = new THREE.Group();
-    dominoGroup.visible = false;
-    scene.add(dominoGroup);
-
-    const dominoPlayArea = new THREE.Mesh(
-      new THREE.BoxGeometry(9.8, 0.08, 8.6),
-      new THREE.MeshPhysicalMaterial({ color: 0x16382b, roughness: 0.65, clearcoat: 0.25 })
-    );
-    dominoPlayArea.position.y = 0.04;
-    dominoPlayArea.receiveShadow = true;
-    dominoGroup.add(dominoPlayArea);
-
-    const dominoPiecesGroup = new THREE.Group();
-    dominoGroup.add(dominoPiecesGroup);
-
-    const tileBodyMat = new THREE.MeshPhysicalMaterial({ color: 0xfaf6ee, roughness: 0.22, metalness: 0.03, clearcoat: 0.85 });
-    const aiBackMat = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.1, clearcoat: 0.6 });
-    const pipMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
-    const dividerMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
-
-    const pipOffsets = {
-      0: [],
-      1: [[0, 0]],
-      2: [[-0.14, -0.14], [0.14, 0.14]],
-      3: [[-0.14, -0.14], [0, 0], [0.14, 0.14]],
-      4: [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]],
-      5: [[-0.14, -0.14], [0.14, -0.14], [0, 0], [-0.14, 0.14], [0.14, 0.14]],
-      6: [[-0.14, -0.18], [0.14, -0.18], [-0.14, 0], [0.14, 0], [-0.14, 0.18], [0.14, 0.18]]
-    };
-
-    function createDominoMesh(a, b, dominoRef, faceDown = false) {
-      const w = 0.6, l = 1.12, h = 0.16;
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), faceDown ? aiBackMat : tileBodyMat);
-      body.position.y = h / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
-
-      if (!faceDown) {
-        const line = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.015, 0.025), dividerMat);
-        line.position.set(0, h + 0.004, 0);
-        g.add(line);
-
-        const addHalfPips = (val, zCenter) => {
-          for (const [px, pz] of pipOffsets[val] || []) {
-            const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.018, 12), pipMat);
-            dot.position.set(px, h + 0.005, zCenter + pz);
-            g.add(dot);
-          }
-        };
-        addHalfPips(a, -0.27);
-        addHalfPips(b, 0.27);
-      }
-
-      if (dominoRef) {
-        g.userData = { game: 'domino', domino: dominoRef };
-        g.traverse((ch) => { ch.userData = { game: 'domino', domino: dominoRef }; });
-      }
-      return g;
-    }
-
-    let boneyard = [];
-    let playerHand = [];
-    let aiHand = [];
-    let playedChain = [];
-    let leftEnd = null;
-    let rightEnd = null;
-    let selectedDomino = null;
-    let dominoTurn = 'player';
-    let dominoGameOver = false;
-    let consecutivePasses = 0;
-
-    function canPieceMatch(d) {
-      if (leftEnd === null || rightEnd === null) return true;
-      return d.a === leftEnd || d.b === leftEnd || d.a === rightEnd || d.b === rightEnd;
-    }
-
-    function playerHasMatch() {
-      return playerHand.some(canPieceMatch);
-    }
-
-    function handPoints(hand) {
-      return hand.reduce((sum, d) => sum + d.a + d.b, 0);
-    }
-
-    function layoutDominoes() {
-      while (dominoPiecesGroup.children.length > 0) {
-        dominoPiecesGroup.remove(dominoPiecesGroup.children[0]);
-      }
-
-      const aiSpacing = 0.68;
-      const aiStartX = -((aiHand.length - 1) * aiSpacing) / 2;
-      aiHand.forEach((d, idx) => {
-        const mesh = createDominoMesh(d.a, d.b, null, true);
-        mesh.scale.setScalar(0.82);
-        mesh.position.set(aiStartX + idx * aiSpacing, 0.08, -2.9);
-        dominoPiecesGroup.add(mesh);
-      });
-
-      const visibleChain = playedChain.slice(-7);
-      const chainSpacing = 1.2;
-      const chainStartX = -((visibleChain.length - 1) * chainSpacing) / 2;
-      visibleChain.forEach((d, idx) => {
-        const mesh = createDominoMesh(d.a, d.b, null, false);
-        mesh.rotation.y = Math.PI / 2;
-        mesh.position.set(chainStartX + idx * chainSpacing, 0.08, -0.35);
-        dominoPiecesGroup.add(mesh);
-      });
-
-      const pSpacing = 0.76;
-      const pStartX = -((playerHand.length - 1) * pSpacing) / 2;
-      playerHand.forEach((d, idx) => {
-        const mesh = createDominoMesh(d.a, d.b, d, false);
-        const isSel = selectedDomino && selectedDomino.id === d.id;
-        mesh.position.set(pStartX + idx * pSpacing, isSel ? 0.28 : 0.08, 2.5);
-        dominoPiecesGroup.add(mesh);
-      });
-
-      dominoStatsEl.textContent = `الخصوم: ${aiHand.length} | الصندوق: ${boneyard.length}`;
-      const needsDraw = !dominoGameOver && dominoTurn === 'player' && !playerHasMatch();
-      btnDraw.disabled = dominoGameOver || dominoTurn !== 'player' || (boneyard.length === 0 && playerHasMatch());
-      btnDraw.classList.toggle('must-draw', needsDraw && boneyard.length > 0);
-      btnDraw.textContent = boneyard.length > 0 ? 'سحب قطعة' : 'تمرير الدور';
-    }
-
-    function placePieceOnChain(d) {
-      if (leftEnd === null || rightEnd === null) {
-        playedChain.push({ ...d });
-        leftEnd = d.a;
-        rightEnd = d.b;
-        consecutivePasses = 0;
-        return true;
-      }
-      if (d.a === rightEnd) {
-        playedChain.push({ ...d });
-        rightEnd = d.b;
-        consecutivePasses = 0;
-        return true;
-      }
-      if (d.b === rightEnd) {
-        playedChain.push({ id: d.id, a: d.b, b: d.a });
-        rightEnd = d.a;
-        consecutivePasses = 0;
-        return true;
-      }
-      if (d.b === leftEnd) {
-        playedChain.unshift({ ...d });
-        leftEnd = d.a;
-        consecutivePasses = 0;
-        return true;
-      }
-      if (d.a === leftEnd) {
-        playedChain.unshift({ id: d.id, a: d.b, b: d.a });
-        leftEnd = d.b;
-        consecutivePasses = 0;
-        return true;
-      }
-      return false;
-    }
-
-    function checkDominoEnd() {
-      const modeTag = is2v2 ? '2×2' : '1×1';
-      if (playerHand.length === 0) {
-        dominoGameOver = true;
-        statusEl.textContent = `الدومينو (${modeTag}) • فاز الفريق أ!`;
-        layoutDominoes();
-        return true;
-      }
-      if (aiHand.length === 0) {
-        dominoGameOver = true;
-        statusEl.textContent = `الدومينو (${modeTag}) • فاز الفريق ب!`;
-        layoutDominoes();
-        return true;
-      }
-      if (consecutivePasses >= 2 && boneyard.length === 0) {
-        dominoGameOver = true;
-        const pPts = handPoints(playerHand);
-        const aiPts = handPoints(aiHand);
-        if (pPts < aiPts) statusEl.textContent = `الدومينو (${modeTag}) • فاز الفريق أ (${pPts} مقابل ${aiPts})`;
-        else if (aiPts < pPts) statusEl.textContent = `الدومينو (${modeTag}) • فاز الفريق ب (${aiPts} مقابل ${pPts})`;
-        else statusEl.textContent = `الدومينو (${modeTag}) • تعادل (${pPts})`;
-        layoutDominoes();
-        return true;
-      }
-      return false;
-    }
-
-    function runAITurn() {
-      if (dominoGameOver || dominoTurn !== 'ai' || activeGame !== 'domino') return;
-      const modeTag = is2v2 ? '2×2' : '1×1';
-
-      const matchIdx = aiHand.findIndex(canPieceMatch);
-      if (matchIdx !== -1) {
-        const [chosen] = aiHand.splice(matchIdx, 1);
-        placePieceOnChain(chosen);
-        if (checkDominoEnd()) return;
-        dominoTurn = 'player';
-        layoutDominoes();
-        statusEl.textContent = `الدومينو (${modeTag}) • دور الفريق أ [${leftEnd} | ${rightEnd}]`;
-        return;
-      }
-
-      while (!aiHand.some(canPieceMatch) && boneyard.length > 0) {
-        aiHand.push(boneyard.pop());
-      }
-
-      const afterDrawIdx = aiHand.findIndex(canPieceMatch);
-      if (afterDrawIdx !== -1) {
-        const [chosen] = aiHand.splice(afterDrawIdx, 1);
-        placePieceOnChain(chosen);
-        if (checkDominoEnd()) return;
-        dominoTurn = 'player';
-        layoutDominoes();
-        statusEl.textContent = `الدومينو (${modeTag}) • الخصم سحب ولعب • دورك [${leftEnd} | ${rightEnd}]`;
-        return;
-      }
-
-      consecutivePasses++;
-      if (checkDominoEnd()) return;
-      dominoTurn = 'player';
-      layoutDominoes();
-      statusEl.textContent = `الدومينو (${modeTag}) • الخصم مرّر • دورك [${leftEnd} | ${rightEnd}]`;
-    }
-
-    btnDraw.addEventListener('click', () => {
-      if (dominoGameOver || dominoTurn !== 'player' || activeGame !== 'domino') return;
-      if (boneyard.length > 0) {
-        const drawn = boneyard.pop();
-        playerHand.push(drawn);
-        selectedDomino = null;
-        layoutDominoes();
-        statusEl.textContent = `الدومينو • سحبت [${drawn.a}|${drawn.b}] • [${leftEnd} | ${rightEnd}]`;
-      } else {
-        consecutivePasses++;
-        if (checkDominoEnd()) return;
-        dominoTurn = 'ai';
-        selectedDomino = null;
-        layoutDominoes();
-        statusEl.textContent = 'الدومينو • مررت الدور، دور الخصم...';
-        setTimeout(runAITurn, 500);
-      }
-    });
-
-    function initDomino(broadcast = false) {
-      const all = [];
-      let id = 1;
-      for (let i = 0; i <= 6; i++) {
-        for (let j = i; j <= 6; j++) all.push({ id: id++, a: i, b: j });
-      }
-      for (let i = all.length - 1; i > 0; i--) {
-        const k = Math.floor(Math.random() * (i + 1));
-        [all[i], all[k]] = [all[k], all[i]];
-      }
-      playerHand = all.splice(0, 7);
-      aiHand = all.splice(0, 7);
-      const starter = all.pop();
-      playedChain = [starter];
-      leftEnd = starter.a;
-      rightEnd = starter.b;
-      boneyard = all;
-      selectedDomino = null;
-      dominoTurn = 'player';
-      dominoGameOver = false;
-      consecutivePasses = 0;
-
-      layoutDominoes();
-      if (activeGame === 'domino') {
-        statusEl.textContent = `الدومينو (${is2v2 ? '2×2' : '1×1'}) • دورك [${leftEnd} | ${rightEnd}]`;
-      }
-      if (broadcast) {
-        broadcastSyncMessage({ type: 'reset_domino', starter });
-      }
-    }
-
-    // 6. لعبة البلياردو الواقعية (تحديد نقطة الإصابة باللمس، خط نحو الهدف فقط، وعصا خلف الكرة البيضاء)
-    const poolGroup = new THREE.Group();
-    poolGroup.visible = false;
-    scene.add(poolGroup);
-
-    const tableW = 9.2;
-    const tableL = 5.0;
-    const halfW = tableW / 2;
-    const halfL = tableL / 2;
-    const ballRadius = 0.21;
-    const pocketRadius = 0.44;
-    const surfaceY = 0.14;
-    const ballCenterY = surfaceY + ballRadius;
-
-    const feltMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(tableW, 0.16, tableL),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x0f6e43,
-        roughness: 0.78,
-        metalness: 0.02,
-        sheen: 0.6,
-        sheenRoughness: 0.65
-      })
-    );
-    feltMesh.position.y = 0.06;
-    feltMesh.receiveShadow = true;
-    poolGroup.add(feltMesh);
-
-    const railMat = new THREE.MeshPhysicalMaterial({
-      color: 0x2b160d,
-      roughness: 0.3,
-      metalness: 0.08,
-      clearcoat: 0.75,
-      clearcoatRoughness: 0.2
-    });
-
-    const railNorth = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.9, 0.32, 0.42), railMat);
-    railNorth.position.set(0, 0.16, -halfL - 0.21);
-    railNorth.castShadow = true;
-    railNorth.receiveShadow = true;
-
-    const railSouth = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.9, 0.32, 0.42), railMat);
-    railSouth.position.set(0, 0.16, halfL + 0.21);
-    railSouth.castShadow = true;
-    railSouth.receiveShadow = true;
-
-    const railWest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, tableL), railMat);
-    railWest.position.set(-halfW - 0.21, 0.16, 0);
-    railWest.castShadow = true;
-    railWest.receiveShadow = true;
-
-    const railEast = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, tableL), railMat);
-    railEast.position.set(halfW + 0.21, 0.16, 0);
-    railEast.castShadow = true;
-    railEast.receiveShadow = true;
-
-    poolGroup.add(railNorth, railSouth, railWest, railEast);
-
-    const pockets = [
-      new THREE.Vector3(-halfW + 0.15, surfaceY + 0.01, -halfL + 0.15),
-      new THREE.Vector3(0, surfaceY + 0.01, -halfL + 0.08),
-      new THREE.Vector3(halfW - 0.15, surfaceY + 0.01, -halfL + 0.15),
-      new THREE.Vector3(-halfW + 0.15, surfaceY + 0.01, halfL - 0.15),
-      new THREE.Vector3(0, surfaceY + 0.01, halfL - 0.08),
-      new THREE.Vector3(halfW - 0.15, surfaceY + 0.01, halfL - 0.15)
-    ];
-
-    const pocketMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.95 });
-    pockets.forEach((pk) => {
-      const hole = new THREE.Mesh(new THREE.CylinderGeometry(pocketRadius * 0.78, pocketRadius * 0.78, 0.04, 24), pocketMat);
-      hole.position.copy(pk);
-      poolGroup.add(hole);
-    });
-
-    // خط التصويب يمتد من الكرة البيضاء إلى نقطة الإصابة المحددة فقط (لا يظهر قبل تحديد نقطة إصابة)
-    const aimLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, ballCenterY, 0),
-        new THREE.Vector3(0, ballCenterY, 0)
-      ]),
-      new THREE.LineBasicMaterial({ color: 0xfbbf24 })
-    );
-    aimLine.visible = false;
-    poolGroup.add(aimLine);
-
-    // علامة مكان الإصابة الذي يحدده اللاعب باللمس
-    const hitMarker = new THREE.Mesh(
-      new THREE.RingGeometry(0.11, 0.22, 24),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide })
-    );
-    hitMarker.rotation.x = -Math.PI / 2;
-    hitMarker.position.y = surfaceY + 0.015;
-    hitMarker.visible = false;
-    poolGroup.add(hitMarker);
-
-    // عصا البلياردو وتوضع خلف الكرة البيضاء بامتداد الاتجاه المعاكس للتصويب
-    const cueStick = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.045, 3.2, 16),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x8b4513,
-        roughness: 0.35,
-        metalness: 0.05,
-        clearcoat: 0.7
-      })
-    );
-    cueStick.rotation.x = Math.PI / 2;
-    cueStick.castShadow = true;
-    poolGroup.add(cueStick);
-
-    let hasHitTarget = false;
-    let targetHitPoint = new THREE.Vector3(-1.1, ballCenterY, 0);
-    let aimAngle = Math.PI;
-    let cueImpulseAnim = 0;
-    let poolBalls = [];
-    let poolTurnTeam = 'A';
-
-    const ballColors = [
-      0xfacc15, 0x2563eb, 0xdc2626, 0x7c3aed, 0xea580c,
-      0x16a34a, 0x991b1b, 0x111827, 0xfbbf24, 0x3b82f6
-    ];
-
-    function createPoolBallMesh(colorHex, ballObj) {
-      const m = new THREE.Mesh(
-        new THREE.SphereGeometry(ballRadius, 24, 20),
-        new THREE.MeshPhysicalMaterial({
-          color: colorHex,
-          roughness: 0.14,
-          metalness: 0.04,
-          clearcoat: 0.95,
-          clearcoatRoughness: 0.08
-        })
-      );
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.userData = { game: 'pool', ball: ballObj };
-      return m;
-    }
-
-    function updateAimAndCueVisual() {
-      const cue = poolBalls.find((b) => b.isCue && !b.pocketed);
-      const anyMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
-      const canAim = activeGame === 'pool' && !!cue && !anyMoving;
-
-      aimLine.visible = canAim && hasHitTarget;
-      hitMarker.visible = canAim && hasHitTarget;
-      cueStick.visible = canAim;
-      btnPoolShoot.disabled = !canAim || !hasHitTarget;
-
-      if (!cue) return;
-
-      if (hasHitTarget) {
-        const dx = targetHitPoint.x - cue.x;
-        const dz = targetHitPoint.z - cue.z;
-        if (Math.hypot(dx, dz) > 0.01) {
-          aimAngle = Math.atan2(dz, dx);
-        }
-        hitMarker.position.set(targetHitPoint.x, surfaceY + 0.015, targetHitPoint.z);
-        aimLine.geometry.setFromPoints([
-          new THREE.Vector3(cue.x, ballCenterY, cue.z),
-          new THREE.Vector3(targetHitPoint.x, ballCenterY, targetHitPoint.z)
-        ]);
-      }
-
-      // وضع العصا خلف الكرة البيضاء (عكس اتجاه التصويب) والاندفاع للأمام عند الضرب
-      const pullback = 1.95 + (Number(poolPowerInput.value) / 100) * 0.45 - cueImpulseAnim * 0.65;
-      const dirX = Math.cos(aimAngle);
-      const dirZ = Math.sin(aimAngle);
-      const stickCenterDist = pullback + 1.6;
-
-      cueStick.position.set(
-        cue.x - dirX * stickCenterDist,
-        ballCenterY + 0.04,
-        cue.z - dirZ * stickCenterDist
-      );
-      cueStick.rotation.set(0, -aimAngle + Math.PI / 2, Math.PI / 2 - 0.04);
-    }
-
-    function initPool(broadcast = false) {
-      poolBalls.forEach((b) => {
-        if (b.mesh) poolGroup.remove(b.mesh);
-      });
-      poolBalls = [];
-
-      const cueBall = {
-        id: 0,
-        isCue: true,
-        colorHex: 0xfafaf9,
-        x: 2.35,
-        z: 0,
-        vx: 0,
-        vz: 0,
-        pocketed: false,
-        mesh: null
-      };
-      const cueMesh = createPoolBallMesh(0xfafaf9, cueBall);
-      cueBall.mesh = cueMesh;
-      cueMesh.position.set(cueBall.x, ballCenterY, cueBall.z);
-      poolGroup.add(cueMesh);
-      poolBalls.push(cueBall);
-
-      let idx = 0;
-      const startX = -1.1;
-      const spacing = ballRadius * 2.04;
-      for (let col = 0; col < 4; col++) {
-        for (let row = 0; row <= col; row++) {
-          if (idx >= ballColors.length) break;
-          const colorHex = ballColors[idx++];
-          const bx = startX - col * spacing * 0.86;
-          const bz = (row - col / 2) * spacing;
-          const bObj = {
-            id: idx,
-            isCue: false,
-            colorHex,
-            x: bx,
-            z: bz,
-            vx: 0,
-            vz: 0,
-            pocketed: false,
-            mesh: null
-          };
-          const mesh = createPoolBallMesh(colorHex, bObj);
-          bObj.mesh = mesh;
-          mesh.position.set(bObj.x, ballCenterY, bObj.z);
-          poolGroup.add(mesh);
-          poolBalls.push(bObj);
-        }
-      }
-
-      poolTurnTeam = 'A';
-      hasHitTarget = false;
-      aimAngle = Math.PI;
-      cueImpulseAnim = 0;
-      updateAimAndCueVisual();
-
-      if (activeGame === 'pool') {
-        statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • المس مكان الإصابة لتحديد المسار`;
-      }
-      if (broadcast) {
-        broadcastSyncMessage({ type: 'reset_pool' });
-      }
-    }
-
-    function shootCueBall(angle, powerPercent, hitPt, broadcast = true) {
-      const cue = poolBalls.find((b) => b.isCue);
-      if (!cue) return;
-      if (cue.pocketed) {
-        cue.pocketed = false;
-        cue.x = 2.35;
-        cue.z = 0;
-        cue.mesh.visible = true;
-      }
-      aimAngle = angle;
-      cueImpulseAnim = 1.0;
-
-      const speed = (powerPercent / 100) * 18.5;
-      cue.vx = Math.cos(angle) * speed;
-      cue.vz = Math.sin(angle) * speed;
-
-      hasHitTarget = false;
-      aimLine.visible = false;
-      hitMarker.visible = false;
-      btnPoolShoot.disabled = true;
-      statusEl.textContent = 'البلياردو • الكرات في حركة...';
-
-      if (broadcast) {
-        broadcastSyncMessage({
-          type: 'pool_shoot',
-          angle,
-          powerPercent,
-          targetX: hitPt ? hitPt.x : targetHitPoint.x,
-          targetZ: hitPt ? hitPt.z : targetHitPoint.z
-        });
-      }
-    }
-
-    poolPowerInput.addEventListener('input', () => {
-      poolPowerVal.textContent = `${poolPowerInput.value}%`;
-      updateAimAndCueVisual();
-    });
-
-    btnPoolShoot.addEventListener('click', () => {
-      if (activeGame !== 'pool' || !hasHitTarget) return;
-      shootCueBall(aimAngle, Number(poolPowerInput.value), targetHitPoint, true);
-    });
-
-    function stepPoolPhysics(dt) {
-      if (cueImpulseAnim > 0) {
-        cueImpulseAnim = Math.max(0, cueImpulseAnim - dt * 5.0);
-        updateAimAndCueVisual();
-      }
-
-      if (activeGame !== 'pool') return;
-      const wasMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
-      const friction = Math.pow(0.32, dt);
-
-      for (const b of poolBalls) {
-        if (b.pocketed) continue;
-        b.x += b.vx * dt;
-        b.z += b.vz * dt;
-        b.vx *= friction;
-        b.vz *= friction;
-
-        if (Math.hypot(b.vx, b.vz) < 0.04) {
-          b.vx = 0;
-          b.vz = 0;
-        }
-
-        for (const pk of pockets) {
-          if (Math.hypot(b.x - pk.x, b.z - pk.z) < pocketRadius) {
-            if (b.isCue) {
-              b.x = 2.35;
-              b.z = 0;
-              b.vx = 0;
-              b.vz = 0;
-            } else {
-              b.pocketed = true;
-              b.vx = 0;
-              b.vz = 0;
-              b.mesh.visible = false;
-            }
-            break;
-          }
-        }
-
-        if (b.pocketed) continue;
-
-        const maxX = halfW - ballRadius;
-        const maxZ = halfL - ballRadius;
-        if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * 0.85; }
-        if (b.x < -maxX) { b.x = -maxX; b.vx = Math.abs(b.vx) * 0.85; }
-        if (b.z > maxZ) { b.z = maxZ; b.vz = -Math.abs(b.vz) * 0.85; }
-        if (b.z < -maxZ) { b.z = -maxZ; b.vz = Math.abs(b.vz) * 0.85; }
-
-        b.mesh.position.set(b.x, ballCenterY, b.z);
-        b.mesh.rotation.z -= b.vx * dt * 3.2;
-        b.mesh.rotation.x += b.vz * dt * 3.2;
-      }
-
-      const minDist = ballRadius * 2;
-      for (let i = 0; i < poolBalls.length; i++) {
-        const a = poolBalls[i];
-        if (a.pocketed) continue;
-        for (let j = i + 1; j < poolBalls.length; j++) {
-          const b = poolBalls[j];
-          if (b.pocketed) continue;
-          const dx = b.x - a.x;
-          const dz = b.z - a.z;
-          const dist = Math.hypot(dx, dz);
-          if (dist > 0.0001 && dist < minDist) {
-            const nx = dx / dist;
-            const nz = dz / dist;
-            const overlap = (minDist - dist) * 0.5;
-            a.x -= nx * overlap;
-            a.z -= nz * overlap;
-            b.x += nx * overlap;
-            b.z += nz * overlap;
-
-            const dvx = b.vx - a.vx;
-            const dvz = b.vz - a.vz;
-            const relNormalVel = dvx * nx + dvz * nz;
-            if (relNormalVel < 0) {
-              const impulse = -relNormalVel * 0.92;
-              a.vx -= impulse * nx;
-              a.vz -= impulse * nz;
-              b.vx += impulse * nx;
-              b.vz += impulse * nz;
-            }
-          }
-        }
-      }
-
-      const nowMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
-      if (wasMoving && !nowMoving) {
-        const remaining = poolBalls.filter((b) => !b.isCue && !b.pocketed).length;
-        if (remaining === 0) {
-          statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • فاز الفريق ${poolTurnTeam}!`;
-        } else {
-          poolTurnTeam = poolTurnTeam === 'A' ? 'B' : 'A';
-          hasHitTarget = false;
-          statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • دور الفريق ${poolTurnTeam} • حدد مكان الإصابة`;
-        }
-        updateAimAndCueVisual();
-      } else if (!nowMoving) {
-        updateAimAndCueVisual();
-      }
-    }
-
-    // 7. المزامنة الفورية عبر الإنترنت (PeerJS)
-    let activeGame = 'chess';
-    const connectionsByClient = new Map();
-
-    function broadcastSyncMessage(payload) {
-      connectionsByClient.forEach(({ conn }) => {
-        if (conn && conn.open) conn.send(payload);
-      });
-    }
-
-    function sendDirectMessage(targetClientId, payload) {
-      const entry = connectionsByClient.get(targetClientId);
-      if (entry && entry.conn && entry.conn.open) {
-        entry.conn.send(payload);
-      }
-    }
-
-    function broadcastPresence() {
-      broadcastSyncMessage({
-        type: 'presence',
-        clientId: myClientId,
-        name: myName,
-        team: myTeam
-      });
-    }
-
-    function updateSyncBadge() {
-      const totalOnline = connectionsByClient.size + 1;
-      syncBadgeEl.textContent = connectionsByClient.size > 0
-        ? `متصل (${totalOnline} في القاعة)`
-        : 'بانتظار مشاركة الرابط';
-      refreshHallUIAnd3D();
-    }
-
-    function attachPeerConnection(conn) {
-      let boundId = null;
-
-      conn.on('open', () => {
-        conn.send({
-          type: 'presence',
-          clientId: myClientId,
-          name: myName,
-          team: myTeam
-        });
-        conn.send({ type: 'switch_game', gameName: activeGame, is2v2 });
-      });
-
-      conn.on('data', (msg) => {
-        if (!msg || !msg.type) return;
-
-        if (msg.type === 'presence') {
-          boundId = msg.clientId;
-          const playerObj = {
-            clientId: msg.clientId,
-            name: msg.name || 'لاعب',
-            team: msg.team || 'B'
-          };
-          remotePlayers.set(boundId, playerObj);
-          connectionsByClient.set(boundId, { conn, player: playerObj });
-          updateSyncBadge();
-        } else if (msg.type === 'game_invite') {
-          openIncomingInviteModal(msg);
-        } else if (msg.type === 'invite_response') {
-          if (msg.accepted) {
-            if (msg.mode === '2v2_ally') {
-              is2v2 = true;
-              myTeam = 'A';
-              btnTeamMode.textContent = 'النظام: 2×2';
-              const target = remotePlayers.get(msg.fromId);
-              if (target) target.team = 'A';
-            } else {
-              is2v2 = false;
-              myTeam = 'A';
-              btnTeamMode.textContent = 'النظام: 1×1';
-              const target = remotePlayers.get(msg.fromId);
-              if (target) target.team = 'B';
-            }
-            refreshHallUIAnd3D();
-            broadcastPresence();
-            broadcastSyncMessage({ type: 'switch_game', gameName: activeGame, is2v2 });
-            statusEl.textContent = `قبل ${msg.fromName} الدعوة (${msg.mode === '2v2_ally' ? 'معه ضد 2' : 'ضده'})`;
-          } else {
-            statusEl.textContent = `رفض ${msg.fromName} الدعوة`;
-          }
-        } else if (msg.type === 'switch_game') {
-          if (typeof msg.is2v2 === 'boolean' && msg.is2v2 !== is2v2) {
-            is2v2 = msg.is2v2;
-            btnTeamMode.textContent = is2v2 ? 'النظام: 2×2' : 'النظام: 1×1';
-            refreshHallUIAnd3D();
-          }
-          switchGame(msg.gameName, false);
-        } else if (msg.type === 'chess_move') {
-          applyChessMoveRemote(msg.fr, msg.fc, msg.tr, msg.tc);
-        } else if (msg.type === 'reset_chess') {
-          initChess(false);
-        } else if (msg.type === 'domino_place' && msg.piece) {
-          placePieceOnChain(msg.piece);
-          dominoTurn = 'player';
-          layoutDominoes();
-          statusEl.textContent = `الدومينو • لعب الخصم • دورك [${leftEnd} | ${rightEnd}]`;
-        } else if (msg.type === 'reset_domino' && msg.starter) {
-          playedChain = [msg.starter];
-          leftEnd = msg.starter.a;
-          rightEnd = msg.starter.b;
-          dominoTurn = 'player';
-          dominoGameOver = false;
-          layoutDominoes();
-        } else if (msg.type === 'pool_shoot') {
-          targetHitPoint.set(msg.targetX || 0, ballCenterY, msg.targetZ || 0);
-          shootCueBall(msg.angle, msg.powerPercent, targetHitPoint, false);
-        } else if (msg.type === 'reset_pool') {
-          initPool(false);
-        }
-      });
-
-      conn.on('close', () => {
-        if (boundId) {
-          remotePlayers.delete(boundId);
-          connectionsByClient.delete(boundId);
-        }
-        updateSyncBadge();
-      });
-    }
-
-    function initOnlineRoom() {
-      if (typeof Peer === 'undefined') {
-        syncBadgeEl.textContent = 'وضع محلي';
-        return;
-      }
-      const hostPeerId = `GAMEHALL_${roomCode}`;
-      const peer = new Peer(hostPeerId);
-
-      peer.on('open', () => {
-        updateSyncBadge();
-      });
-
-      peer.on('connection', (conn) => {
-        attachPeerConnection(conn);
-      });
-
-      peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-          const guestPeer = new Peer();
-          guestPeer.on('open', () => {
-            const conn = guestPeer.connect(hostPeerId);
-            attachPeerConnection(conn);
-          });
-        } else {
-          syncBadgeEl.textContent = 'وضع محلي';
-        }
-      });
-    }
-
-    // 8. التبديل والأزرار والروابط
-    function switchGame(gameName, broadcast = true) {
-      activeGame = gameName;
-      chessGroup.visible = gameName === 'chess';
-      dominoGroup.visible = gameName === 'domino';
-      poolGroup.visible = gameName === 'pool';
-
-      dominoBarEl.classList.toggle('visible', gameName === 'domino');
-      poolBarEl.classList.toggle('visible', gameName === 'pool');
-
-      btnChess.classList.toggle('active-game', gameName === 'chess');
-      btnDomino.classList.toggle('active-game', gameName === 'domino');
-      btnPool.classList.toggle('active-game', gameName === 'pool');
-
-      if (gameName === 'chess') {
-        statusEl.textContent = `الشطرنج (${is2v2 ? '2×2' : '1×1'}) • دور ${chessTurn === 'w' ? 'الفريق أ' : 'الفريق ب'}`;
-      } else if (gameName === 'domino') {
-        layoutDominoes();
-        if (!dominoGameOver) {
-          statusEl.textContent = `الدومينو (${is2v2 ? '2×2' : '1×1'}) • [${leftEnd} | ${rightEnd}]`;
-        }
-      } else if (gameName === 'pool') {
-        updateAimAndCueVisual();
-        statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • المس مكان الإصابة لتحديد المسار`;
-      }
-
-      resetCameraView();
-      if (broadcast) {
-        broadcastSyncMessage({ type: 'switch_game', gameName, is2v2 });
-      }
-    }
-
-    btnChess.addEventListener('click', () => switchGame('chess', true));
-    btnDomino.addEventListener('click', () => switchGame('domino', true));
-    btnPool.addEventListener('click', () => switchGame('pool', true));
-    btnOverview.addEventListener('click', resetCameraView);
-
-    btnTeamMode.addEventListener('click', () => {
-      is2v2 = !is2v2;
-      btnTeamMode.textContent = is2v2 ? 'النظام: 2×2' : 'النظام: 1×1';
-      refreshHallUIAnd3D();
-      switchGame(activeGame, true);
-    });
-
-    btnInvite.addEventListener('click', async () => {
-      const inviteLink = window.location.href;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(inviteLink);
-        }
-      } catch (_) {}
-      statusEl.textContent = `تم نسخ رابط القاعة (${roomCode}) لإرساله للخصم`;
-    });
-
-    btnReset.addEventListener('click', () => {
-      if (activeGame === 'chess') initChess(true);
-      else if (activeGame === 'domino') initDomino(true);
-      else if (activeGame === 'pool') initPool(true);
-      resetCameraView();
-    });
-
-    // 9. التفاعل باللمس / النقر
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    const poolPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -ballCenterY);
-    let downXY = { x: 0, y: 0 };
-
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      downXY = { x: e.clientX, y: e.clientY };
-    });
-
-    renderer.domElement.addEventListener('dblclick', resetCameraView);
-
-    renderer.domElement.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downXY.x, e.clientY - downXY.y) > 8) return;
-
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-
-      if (activeGame === 'chess') {
-        const hits = raycaster.intersectObjects([...chessPiecesGroup.children, ...chessTiles], true);
-        if (hits.length === 0) return;
-        const { r, c } = hits[0].object.userData;
-        if (r === undefined || c === undefined) return;
-
-        if (chessSelected) {
-          const chosen = chessMoves.find((m) => m.r === r && m.c === c);
-          if (chosen) {
-            const fr = chessSelected.r;
-            const fc = chessSelected.c;
-            chessBoard[r][c] = chessBoard[fr][fc];
-            chessBoard[fr][fc] = null;
-            chessSelected = null;
-            chessMoves = [];
-            chessTurn = chessTurn === 'w' ? 'b' : 'w';
-            rebuildChessMeshes();
-            highlightChess();
-            statusEl.textContent = `الشطرنج (${is2v2 ? '2×2' : '1×1'}) • دور ${chessTurn === 'w' ? 'الفريق أ' : 'الفريق ب'}`;
-            broadcastSyncMessage({ type: 'chess_move', fr, fc, tr: r, tc: c });
-            return;
-          }
-        }
-
-        const piece = chessBoard[r][c];
-        if (piece && piece.color === chessTurn) {
-          chessSelected = { r, c };
-          chessMoves = getChessPseudoMoves(chessBoard, r, c);
-        } else {
-          chessSelected = null;
-          chessMoves = [];
-        }
-        highlightChess();
-      } else if (activeGame === 'domino') {
-        if (dominoGameOver || dominoTurn !== 'player') return;
-        const hits = raycaster.intersectObjects(dominoPiecesGroup.children, true);
-        if (hits.length === 0) return;
-        const d = hits[0].object.userData.domino;
-        if (!d || !playerHand.some((item) => item.id === d.id)) return;
-
-        if (selectedDomino && selectedDomino.id === d.id) {
-          if (placePieceOnChain(d)) {
-            playerHand = playerHand.filter((item) => item.id !== d.id);
-            selectedDomino = null;
-            broadcastSyncMessage({ type: 'domino_place', piece: d });
-            if (checkDominoEnd()) return;
-
-            if (connectionsByClient.size > 0) {
-              dominoTurn = 'ai';
-              layoutDominoes();
-              statusEl.textContent = 'الدومينو • بانتظار لعب الخصم...';
-            } else {
-              dominoTurn = 'ai';
-              layoutDominoes();
-              statusEl.textContent = 'الدومينو • دور الخصم...';
-              setTimeout(runAITurn, 500);
-            }
-          } else {
-            statusEl.textContent = `الدومينو • [${d.a}|${d.b}] لا يطابق [${leftEnd} | ${rightEnd}]`;
-          }
-        } else {
-          selectedDomino = d;
-          layoutDominoes();
-          statusEl.textContent = `الدومينو • اضغط ثانية لإنزال [${d.a}|${d.b}]`;
-        }
-      } else if (activeGame === 'pool') {
-        const cue = poolBalls.find((b) => b.isCue && !b.pocketed);
-        const anyMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
-        if (!cue || anyMoving) return;
-
-        const ballMeshes = poolBalls.filter((b) => !b.isCue && !b.pocketed).map((b) => b.mesh);
-        const ballHits = raycaster.intersectObjects(ballMeshes, false);
-
-        if (ballHits.length > 0) {
-          const hitBall = ballHits[0].object.userData.ball;
-          if (hitBall) {
-            targetHitPoint.set(hitBall.x, ballCenterY, hitBall.z);
-            hasHitTarget = true;
-            updateAimAndCueVisual();
-            statusEl.textContent = `البلياردو • تم تحديد الكرة (${hitBall.id}) مكان إصابة`;
-            return;
-          }
-        }
-
-        const hitPoint = new THREE.Vector3();
-        if (raycaster.ray.intersectPlane(poolPlane, hitPoint)) {
-          const clampedX = Math.max(-halfW + ballRadius, Math.min(halfW - ballRadius, hitPoint.x));
-          const clampedZ = Math.max(-halfL + ballRadius, Math.min(halfL - ballRadius, hitPoint.z));
-          targetHitPoint.set(clampedX, ballCenterY, clampedZ);
-          hasHitTarget = true;
-          updateAimAndCueVisual();
-          statusEl.textContent = 'البلياردو • تم تحديد نقطة الإصابة، اضبط القوة واضرب';
-        }
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    refreshHallUIAnd3D();
-    initChess(false);
-    initDomino(false);
-    initPool(false);
-    switchGame('chess', false);
-    initOnlineRoom();
-
-    const clock = new THREE.Clock();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      stepPoolPhysics(dt);
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
+
+    mixers.push(mixer);
+
+    model.userData.actions=actions;
+
+    model.userData.mixer=mixer;
+
+   }
+
+   assets[name]=model;
+
+   resolve(model);
+
+  },undefined,(error)=>{
+
+   console.warn('تعذر تحميل النموذج:',path,error);
+
+   resolve(null);
+
+  });
+
+ });
+
+}
+
+function addModel(name,x,z,scale=1,rotation=0){
+
+ const source=assets[name];
+
+ if(!source)return null;
+
+ const model=source.clone(true);
+
+ model.position.set(x,0,z);
+
+ model.rotation.y=rotation;
+
+ model.scale.multiplyScalar(scale);
+
+ scene.add(model);
+
+ return model;
+
+}
+
+// تحميل ملفات GLB من مجلد assets
+
+const modelFiles=[
+
+ ['farmer','assets/farmer.glb',1],
+
+ ['tractor','assets/tractor.glb',1],
+
+ ['cow','assets/cow.glb',1],
+
+ ['sheep','assets/sheep.glb',1],
+
+ ['chicken','assets/chicken.glb',1],
+
+ ['tree','assets/tree.glb',1],
+
+ ['house','assets/house.glb',1],
+
+ ['barn','assets/barn.glb',1]
+
+];
+
+await Promise.all(
+
+ modelFiles.map(item=>loadModel(...item))
+
+);
+
+// إضافة البيئة
+
+addModel('house',25,25,1,Math.PI/2);
+
+addModel('barn',-25,30,1,0);
+
+// الأشجار
+
+for(let i=0;i<35;i++){
+
+ const x=(Math.random()-.5)*240;
+
+ const z=(Math.random()-.5)*240;
+
+ if(Math.abs(x)<15 || Math.abs(z)<12)continue;
+
+ addModel('tree',x,z,0.8+Math.random()*.5,Math.random()*6);
+
+}
+
+// الحيوانات
+
+const animals=[];
+
+function createAnimal(type,x,z){
+
+ const model=addModel(type,x,z,1,Math.random()*6.28);
+
+ if(model){
+
+  animals.push({
+
+   model,
+
+   origin:new THREE.Vector3(x,0,z),
+
+   target:new THREE.Vector3(x,0,z),
+
+   speed:1+Math.random()
+
+  });
+
+ }
+
+}
+
+for(let i=0;i<5;i++){
+
+ createAnimal('cow',-35+i*5,15);
+
+ createAnimal('sheep',35+i*4,30);
+
+ createAnimal('chicken',15+i*3,-25);
+
+}
+
+// اللاعب
+
+const player=new THREE.Group();
+
+scene.add(player);
+
+player.position.set(0,0,5);
+
+let farmer=null;
+
+if(assets.farmer){
+
+ farmer=assets.farmer.clone(true);
+
+ farmer.position.set(0,0,0);
+
+ player.add(farmer);
+
+ if(farmer.userData.actions){
+
+  farmer.userData.actions[0]?.play();
+
+ }
+
+}else{
+
+ showMessage('ضع ملف farmer.glb داخل مجلد assets');
+
+}
+
+// الجرار
+
+let tractor=null;
+
+let driving=false;
+
+if(assets.tractor){
+
+ tractor=assets.tractor.clone(true);
+
+ tractor.position.set(8,0,5);
+
+ tractor.scale.multiplyScalar(1);
+
+ scene.add(tractor);
+
+}
+
+// تحكم اللاعب
+
+const keys={};
+
+let joyX=0,joyY=0;
+
+let running=false;
+
+let yaw=0;
+
+let cameraDistance=8;
+
+let cameraHeight=4;
+
+let cameraMode=0;
+
+addEventListener('keydown',e=>{
+
+ keys[e.key.toLowerCase()]=true;
+
+ if(e.key.toLowerCase()==='e')interact();
+
+});
+
+addEventListener('keyup',e=>{
+
+ keys[e.key.toLowerCase()]=false;
+
+});
+
+// عصا الهاتف
+
+const stick=document.getElementById('stick');
+
+const knob=document.getElementById('knob');
+
+let stickActive=false;
+
+stick.addEventListener('pointerdown',e=>{
+
+ stickActive=true;
+
+ stick.setPointerCapture(e.pointerId);
+
+ moveStick(e);
+
+});
+
+stick.addEventListener('pointermove',e=>{
+
+ if(stickActive)moveStick(e);
+
+});
+
+stick.addEventListener('pointerup',()=>{
+
+ stickActive=false;
+
+ joyX=0;joyY=0;
+
+ knob.style.transform='translate(0,0)';
+
+});
+
+stick.addEventListener('pointercancel',()=>{
+
+ stickActive=false;joyX=0;joyY=0;
+
+ knob.style.transform='translate(0,0)';
+
+});
+
+function moveStick(e){
+
+ const rect=stick.getBoundingClientRect();
+
+ let x=e.clientX-(rect.left+rect.width/2);
+
+ let y=e.clientY-(rect.top+rect.height/2);
+
+ const max=38;
+
+ const length=Math.hypot(x,y);
+
+ if(length>max){x=x/length*max;y=y/length*max}
+
+ joyX=x/max;
+
+ joyY=y/max;
+
+ knob.style.transform=`translate(${x}px,${y}px)`;
+
+}
+
+document.getElementById('run').addEventListener('pointerdown',()=>{
+
+ running=true;
+
+});
+
+document.getElementById('run').addEventListener('pointerup',()=>{
+
+ running=false;
+
+});
+
+document.getElementById('run').addEventListener('pointerleave',()=>{
+
+ running=false;
+
+});
+
+document.getElementById('jump').onclick=()=>{
+
+ showMessage('القفز قيد التطوير');
+
+};
+
+document.getElementById('camera').onclick=()=>{
+
+ cameraMode=(cameraMode+1)%2;
+
+ cameraDistance=cameraMode===0?8:13;
+
+ showMessage('تم تغيير زاوية الكاميرا');
+
+};
+
+document.getElementById('interact').onclick=interact;
+
+function interact(){
+
+ if(!driving && tractor &&
+
+    player.position.distanceTo(tractor.position)<7){
+
+  driving=true;
+
+  showMessage('أنت الآن تقود الجرار');
+
+  document.getElementById('vehicle').textContent='الجرار';
+
+ }else if(driving){
+
+  driving=false;
+
+  showMessage('خرجت من الجرار');
+
+  document.getElementById('vehicle').textContent='على الأقدام';
+
+ }else{
+
+  showMessage('اقترب من الجرار أو أحد عناصر المزرعة');
+
+ }
+
+}
+
+// تدوير الكاميرا باللمس والماوس
+
+let dragging=false,lastX=0,lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+
+ dragging=true;
+
+ lastX=e.clientX;
+
+ lastY=e.clientY;
+
+});
+
+addEventListener('pointerup',()=>dragging=false);
+
+addEventListener('pointermove',e=>{
+
+ if(!dragging)return;
+
+ const dx=e.clientX-lastX;
+
+ const dy=e.clientY-lastY;
+
+ yaw-=dx*.006;
+
+ cameraHeight=THREE.MathUtils.clamp(
+
+  cameraHeight+dy*.02,2,10
+
+ );
+
+ lastX=e.clientX;
+
+ lastY=e.clientY;
+
+});
+
+// حركة الحيوانات
+
+function updateAnimals(delta){
+
+ for(const animal of animals){
+
+  const m=animal.model;
+
+  if(m.position.distanceTo(animal.target)<1){
+
+   animal.target.set(
+
+    animal.origin.x+(Math.random()-.5)*18,
+
+    0,
+
+    animal.origin.z+(Math.random()-.5)*18
+
+   );
+
+  }
+
+  const direction=new THREE.Vector3()
+
+   .subVectors(animal.target,m.position);
+
+  direction.y=0;
+
+  if(direction.length()>0.1){
+
+   direction.normalize();
+
+   m.position.addScaledVector(direction,delta*animal.speed);
+
+   m.rotation.y=Math.atan2(direction.x,direction.z);
+
+  }
+
+ }
+
+}
+
+// الساعة
+
+let gameTime=8;
+
+function updateTime(delta){
+
+ gameTime+=delta*.025;
+
+ if(gameTime>=24)gameTime=0;
+
+ const hours=Math.floor(gameTime);
+
+ const minutes=Math.floor((gameTime-hours)*60);
+
+ document.getElementById('clock').textContent=
+
+  String(hours).padStart(2,'0')+':'+
+
+  String(minutes).padStart(2,'0');
+
+ const daylight=Math.max(0,Math.sin((gameTime-6)/12*Math.PI));
+
+ sun.intensity=.25+daylight*2.8;
+
+ hemi.intensity=.35+daylight*1.65;
+
+}
+
+// تحديث اللعبة
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ const delta=Math.min(clock.getDelta(),.05);
+
+ mixers.forEach(m=>m.update(delta));
+
+ updateAnimals(delta);
+
+ updateTime(delta);
+
+ let forward=0,side=0;
+
+ if(keys.w||keys.arrowup)forward+=1;
+
+ if(keys.s||keys.arrowdown)forward-=1;
+
+ if(keys.a||keys.arrowleft)side-=1;
+
+ if(keys.d||keys.arrowright)side+=1;
+
+ forward+=-joyY;
+
+ side+=joyX;
+
+ const inputLength=Math.hypot(forward,side);
+
+ if(inputLength>1){
+
+  forward/=inputLength;
+
+  side/=inputLength;
+
+ }
+
+ const speed=driving?18:(running||keys.shift?9:4.5);
+
+ const direction=new THREE.Vector3(
+
+  Math.sin(yaw),0,Math.cos(yaw)
+
+ );
+
+ const right=new THREE.Vector3(
+
+  Math.cos(yaw),0,-Math.sin(yaw)
+
+ );
+
+ const movement=new THREE.Vector3()
+
+  .addScaledVector(direction,forward)
+
+  .addScaledVector(right,side);
+
+ if(movement.length()>0){
+
+  movement.normalize();
+
+  const active=driving?tractor:player;
+
+  active.position.addScaledVector(movement,delta*speed);
+
+  active.rotation.y=Math.atan2(movement.x,movement.z);
+
+ }
+
+ if(driving && tractor){
+
+  player.position.copy(tractor.position);
+
+  player.position.y=0;
+
+ }
+
+ // كاميرا خلف اللاعب
+
+ const target=driving&&tractor?tractor.position:player.position;
+
+ const cameraOffset=new THREE.Vector3(
+
+  Math.sin(yaw)*cameraDistance,
+
+  cameraHeight,
+
+  Math.cos(yaw)*cameraDistance
+
+ );
+
+ const desired=target.clone().add(cameraOffset);
+
+ camera.position.lerp(desired,.09);
+
+ camera.lookAt(target.x,target.y+1.7,target.z);
+
+ renderer.render(scene,camera);
+
+}
+
+animate();
+
+addEventListener('resize',()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+
+});
+
+showMessage('المزرعة جاهزة للاستكشاف');
+
+</script>
+
 </body>
+
 </html>
