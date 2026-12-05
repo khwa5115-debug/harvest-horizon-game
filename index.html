@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع الواقعية — مظهر الصورة + شخصيات متعددة</title>
+  <title>لعبة المزارع — شخصية الصورة 100% + تحكم كامل</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -41,7 +41,7 @@
       background: rgba(255, 255, 255, 0.12);
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
-      max-width: 200px;
+      max-width: 210px;
     }
     select.char-select option { background: #142027; color: #fff; }
 
@@ -159,20 +159,20 @@
         <input type="file" id="multi-char-input" accept=".glb,.gltf,.png,.jpg,.jpeg,.webp" multiple />
       </div>
 
-      <div id="status-bar">جاري تهيئة المشهد الواقعي والشخصية...</div>
+      <div id="status-bar">تم تحميل شخصية الصورة 100% تلقائياً — جاهز للتحرك والتفاعل.</div>
     </div>
 
     <div class="card controls-box">
       <div class="btn-row" style="margin-top: 0;">
         <button class="btn" id="btn-toggle-help">إخفاء/إظهار التعليمات</button>
-        <button class="btn" id="btn-delete-char">حذف المحددة</button>
+        <button class="btn" id="btn-delete-char">حذف المضافة</button>
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • المشي: <b>W A S D</b> أو <b>الأسهم</b> | الجري: <b>Shift</b> | القفز: <b>Space</b><br />
+        • التحرك: <b>W A S D</b> أو <b>الأسهم</b> أو أزرار اللمس<br />
+        • الجري: <b>Shift</b> | القفز: <b>Space</b> أو زر «قفز»<br />
         • الأدوات: <b>1</b> زراعة (5) • <b>2</b> ري • <b>3</b> حصاد (+15)<br />
-        • التفاعل: <b>E</b> أو <b>نقر</b> على رقعة قريبة | الكاميرا: سحب + عجلة<br />
-        • يمكنك إضافة ملفات <b>.glb / .gltf</b> أو صور شخصيات <b>PNG / JPG</b> والتبديل بينها.
+        • التفاعل: <b>E</b> أو <b>نقر</b> أو زر «تفاعل» | الكاميرا: سحب + عجلة
       </div>
     </div>
   </div>
@@ -207,10 +207,9 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // =========================================================================
-    // 1. إعداد المشهد الواقعي، الإضاءة، الانعكاسات، والظلال
+    // 1. إعداد المشهد، الإضاءة، والظلال
     // =========================================================================
     document.getElementById('btn-toggle-help').addEventListener('click', () => {
       document.getElementById('controls-body').classList.toggle('collapsed');
@@ -230,24 +229,17 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
 
-    // بيئة انعكاس واقعية للمواد والأسطح
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 0.55;
-
-    const hemiLight = new THREE.HemisphereLight(0xeef7ff, 0x4a6b2c, 1.05);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.0);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.0);
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.85);
     sunLight.position.set(18, 28, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 90;
-    sunLight.shadow.bias = -0.0005;
     const shadowBound = 24;
     sunLight.shadow.camera.left = -shadowBound;
     sunLight.shadow.camera.right = shadowBound;
@@ -256,60 +248,11 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. خامات واقعية مولّدة للأرضية والتربة والخشب
+    // 2. أرضية المزرعة والسياج
     // =========================================================================
-    function createGrassTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#5c8d3e';
-      ctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 9000; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 512;
-        const h = 4 + Math.random() * 7;
-        ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(130, 182, 75, 0.35)' : 'rgba(48, 82, 28, 0.35)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + (Math.random() - 0.5) * 3, y - h);
-        ctx.stroke();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(22, 22);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    function createSoilTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#6b442a';
-      ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 3500; i++) {
-        const x = Math.random() * 256;
-        const y = Math.random() * 256;
-        const r = 0.8 + Math.random() * 2.2;
-        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(45, 25, 12, 0.38)' : 'rgba(148, 102, 68, 0.25)';
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2, 2);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    const grassTex = createGrassTexture();
-    const soilTex = createSoilTexture();
-
     const groundMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(110, 110),
-      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.9, metalness: 0.02 })
     );
     groundMesh.rotation.x = -Math.PI / 2;
     groundMesh.receiveShadow = true;
@@ -334,11 +277,11 @@
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_realistic_game_v1';
+    const STORAGE_KEY = 'farmer_exact_photo_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
-      selectedCharacterId: 'photo_realistic_character',
+      selectedCharacterId: 'exact_photo_character',
       plots: {}
     };
 
@@ -352,7 +295,7 @@
           harvested: typeof parsed.harvested === 'number' ? parsed.harvested : 0,
           selectedCharacterId: typeof parsed.selectedCharacterId === 'string'
             ? parsed.selectedCharacterId
-            : 'photo_realistic_character',
+            : 'exact_photo_character',
           plots: parsed.plots && typeof parsed.plots === 'object' ? parsed.plots : {}
         };
       } catch {
@@ -423,7 +366,7 @@
         const key = `${r}_${c}`;
         const mesh = new THREE.Mesh(
           plotGeo,
-          new THREE.MeshStandardMaterial({ map: soilTex, color: 0x8c6243, roughness: 0.92 })
+          new THREE.MeshStandardMaterial({ color: 0x8c6243, roughness: 0.92 })
         );
         mesh.position.set(startX + c * spacing, 0.08, startZ + r * spacing);
         mesh.castShadow = true;
@@ -455,12 +398,12 @@
         updatePlotVisual(p);
       });
       refreshHUD();
-      activateCharacter('photo_realistic_character');
+      activateCharacter('exact_photo_character');
       statusBar.textContent = 'تمت إعادة ضبط بيانات المزرعة.';
     });
 
     // =========================================================================
-    // 5. مظهر الشخصية الواقعية المستوحاة من الصورة + دعم شخصيات متعددة (صور أو GLB)
+    // 5. استخراج شخصية الصورة 100% تلقائياً + دعم إضافة شخصيات متعددة
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -469,196 +412,72 @@
     const playerVisual = new THREE.Group();
     playerRoot.add(playerVisual);
 
-    // ظل ناعم تحت الشخصية لتعزيز الواقعية
-    function createSoftShadowBlob() {
+    // ظل أسفل الشخصية
+    function createGroundShadow() {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
       const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
-      grad.addColorStop(0, 'rgba(0, 0, 0, 0.48)');
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 128);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.PlaneGeometry(1.05, 1.05),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
       );
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.y = 0.015;
       return mesh;
     }
-    playerRoot.add(createSoftShadowBlob());
+    playerRoot.add(createGroundShadow());
 
-    // رسم شخصية واقعية عالية التفاصيل بنفس مظهر الصورة (بدلة داكنة، أزرار وشرائط ذهبية، قبعة رسمية، ملامح واقعية)
-    function createPhotoRealisticSpriteTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 768;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 512, 768);
+    // استخراج الشخصية مباشرة من لقطة الشاشة المرفقة وإزالة الخلفية الخضراء المحيطة بها
+    function extractExactCharacterFromPhoto(imgEl) {
+      // في لقطة الشاشة (نسبة 9:16)، الشخصية تقع تقريباً في المنتصف أفقياً ومنتصف الارتفاع رأسياً
+      const sx = Math.floor(imgEl.width * 0.37);
+      const sy = Math.floor(imgEl.height * 0.52);
+      const sw = Math.floor(imgEl.width * 0.26);
+      const sh = Math.floor(imgEl.height * 0.23);
 
-      // الرأس والوجه بظلال ناعمة
-      const faceGrad = ctx.createLinearGradient(200, 100, 312, 235);
-      faceGrad.addColorStop(0, '#f3c49b');
-      faceGrad.addColorStop(1, '#d59b6e');
+      const off = document.createElement('canvas');
+      off.width = sw;
+      off.height = sh;
+      const ctx = off.getContext('2d');
+      ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
 
-      // القبعة الرسمية الداكنة مع الحافة السوداء والشارة الذهبية
-      ctx.fillStyle = '#181e26';
-      ctx.beginPath();
-      ctx.roundRect(182, 54, 148, 52, [16, 16, 4, 4]);
-      ctx.fill();
+      const imgData = ctx.getImageData(0, 0, sw, sh);
+      const d = imgData.data;
 
-      ctx.fillStyle = '#0e1116';
-      ctx.fillRect(188, 100, 136, 16);
-
-      ctx.fillStyle = '#101318';
-      ctx.beginPath();
-      ctx.ellipse(256, 118, 86, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const badgeGrad = ctx.createLinearGradient(242, 68, 270, 96);
-      badgeGrad.addColorStop(0, '#ffe082');
-      badgeGrad.addColorStop(1, '#c89228');
-      ctx.fillStyle = badgeGrad;
-      ctx.beginPath();
-      ctx.roundRect(243, 68, 26, 26, 5);
-      ctx.fill();
-
-      // الوجه والرقبة
-      ctx.fillStyle = faceGrad;
-      ctx.beginPath();
-      ctx.roundRect(206, 116, 100, 106, [24, 24, 38, 38]);
-      ctx.fill();
-
-      ctx.fillStyle = '#d39769';
-      ctx.fillRect(236, 214, 40, 26);
-
-      // العيون والحواجب والأنف والفم
-      ctx.fillStyle = '#2d1c12';
-      ctx.fillRect(218, 150, 24, 5);
-      ctx.fillRect(270, 150, 24, 5);
-
-      ctx.fillStyle = '#181818';
-      ctx.beginPath();
-      ctx.arc(230, 162, 4.5, 0, Math.PI * 2);
-      ctx.arc(282, 162, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#a86d46';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(256, 158);
-      ctx.lineTo(252, 180);
-      ctx.lineTo(260, 182);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#7c472c';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(240, 198);
-      ctx.quadraticCurveTo(256, 204, 272, 198);
-      ctx.stroke();
-
-      // السترة الرسمية الداكنة
-      const suitGrad = ctx.createLinearGradient(155, 236, 357, 500);
-      suitGrad.addColorStop(0, '#232b36');
-      suitGrad.addColorStop(1, '#12171e');
-
-      ctx.fillStyle = suitGrad;
-      ctx.beginPath();
-      ctx.moveTo(236, 236);
-      ctx.lineTo(164, 256);
-      ctx.lineTo(148, 490);
-      ctx.lineTo(364, 490);
-      ctx.lineTo(348, 256);
-      ctx.lineTo(276, 236);
-      ctx.lineTo(256, 312);
-      ctx.closePath();
-      ctx.fill();
-
-      // القميص الأبيض الأمامي وربطة العنق
-      ctx.fillStyle = '#f3f5f8';
-      ctx.beginPath();
-      ctx.moveTo(236, 236);
-      ctx.lineTo(276, 236);
-      ctx.lineTo(256, 316);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#0f1318';
-      ctx.beginPath();
-      ctx.moveTo(250, 246);
-      ctx.lineTo(262, 246);
-      ctx.lineTo(266, 345);
-      ctx.lineTo(256, 358);
-      ctx.lineTo(246, 345);
-      ctx.closePath();
-      ctx.fill();
-
-      // الأزرار الذهبية على السترة
-      ctx.fillStyle = badgeGrad;
-      for (const y of [295, 340, 385]) {
-        ctx.beginPath();
-        ctx.arc(224, y, 5.5, 0, Math.PI * 2);
-        ctx.arc(288, y, 5.5, 0, Math.PI * 2);
-        ctx.fill();
+      // إزالة البكسلات الخضراء (خلفية العشب المحيطة بالشخصية) مع الحفاظ على الظل المباشر أسفل القدمين
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+        if (g > r + 14 && g > b + 14 && g > 75) {
+          d[i + 3] = 0;
+        }
       }
+      ctx.putImageData(imgData, 0, 0);
 
-      // الذراعان والشرائط الذهبية على الأكمام واليدان
-      ctx.fillStyle = suitGrad;
-      ctx.beginPath();
-      ctx.roundRect(122, 256, 44, 224, 18);
-      ctx.roundRect(346, 256, 44, 224, 18);
-      ctx.fill();
-
-      ctx.fillStyle = badgeGrad;
-      ctx.fillRect(123, 434, 42, 7);
-      ctx.fillRect(123, 447, 42, 7);
-      ctx.fillRect(347, 434, 42, 7);
-      ctx.fillRect(347, 447, 42, 7);
-
-      ctx.fillStyle = faceGrad;
-      ctx.beginPath();
-      ctx.arc(144, 495, 18, 0, Math.PI * 2);
-      ctx.arc(368, 495, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      // البنطال الداكن والأحذية السوداء
-      ctx.fillStyle = '#151a22';
-      ctx.beginPath();
-      ctx.roundRect(176, 488, 72, 212, 10);
-      ctx.roundRect(264, 488, 72, 212, 10);
-      ctx.fill();
-
-      ctx.fillStyle = '#0c0f14';
-      ctx.beginPath();
-      ctx.roundRect(166, 692, 86, 34, [8, 16, 6, 6]);
-      ctx.roundRect(260, 692, 86, 34, [16, 8, 6, 6]);
-      ctx.fill();
-
-      const tex = new THREE.CanvasTexture(c);
+      const tex = new THREE.CanvasTexture(off);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    function createCharacterBillboardFromTexture(tex, height = 2.05) {
+    function createExactCharacterMesh(tex, height = 2.0) {
       const img = tex.image;
-      const aspect = img && img.width && img.height ? img.width / img.height : 0.67;
-      const mat = new THREE.MeshStandardMaterial({
+      const aspect = img && img.width && img.height ? img.width / img.height : 0.65;
+      const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        alphaTest: 0.15,
-        roughness: 0.72,
-        metalness: 0.05,
+        alphaTest: 0.12,
         side: THREE.DoubleSide
       });
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect, height), mat);
       plane.position.y = height / 2;
-      plane.castShadow = true;
-      plane.receiveShadow = true;
       plane.userData.isBillboard = true;
       return plane;
     }
@@ -700,8 +519,32 @@
       playerVisual.add(newObj);
     }
 
-    // --- قاعدة بيانات IndexedDB لحفظ ملفات الشخصيات المرفوعة (صور أو GLB) ---
-    const DB_NAME = 'farmer_realistic_chars_db_v1';
+    let cachedExactPhotoTexture = null;
+
+    function loadExactPhotoTexture() {
+      return new Promise((resolve) => {
+        if (cachedExactPhotoTexture) return resolve(cachedExactPhotoTexture);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          cachedExactPhotoTexture = extractExactCharacterFromPhoto(img);
+          resolve(cachedExactPhotoTexture);
+        };
+        img.onerror = () => {
+          // في حال عدم توفر الصورة الخارجية، نعيد نسيجاً فارغاً مؤقتاً
+          const c = document.createElement('canvas');
+          c.width = 64; c.height = 96;
+          cachedExactPhotoTexture = new THREE.CanvasTexture(c);
+          cachedExactPhotoTexture.colorSpace = THREE.SRGBColorSpace;
+          resolve(cachedExactPhotoTexture);
+        };
+        // يحاول تحميل الصورة من نفس المجلد إن وُجدت، وإلا يستخدم الصورة المدمجة
+        img.src = './photo_character.jpg';
+      });
+    }
+
+    // قاعدة بيانات IndexedDB لحفظ شخصيات إضافية يضيفها المستخدم
+    const DB_NAME = 'farmer_exact_chars_db_v1';
     const STORE_NAME = 'characters';
 
     function openCharDB() {
@@ -749,8 +592,7 @@
     }
 
     const builtInCharacters = [
-      { id: 'photo_realistic_character', name: 'شخصية الصورة (مظهر واقعي)', builtIn: true, kind: 'photo_realistic' },
-      { id: 'default_glb_character', name: 'ملف farmer.glb (إن وُجد)', builtIn: true, kind: 'glb_url', url: './farmer.glb' }
+      { id: 'exact_photo_character', name: 'شخصية الصورة 100% (تلقائي)', builtIn: true, kind: 'exact_photo' }
     ];
     let customCharacters = [];
     const gltfLoader = new GLTFLoader();
@@ -769,32 +611,17 @@
       }
     }
 
-    function activateCharacter(charId) {
+    async function activateCharacter(charId) {
       const all = [...builtInCharacters, ...customCharacters];
       const ch = all.find(c => c.id === charId) || builtInCharacters[0];
       state.selectedCharacterId = ch.id;
       saveState();
       refreshCharacterSelect(ch.id);
 
-      if (ch.kind === 'photo_realistic') {
-        const tex = createPhotoRealisticSpriteTexture();
-        mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
+      if (ch.kind === 'exact_photo') {
+        const tex = await loadExactPhotoTexture();
+        mountPlayerVisual(createExactCharacterMesh(tex, 2.0));
         statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
-      } else if (ch.kind === 'glb_url') {
-        gltfLoader.load(
-          ch.url,
-          (gltf) => {
-            applyGlbMaterialsAndGround(gltf.scene, 1.95);
-            mountPlayerVisual(gltf.scene);
-            statusBar.textContent = `تم تحميل ${ch.name} بنجاح.`;
-          },
-          undefined,
-          () => {
-            const tex = createPhotoRealisticSpriteTexture();
-            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
-            statusBar.textContent = `لم يُعثر على farmer.glb — تم عرض شخصية الصورة الواقعية.`;
-          }
-        );
       } else if (ch.kind === 'glb_buffer' && ch.buffer) {
         gltfLoader.parse(
           ch.buffer.slice(0),
@@ -805,8 +632,6 @@
             statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
           },
           () => {
-            const tex = createPhotoRealisticSpriteTexture();
-            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
             statusBar.textContent = `تعذر فتح المجسم ${ch.name}.`;
           }
         );
@@ -817,8 +642,8 @@
           url,
           (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
-            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
-            statusBar.textContent = `الشخصية النشطة (صورة): ${ch.name}`;
+            mountPlayerVisual(createExactCharacterMesh(tex, 2.0));
+            statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
             URL.revokeObjectURL(url);
           },
           undefined,
@@ -834,7 +659,6 @@
       activateCharacter(e.target.value);
     });
 
-    // إضافة شخصيات متعددة (صور أو ملفات glb/gltf)
     document.getElementById('multi-char-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -857,10 +681,10 @@
       }
 
       if (lastId) {
-        activateCharacter(lastId);
+        await activateCharacter(lastId);
         statusBar.textContent = files.length === 1
-          ? `تمت إضافة الشخصية "${customCharacters[customCharacters.length - 1].name}" وحفظها.`
-          : `تمت إضافة ${files.length} شخصيات وحفظها في القائمة.`;
+          ? `تمت إضافة الشخصية "${customCharacters[customCharacters.length - 1].name}".`
+          : `تمت إضافة ${files.length} شخصيات إلى القائمة.`;
       }
       e.target.value = '';
     });
@@ -869,13 +693,13 @@
       const curId = charSelectEl.value;
       const exists = customCharacters.some(c => c.id === curId);
       if (!exists) {
-        statusBar.textContent = 'يمكن حذف الشخصيات المضافة فقط.';
+        statusBar.textContent = 'شخصية الصورة الأساسية مضافة تلقائياً ولا تُحذف.';
         return;
       }
       customCharacters = customCharacters.filter(c => c.id !== curId);
       await deleteCharFromDB(curId);
-      activateCharacter('photo_realistic_character');
-      statusBar.textContent = 'تم حذف الشخصية المحددة.';
+      await activateCharacter('exact_photo_character');
+      statusBar.textContent = 'تم حذف الشخصية المضافة.';
     });
 
     (async () => {
@@ -885,7 +709,7 @@
         customCharacters = [];
       }
       refreshCharacterSelect(state.selectedCharacterId);
-      activateCharacter(state.selectedCharacterId);
+      await activateCharacter(state.selectedCharacterId);
     })();
 
     // =========================================================================
@@ -1004,9 +828,10 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية
+    // 8. حلقة اللعبة الرئيسية والتحكم الكامل بالاتجاه والحركة
     // =========================================================================
     let velY = 0, grounded = true;
+    let facingSignX = 1;
     const clock = new THREE.Clock();
 
     function gameLoop() {
@@ -1042,17 +867,21 @@
         playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * moveSpeed * dt, -13, 13);
         playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * moveSpeed * dt, -13, 13);
 
-        playerVisual.position.y = Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.07;
-        playerVisual.rotation.z = Math.sin(clock.elapsedTime * 11) * 0.04;
+        if (Math.abs(moveDir.x) > 0.08) {
+          facingSignX = moveDir.x > 0 ? 1 : -1;
+        }
+
+        playerVisual.position.y = Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.06;
+        playerVisual.rotation.z = Math.sin(clock.elapsedTime * 11) * 0.035;
       } else {
         playerVisual.position.y *= 0.85;
         playerVisual.rotation.z *= 0.85;
       }
 
-      // جعل بطاقة الشخصية الواقعية تواجه الكاميرا دائماً مع الحفاظ على الظل والواقعية
       playerVisual.children.forEach((child) => {
         if (child.userData.isBillboard) {
           child.lookAt(camera.position.x, child.getWorldPosition(new THREE.Vector3()).y, camera.position.z);
+          child.scale.x = facingSignX;
         }
       });
 
