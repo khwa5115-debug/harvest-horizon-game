@@ -2,48 +2,66 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لعبة المزارع الكاملة — مجسم glTF + تحكم اللاعب + نظام المزرعة</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة المزارع الواقعية — مظهر الصورة + شخصيات متعددة</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { overflow: hidden; background: #141e24; color: #f8fafc; user-select: none; }
+    body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
     #game-canvas { width: 100vw; height: 100vh; display: block; }
 
     .hud-top {
-      position: fixed; top: 14px; right: 14px; left: 14px;
+      position: fixed; top: 10px; right: 10px; left: 10px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 12px; z-index: 20; pointer-events: none;
+      gap: 8px; z-index: 20; pointer-events: none; flex-wrap: wrap;
     }
     .card {
-      background: rgba(15, 23, 28, 0.82);
-      backdrop-filter: blur(10px);
+      background: rgba(12, 19, 24, 0.84);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      padding: 12px 16px;
+      border-radius: 13px;
+      padding: 10px 12px;
       pointer-events: auto;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
     }
-    .stats-row { display: flex; gap: 18px; font-size: 15px; font-weight: 700; flex-wrap: wrap; }
+    .stats-row { display: flex; gap: 12px; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
     .stat-coins span { color: #ffd166; }
     .stat-harvest span { color: #7ae582; }
     .stat-plots span { color: #90e0ef; }
 
     #status-bar {
-      margin-top: 8px; font-size: 12.5px; color: #cbd5e1;
-      max-width: 460px; line-height: 1.5;
+      margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
+      max-width: 380px; line-height: 1.45;
     }
 
+    .char-bar {
+      margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .char-label { font-size: 11.5px; color: #a8dadc; font-weight: 700; }
+    select.char-select {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
+      max-width: 200px;
+    }
+    select.char-select option { background: #142027; color: #fff; }
+
     .controls-box {
-      font-size: 12.5px; line-height: 1.7; color: #e2e8f0; max-width: 340px;
+      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 310px;
     }
-    .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .controls-body.collapsed { display: none; }
+    .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
     .btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff; padding: 5px 10px; border-radius: 8px;
-      cursor: pointer; font-size: 12px; transition: 0.15s;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff; padding: 5px 9px; border-radius: 8px;
+      cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.15s;
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-primary {
+      background: rgba(122, 229, 130, 0.2);
+      border-color: rgba(122, 229, 130, 0.55);
+      color: #d8f3dc;
+    }
     .btn-danger {
       background: rgba(239, 71, 111, 0.22);
       border-color: rgba(239, 71, 111, 0.5);
@@ -52,28 +70,29 @@
     .btn-danger:hover { background: rgba(239, 71, 111, 0.38); }
 
     .prompt-banner {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 28, 0.92);
-      border: 1px solid rgba(122, 229, 130, 0.6);
-      color: #fff; padding: 9px 18px; border-radius: 999px;
-      font-size: 14px; font-weight: 600; display: none; z-index: 20;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 19, 24, 0.94);
+      border: 1px solid rgba(122, 229, 130, 0.65);
+      color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; display: none; z-index: 20;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
     }
 
     .hotbar {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 10px; z-index: 20;
-      background: rgba(15, 23, 28, 0.86);
-      backdrop-filter: blur(10px);
-      padding: 8px 12px; border-radius: 16px;
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; z-index: 20;
+      background: rgba(12, 19, 24, 0.88);
+      backdrop-filter: blur(12px);
+      padding: 7px 10px; border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .tool-btn {
       background: rgba(255, 255, 255, 0.07);
       border: 2px solid transparent;
-      color: #fff; padding: 8px 14px; border-radius: 11px;
-      cursor: pointer; font-size: 14px; font-weight: 600;
-      display: flex; align-items: center; gap: 8px; transition: 0.15s;
+      color: #fff; padding: 7px 11px; border-radius: 10px;
+      cursor: pointer; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px; transition: 0.15s;
     }
     .tool-btn:hover { background: rgba(255, 255, 255, 0.15); }
     .tool-btn.active {
@@ -82,9 +101,34 @@
     }
     .key-tag {
       background: rgba(0, 0, 0, 0.45);
-      padding: 2px 7px; border-radius: 6px;
-      font-size: 12px; color: #a8dadc;
+      padding: 2px 6px; border-radius: 5px;
+      font-size: 11px; color: #a8dadc;
     }
+
+    .mobile-pad {
+      position: fixed; bottom: 82px; right: 12px;
+      display: none; grid-template-columns: repeat(3, 44px); gap: 5px;
+      z-index: 20;
+    }
+    .mobile-actions {
+      position: fixed; bottom: 82px; left: 12px;
+      display: none; flex-direction: column; gap: 6px;
+      z-index: 20;
+    }
+    .pad-btn {
+      background: rgba(12, 19, 24, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff; border-radius: 10px; height: 42px; min-width: 44px;
+      font-size: 14px; font-weight: 700; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .pad-btn:active { background: rgba(122, 229, 130, 0.35); }
+    @media (hover: none) and (pointer: coarse) {
+      .mobile-pad { display: grid; }
+      .mobile-actions { display: flex; }
+      .prompt-banner { bottom: 220px; }
+    }
+
     input[type="file"] { display: none; }
   </style>
 
@@ -105,25 +149,48 @@
       <div class="stats-row">
         <div class="stat-coins">العملات: <span id="hud-coins">0</span></div>
         <div class="stat-harvest">المحصود: <span id="hud-harvest">0</span></div>
-        <div class="stat-plots">الجاهز للحصاد: <span id="hud-ready">0</span></div>
+        <div class="stat-plots">الجاهز: <span id="hud-ready">0</span></div>
       </div>
-      <div id="status-bar">جاري تهيئة المشهد وتحميل مجسم المزارع...</div>
+
+      <div class="char-bar">
+        <span class="char-label">الشخصية:</span>
+        <select id="character-select" class="char-select" title="اختر شخصية"></select>
+        <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
+        <input type="file" id="multi-char-input" accept=".glb,.gltf,.png,.jpg,.jpeg,.webp" multiple />
+      </div>
+
+      <div id="status-bar">جاري تهيئة المشهد الواقعي والشخصية...</div>
     </div>
 
     <div class="card controls-box">
-      <strong>التحكم والإضافات:</strong><br />
-      • المشي: <b>W A S D</b> أو <b>الأسهم</b> | الجري: <b>Shift</b> | القفز: <b>Space</b><br />
-      • الأدوات: <b>1</b> زراعة (5 عملات) • <b>2</b> ري • <b>3</b> حصاد (+15 عملة)<br />
-      • التفاعل: <b>E</b> أو <b>نقر</b> على رقعة قريبة | الكاميرا: سحب بالماوس + عجلة الماوس
-      <div class="btn-row">
-        <label class="btn" for="glb-file-input">رفع ملف .glb / .gltf</label>
-        <input type="file" id="glb-file-input" accept=".glb,.gltf" />
-        <button class="btn btn-danger" id="btn-reset">إعادة ضبط الحفظ</button>
+      <div class="btn-row" style="margin-top: 0;">
+        <button class="btn" id="btn-toggle-help">إخفاء/إظهار التعليمات</button>
+        <button class="btn" id="btn-delete-char">حذف المحددة</button>
+        <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
+      </div>
+      <div class="controls-body" id="controls-body" style="margin-top: 6px;">
+        • المشي: <b>W A S D</b> أو <b>الأسهم</b> | الجري: <b>Shift</b> | القفز: <b>Space</b><br />
+        • الأدوات: <b>1</b> زراعة (5) • <b>2</b> ري • <b>3</b> حصاد (+15)<br />
+        • التفاعل: <b>E</b> أو <b>نقر</b> على رقعة قريبة | الكاميرا: سحب + عجلة<br />
+        • يمكنك إضافة ملفات <b>.glb / .gltf</b> أو صور شخصيات <b>PNG / JPG</b> والتبديل بينها.
       </div>
     </div>
   </div>
 
   <div class="prompt-banner" id="prompt-banner">اضغط E للتفاعل</div>
+
+  <div class="mobile-pad">
+    <div></div>
+    <button class="pad-btn" data-key="KeyW">▲</button>
+    <div></div>
+    <button class="pad-btn" data-key="KeyA">◀</button>
+    <button class="pad-btn" data-key="KeyS">▼</button>
+    <button class="pad-btn" data-key="KeyD">▶</button>
+  </div>
+  <div class="mobile-actions">
+    <button class="pad-btn" id="mobile-action-btn">تفاعل</button>
+    <button class="pad-btn" data-key="Space">قفز</button>
+  </div>
 
   <div class="hotbar">
     <button class="tool-btn active" data-tool="plant">
@@ -140,35 +207,47 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // =========================================================================
-    // 1. إعداد المشهد، الكاميرا، العارض، والإضاءة
+    // 1. إعداد المشهد الواقعي، الإضاءة، الانعكاسات، والظلال
     // =========================================================================
+    document.getElementById('btn-toggle-help').addEventListener('click', () => {
+      document.getElementById('controls-body').classList.toggle('collapsed');
+    });
+
     const canvas = document.getElementById('game-canvas');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8ecae6);
-    scene.fog = new THREE.FogExp2(0x8ecae6, 0.011);
+    scene.background = new THREE.Color(0x9ac7dd);
+    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.009);
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 250);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 0.95);
+    // بيئة انعكاس واقعية للمواد والأسطح
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.55;
+
+    const hemiLight = new THREE.HemisphereLight(0xeef7ff, 0x4a6b2c, 1.05);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff1d0, 1.65);
-    sunLight.position.set(16, 26, 14);
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.0);
+    sunLight.position.set(18, 28, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 85;
+    sunLight.shadow.camera.far = 90;
+    sunLight.shadow.bias = -0.0005;
     const shadowBound = 24;
     sunLight.shadow.camera.left = -shadowBound;
     sunLight.shadow.camera.right = shadowBound;
@@ -177,17 +256,66 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. أرضية المزرعة والبيئة المحيطة
+    // 2. خامات واقعية مولّدة للأرضية والتربة والخشب
     // =========================================================================
+    function createGrassTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#5c8d3e';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 9000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const h = 4 + Math.random() * 7;
+        ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(130, 182, 75, 0.35)' : 'rgba(48, 82, 28, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 3, y - h);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(22, 22);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSoilTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#6b442a';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3500; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = 0.8 + Math.random() * 2.2;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(45, 25, 12, 0.38)' : 'rgba(148, 102, 68, 0.25)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const grassTex = createGrassTexture();
+    const soilTex = createSoilTexture();
+
     const groundMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.9, metalness: 0.02 })
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92, metalness: 0.02 })
     );
     groundMesh.rotation.x = -Math.PI / 2;
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x8d5b4c, roughness: 0.85 });
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x7a4e3a, roughness: 0.85 });
     const postGeo = new THREE.BoxGeometry(0.26, 1.1, 0.26);
     for (let i = -14; i <= 14; i += 4) {
       const pNorth = new THREE.Mesh(postGeo, fenceMat);
@@ -204,12 +332,13 @@
     }
 
     // =========================================================================
-    // 3. حالة اللعبة والحفظ المحلي الدائم
+    // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_complete_game_v1';
+    const STORAGE_KEY = 'farmer_realistic_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
+      selectedCharacterId: 'photo_realistic_character',
       plots: {}
     };
 
@@ -221,6 +350,9 @@
         return {
           coins: typeof parsed.coins === 'number' ? parsed.coins : 25,
           harvested: typeof parsed.harvested === 'number' ? parsed.harvested : 0,
+          selectedCharacterId: typeof parsed.selectedCharacterId === 'string'
+            ? parsed.selectedCharacterId
+            : 'photo_realistic_character',
           plots: parsed.plots && typeof parsed.plots === 'object' ? parsed.plots : {}
         };
       } catch {
@@ -242,8 +374,7 @@
     function refreshHUD() {
       hudCoins.textContent = state.coins;
       hudHarvest.textContent = state.harvested;
-      const readyCount = plots.filter(p => p.data.state === 'ready').length;
-      hudReady.textContent = readyCount;
+      hudReady.textContent = plots.filter(p => p.data.state === 'ready').length;
     }
 
     // =========================================================================
@@ -251,41 +382,39 @@
     // =========================================================================
     const plots = [];
     const plotGeo = new THREE.BoxGeometry(2.1, 0.16, 2.1);
-    const cropGeo = new THREE.ConeGeometry(0.35, 0.9, 6);
-    const youngMat = new THREE.MeshStandardMaterial({ color: 0x80ed99, roughness: 0.6 });
-    const readyMat = new THREE.MeshStandardMaterial({ color: 0xffb703, roughness: 0.45 });
+    const cropGeo = new THREE.ConeGeometry(0.35, 0.92, 8);
+    const youngMat = new THREE.MeshStandardMaterial({ color: 0x74c69d, roughness: 0.58 });
+    const readyMat = new THREE.MeshStandardMaterial({ color: 0xf4a226, roughness: 0.42 });
 
     function updatePlotVisual(plot) {
       const { state: pState, progress } = plot.data;
       if (pState === 'empty') {
-        plot.mesh.material.color.setHex(0x7f5539);
+        plot.mesh.material.color.setHex(0x8c6243);
         plot.crop.visible = false;
       } else if (pState === 'planted') {
-        plot.mesh.material.color.setHex(0x582f0e);
+        plot.mesh.material.color.setHex(0x5c3a21);
         plot.crop.visible = true;
         plot.crop.material = youngMat;
         const s = Math.max(0.25, progress);
         plot.crop.scale.set(s, s, s);
-        plot.crop.position.y = 0.08 + 0.45 * s;
+        plot.crop.position.y = 0.08 + 0.46 * s;
       } else if (pState === 'watered') {
-        plot.mesh.material.color.setHex(0x3a1f0b);
+        plot.mesh.material.color.setHex(0x3b2312);
         plot.crop.visible = true;
         plot.crop.material = youngMat;
         const s = Math.max(0.35, progress);
         plot.crop.scale.set(s, s, s);
-        plot.crop.position.y = 0.08 + 0.45 * s;
+        plot.crop.position.y = 0.08 + 0.46 * s;
       } else if (pState === 'ready') {
-        plot.mesh.material.color.setHex(0x4a2511);
+        plot.mesh.material.color.setHex(0x4a2c16);
         plot.crop.visible = true;
         plot.crop.material = readyMat;
         plot.crop.scale.set(1.15, 1.25, 1.15);
-        plot.crop.position.y = 0.08 + 0.56;
+        plot.crop.position.y = 0.08 + 0.57;
       }
     }
 
-    const rows = 4;
-    const cols = 5;
-    const spacing = 2.6;
+    const rows = 4, cols = 5, spacing = 2.6;
     const startX = -((cols - 1) * spacing) / 2;
     const startZ = -((rows - 1) * spacing) / 2 - 2;
 
@@ -294,7 +423,7 @@
         const key = `${r}_${c}`;
         const mesh = new THREE.Mesh(
           plotGeo,
-          new THREE.MeshStandardMaterial({ color: 0x7f5539, roughness: 0.95 })
+          new THREE.MeshStandardMaterial({ map: soilTex, color: 0x8c6243, roughness: 0.92 })
         );
         mesh.position.set(startX + c * spacing, 0.08, startZ + r * spacing);
         mesh.castShadow = true;
@@ -326,11 +455,12 @@
         updatePlotVisual(p);
       });
       refreshHUD();
+      activateCharacter('photo_realistic_character');
       statusBar.textContent = 'تمت إعادة ضبط بيانات المزرعة.';
     });
 
     // =========================================================================
-    // 5. شخصية المزارع: تحميل glTF/GLB ومعالجة خامات diffuse / orm / normal
+    // 5. مظهر الشخصية الواقعية المستوحاة من الصورة + دعم شخصيات متعددة (صور أو GLB)
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -339,53 +469,210 @@
     const playerVisual = new THREE.Group();
     playerRoot.add(playerVisual);
 
-    function buildFallbackFarmer() {
-      const group = new THREE.Group();
-      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x2a9d8f, roughness: 0.7 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x264653, roughness: 0.8 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4a261, roughness: 0.6 });
-      const hatMat = new THREE.MeshStandardMaterial({ color: 0xe9c46a, roughness: 0.8 });
+    // ظل ناعم تحت الشخصية لتعزيز الواقعية
+    function createSoftShadowBlob() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.48)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 1.1),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.015;
+      return mesh;
+    }
+    playerRoot.add(createSoftShadowBlob());
 
-      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.35), pantsMat);
-      legs.position.y = 0.375;
-      legs.castShadow = true;
-      group.add(legs);
+    // رسم شخصية واقعية عالية التفاصيل بنفس مظهر الصورة (بدلة داكنة، أزرار وشرائط ذهبية، قبعة رسمية، ملامح واقعية)
+    function createPhotoRealisticSpriteTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 768);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.8, 0.38), shirtMat);
-      torso.position.y = 1.15;
-      torso.castShadow = true;
-      group.add(torso);
+      // الرأس والوجه بظلال ناعمة
+      const faceGrad = ctx.createLinearGradient(200, 100, 312, 235);
+      faceGrad.addColorStop(0, '#f3c49b');
+      faceGrad.addColorStop(1, '#d59b6e');
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), skinMat);
-      head.position.y = 1.8;
-      head.castShadow = true;
-      group.add(head);
+      // القبعة الرسمية الداكنة مع الحافة السوداء والشارة الذهبية
+      ctx.fillStyle = '#181e26';
+      ctx.beginPath();
+      ctx.roundRect(182, 54, 148, 52, [16, 16, 4, 4]);
+      ctx.fill();
 
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), hatMat);
-      brim.position.y = 2.02;
-      brim.castShadow = true;
-      group.add(brim);
+      ctx.fillStyle = '#0e1116';
+      ctx.fillRect(188, 100, 136, 16);
 
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.25, 20), hatMat);
-      crown.position.y = 2.15;
-      crown.castShadow = true;
-      group.add(crown);
+      ctx.fillStyle = '#101318';
+      ctx.beginPath();
+      ctx.ellipse(256, 118, 86, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      return group;
+      const badgeGrad = ctx.createLinearGradient(242, 68, 270, 96);
+      badgeGrad.addColorStop(0, '#ffe082');
+      badgeGrad.addColorStop(1, '#c89228');
+      ctx.fillStyle = badgeGrad;
+      ctx.beginPath();
+      ctx.roundRect(243, 68, 26, 26, 5);
+      ctx.fill();
+
+      // الوجه والرقبة
+      ctx.fillStyle = faceGrad;
+      ctx.beginPath();
+      ctx.roundRect(206, 116, 100, 106, [24, 24, 38, 38]);
+      ctx.fill();
+
+      ctx.fillStyle = '#d39769';
+      ctx.fillRect(236, 214, 40, 26);
+
+      // العيون والحواجب والأنف والفم
+      ctx.fillStyle = '#2d1c12';
+      ctx.fillRect(218, 150, 24, 5);
+      ctx.fillRect(270, 150, 24, 5);
+
+      ctx.fillStyle = '#181818';
+      ctx.beginPath();
+      ctx.arc(230, 162, 4.5, 0, Math.PI * 2);
+      ctx.arc(282, 162, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#a86d46';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(256, 158);
+      ctx.lineTo(252, 180);
+      ctx.lineTo(260, 182);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#7c472c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(240, 198);
+      ctx.quadraticCurveTo(256, 204, 272, 198);
+      ctx.stroke();
+
+      // السترة الرسمية الداكنة
+      const suitGrad = ctx.createLinearGradient(155, 236, 357, 500);
+      suitGrad.addColorStop(0, '#232b36');
+      suitGrad.addColorStop(1, '#12171e');
+
+      ctx.fillStyle = suitGrad;
+      ctx.beginPath();
+      ctx.moveTo(236, 236);
+      ctx.lineTo(164, 256);
+      ctx.lineTo(148, 490);
+      ctx.lineTo(364, 490);
+      ctx.lineTo(348, 256);
+      ctx.lineTo(276, 236);
+      ctx.lineTo(256, 312);
+      ctx.closePath();
+      ctx.fill();
+
+      // القميص الأبيض الأمامي وربطة العنق
+      ctx.fillStyle = '#f3f5f8';
+      ctx.beginPath();
+      ctx.moveTo(236, 236);
+      ctx.lineTo(276, 236);
+      ctx.lineTo(256, 316);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0f1318';
+      ctx.beginPath();
+      ctx.moveTo(250, 246);
+      ctx.lineTo(262, 246);
+      ctx.lineTo(266, 345);
+      ctx.lineTo(256, 358);
+      ctx.lineTo(246, 345);
+      ctx.closePath();
+      ctx.fill();
+
+      // الأزرار الذهبية على السترة
+      ctx.fillStyle = badgeGrad;
+      for (const y of [295, 340, 385]) {
+        ctx.beginPath();
+        ctx.arc(224, y, 5.5, 0, Math.PI * 2);
+        ctx.arc(288, y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // الذراعان والشرائط الذهبية على الأكمام واليدان
+      ctx.fillStyle = suitGrad;
+      ctx.beginPath();
+      ctx.roundRect(122, 256, 44, 224, 18);
+      ctx.roundRect(346, 256, 44, 224, 18);
+      ctx.fill();
+
+      ctx.fillStyle = badgeGrad;
+      ctx.fillRect(123, 434, 42, 7);
+      ctx.fillRect(123, 447, 42, 7);
+      ctx.fillRect(347, 434, 42, 7);
+      ctx.fillRect(347, 447, 42, 7);
+
+      ctx.fillStyle = faceGrad;
+      ctx.beginPath();
+      ctx.arc(144, 495, 18, 0, Math.PI * 2);
+      ctx.arc(368, 495, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // البنطال الداكن والأحذية السوداء
+      ctx.fillStyle = '#151a22';
+      ctx.beginPath();
+      ctx.roundRect(176, 488, 72, 212, 10);
+      ctx.roundRect(264, 488, 72, 212, 10);
+      ctx.fill();
+
+      ctx.fillStyle = '#0c0f14';
+      ctx.beginPath();
+      ctx.roundRect(166, 692, 86, 34, [8, 16, 6, 6]);
+      ctx.roundRect(260, 692, 86, 34, [16, 8, 6, 6]);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
     }
 
-    function applyTextureColorSpacesAndShadows(rootObj) {
-      rootObj.traverse((child) => {
+    function createCharacterBillboardFromTexture(tex, height = 2.05) {
+      const img = tex.image;
+      const aspect = img && img.width && img.height ? img.width / img.height : 0.67;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.15,
+        roughness: 0.72,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect, height), mat);
+      plane.position.y = height / 2;
+      plane.castShadow = true;
+      plane.receiveShadow = true;
+      plane.userData.isBillboard = true;
+      return plane;
+    }
+
+    function applyGlbMaterialsAndGround(obj, targetHeight = 1.95) {
+      obj.traverse((child) => {
         if (!child.isMesh) return;
         child.castShadow = true;
         child.receiveShadow = true;
-
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
-        materials.forEach((mat) => {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((mat) => {
           if (!mat) return;
           if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
           if (mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-          // خرائط normal و roughness/metalness/ao تبقى خطية (Linear)
           if (mat.normalMap) mat.normalMap.colorSpace = THREE.NoColorSpace;
           if (mat.roughnessMap) mat.roughnessMap.colorSpace = THREE.NoColorSpace;
           if (mat.metalnessMap) mat.metalnessMap.colorSpace = THREE.NoColorSpace;
@@ -393,15 +680,11 @@
           mat.needsUpdate = true;
         });
       });
-    }
 
-    function placeModelOnGround(obj, targetHeight = 1.9) {
       const box = new THREE.Box3().setFromObject(obj);
       const size = new THREE.Vector3();
       box.getSize(size);
-      if (size.y > 0.0001) {
-        obj.scale.multiplyScalar(targetHeight / size.y);
-      }
+      if (size.y > 0.0001) obj.scale.multiplyScalar(targetHeight / size.y);
       const scaledBox = new THREE.Box3().setFromObject(obj);
       const center = new THREE.Vector3();
       scaledBox.getCenter(center);
@@ -410,53 +693,200 @@
       obj.position.y -= scaledBox.min.y;
     }
 
-    function setPlayerModel(newObj, labelText) {
+    function mountPlayerVisual(newObj) {
       while (playerVisual.children.length > 0) {
         playerVisual.remove(playerVisual.children[0]);
       }
-      applyTextureColorSpacesAndShadows(newObj);
-      placeModelOnGround(newObj, 1.9);
       playerVisual.add(newObj);
-      statusBar.textContent = labelText;
     }
 
+    // --- قاعدة بيانات IndexedDB لحفظ ملفات الشخصيات المرفوعة (صور أو GLB) ---
+    const DB_NAME = 'farmer_realistic_chars_db_v1';
+    const STORE_NAME = 'characters';
+
+    function openCharDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveCharToDB(record) {
+      const db = await openCharDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAllCharsFromDB() {
+      const db = await openCharDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteCharFromDB(id) {
+      const db = await openCharDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    const builtInCharacters = [
+      { id: 'photo_realistic_character', name: 'شخصية الصورة (مظهر واقعي)', builtIn: true, kind: 'photo_realistic' },
+      { id: 'default_glb_character', name: 'ملف farmer.glb (إن وُجد)', builtIn: true, kind: 'glb_url', url: './farmer.glb' }
+    ];
+    let customCharacters = [];
     const gltfLoader = new GLTFLoader();
+    const texLoader = new THREE.TextureLoader();
+    const charSelectEl = document.getElementById('character-select');
 
-    function loadGltfFromUrl(url, label) {
-      gltfLoader.load(
-        url,
-        (gltf) => {
-          setPlayerModel(gltf.scene, `تم تحميل مجسم المزارع (${label}) بنجاح.`);
-        },
-        undefined,
-        () => {
-          setPlayerModel(
-            buildFallbackFarmer(),
-            'يتم عرض شخصية المزارع البديلة. يمكنك رفع ملف .glb/.gltf من الزر بالأعلى أو وضع farmer.glb بجانب الملف.'
-          );
-        }
-      );
+    function refreshCharacterSelect(selectedId) {
+      const all = [...builtInCharacters, ...customCharacters];
+      charSelectEl.innerHTML = '';
+      for (const ch of all) {
+        const opt = document.createElement('option');
+        opt.value = ch.id;
+        opt.textContent = ch.name;
+        if (ch.id === selectedId) opt.selected = true;
+        charSelectEl.appendChild(opt);
+      }
     }
 
-    loadGltfFromUrl('./farmer.glb', 'farmer.glb');
+    function activateCharacter(charId) {
+      const all = [...builtInCharacters, ...customCharacters];
+      const ch = all.find(c => c.id === charId) || builtInCharacters[0];
+      state.selectedCharacterId = ch.id;
+      saveState();
+      refreshCharacterSelect(ch.id);
 
-    document.getElementById('glb-file-input').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const objectUrl = URL.createObjectURL(file);
-      gltfLoader.load(
-        objectUrl,
-        (gltf) => {
-          setPlayerModel(gltf.scene, `تم تحميل الملف المرفوع: ${file.name}`);
-          URL.revokeObjectURL(objectUrl);
-        },
-        undefined,
-        () => {
-          URL.revokeObjectURL(objectUrl);
-          statusBar.textContent = `تعذر قراءة الملف ${file.name} (تأكد أنه ملف glTF/GLB سليم).`;
-        }
-      );
+      if (ch.kind === 'photo_realistic') {
+        const tex = createPhotoRealisticSpriteTexture();
+        mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
+        statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
+      } else if (ch.kind === 'glb_url') {
+        gltfLoader.load(
+          ch.url,
+          (gltf) => {
+            applyGlbMaterialsAndGround(gltf.scene, 1.95);
+            mountPlayerVisual(gltf.scene);
+            statusBar.textContent = `تم تحميل ${ch.name} بنجاح.`;
+          },
+          undefined,
+          () => {
+            const tex = createPhotoRealisticSpriteTexture();
+            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
+            statusBar.textContent = `لم يُعثر على farmer.glb — تم عرض شخصية الصورة الواقعية.`;
+          }
+        );
+      } else if (ch.kind === 'glb_buffer' && ch.buffer) {
+        gltfLoader.parse(
+          ch.buffer.slice(0),
+          '',
+          (gltf) => {
+            applyGlbMaterialsAndGround(gltf.scene, 1.95);
+            mountPlayerVisual(gltf.scene);
+            statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
+          },
+          () => {
+            const tex = createPhotoRealisticSpriteTexture();
+            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
+            statusBar.textContent = `تعذر فتح المجسم ${ch.name}.`;
+          }
+        );
+      } else if (ch.kind === 'image_buffer' && ch.buffer) {
+        const blob = new Blob([ch.buffer], { type: ch.mime || 'image/png' });
+        const url = URL.createObjectURL(blob);
+        texLoader.load(
+          url,
+          (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            mountPlayerVisual(createCharacterBillboardFromTexture(tex, 2.05));
+            statusBar.textContent = `الشخصية النشطة (صورة): ${ch.name}`;
+            URL.revokeObjectURL(url);
+          },
+          undefined,
+          () => {
+            URL.revokeObjectURL(url);
+            statusBar.textContent = `تعذر تحميل صورة الشخصية ${ch.name}.`;
+          }
+        );
+      }
+    }
+
+    charSelectEl.addEventListener('change', (e) => {
+      activateCharacter(e.target.value);
     });
+
+    // إضافة شخصيات متعددة (صور أو ملفات glb/gltf)
+    document.getElementById('multi-char-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      let lastId = null;
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const isGlb = /\.(glb|gltf)$/i.test(file.name);
+        const cleanName = file.name.replace(/\.(glb|gltf|png|jpg|jpeg|webp)$/i, '');
+        const record = {
+          id: `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: cleanName,
+          kind: isGlb ? 'glb_buffer' : 'image_buffer',
+          mime: file.type || 'image/png',
+          buffer
+        };
+        customCharacters.push(record);
+        await saveCharToDB(record);
+        lastId = record.id;
+      }
+
+      if (lastId) {
+        activateCharacter(lastId);
+        statusBar.textContent = files.length === 1
+          ? `تمت إضافة الشخصية "${customCharacters[customCharacters.length - 1].name}" وحفظها.`
+          : `تمت إضافة ${files.length} شخصيات وحفظها في القائمة.`;
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-delete-char').addEventListener('click', async () => {
+      const curId = charSelectEl.value;
+      const exists = customCharacters.some(c => c.id === curId);
+      if (!exists) {
+        statusBar.textContent = 'يمكن حذف الشخصيات المضافة فقط.';
+        return;
+      }
+      customCharacters = customCharacters.filter(c => c.id !== curId);
+      await deleteCharFromDB(curId);
+      activateCharacter('photo_realistic_character');
+      statusBar.textContent = 'تم حذف الشخصية المحددة.';
+    });
+
+    (async () => {
+      try {
+        customCharacters = await getAllCharsFromDB();
+      } catch {
+        customCharacters = [];
+      }
+      refreshCharacterSelect(state.selectedCharacterId);
+      activateCharacter(state.selectedCharacterId);
+    })();
 
     // =========================================================================
     // 6. الأدوات والتفاعل مع الرقع الزراعية
@@ -473,14 +903,10 @@
     let nearbyPlot = null;
 
     function findNearbyPlot() {
-      let best = null;
-      let minDist = 3.2;
+      let best = null, minDist = 3.2;
       for (const p of plots) {
         const dist = Math.hypot(p.mesh.position.x - playerRoot.position.x, p.mesh.position.z - playerRoot.position.z);
-        if (dist < minDist) {
-          minDist = dist;
-          best = p;
-        }
+        if (dist < minDist) { minDist = dist; best = p; }
       }
       return best;
     }
@@ -489,48 +915,28 @@
       const d = plot.data;
       if (currentTool === 'plant') {
         if (d.state === 'empty') {
-          if (state.coins < 5) {
-            statusBar.textContent = 'رصيدك غير كافٍ! تحتاج إلى 5 عملات للزراعة.';
-            return;
-          }
-          state.coins -= 5;
-          d.state = 'planted';
-          d.progress = 0.2;
-          updatePlotVisual(plot);
-          saveState();
-          statusBar.textContent = 'تمت الزراعة! استخدم أداة الري (2) لتسريع النمو.';
-        } else {
-          statusBar.textContent = 'هذه الرقعة مزروعة بالفعل.';
+          if (state.coins < 5) { statusBar.textContent = 'تحتاج إلى 5 عملات للزراعة!'; return; }
+          state.coins -= 5; d.state = 'planted'; d.progress = 0.2;
+          updatePlotVisual(plot); saveState();
+          statusBar.textContent = 'تمت الزراعة! اسقِ المحصول بالماء (أداة 2).';
         }
       } else if (currentTool === 'water') {
         if (d.state === 'planted') {
-          d.state = 'watered';
-          d.progress = Math.max(d.progress, 0.45);
-          updatePlotVisual(plot);
-          saveState();
-          statusBar.textContent = 'تم ري المحصول، ينمو الآن بسرعة أعلى.';
-        } else if (d.state === 'watered' || d.state === 'ready') {
-          statusBar.textContent = 'المحصول مروي بالفعل أو جاهز للحصاد.';
-        } else {
-          statusBar.textContent = 'ازرع المحصول أولاً بأداة الزراعة (1).';
+          d.state = 'watered'; d.progress = Math.max(d.progress, 0.45);
+          updatePlotVisual(plot); saveState();
+          statusBar.textContent = 'تم ري المحصول، سينمو أسرع الآن.';
         }
       } else if (currentTool === 'harvest') {
         if (d.state === 'ready') {
-          d.state = 'empty';
-          d.progress = 0;
-          state.harvested += 1;
-          state.coins += 15;
-          updatePlotVisual(plot);
-          saveState();
-          statusBar.textContent = 'تم الحصاد بنجاح! ربحت 15 عملة.';
-        } else {
-          statusBar.textContent = 'المحصول لم ينضج بعد للحصاد.';
+          d.state = 'empty'; d.progress = 0; state.harvested += 1; state.coins += 15;
+          updatePlotVisual(plot); saveState();
+          statusBar.textContent = 'تم الحصاد! (+15 عملة).';
         }
       }
     }
 
     // =========================================================================
-    // 7. التحكم باللاعب والكاميرا والنقر
+    // 7. التحكم باللاعب والكاميرا والنقر واللمس
     // =========================================================================
     const keys = {};
     window.addEventListener('keydown', (e) => {
@@ -540,39 +946,41 @@
       if (e.code === 'Digit3') selectTool('harvest');
       if (e.code === 'KeyE' && nearbyPlot) applyToolToPlot(nearbyPlot);
     });
-    window.addEventListener('keyup', (e) => {
-      keys[e.code] = false;
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    document.querySelectorAll('.pad-btn[data-key]').forEach((btn) => {
+      const code = btn.dataset.key;
+      const press = (ev) => { ev.preventDefault(); keys[code] = true; };
+      const release = (ev) => { ev.preventDefault(); keys[code] = false; };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+    document.getElementById('mobile-action-btn').addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      if (nearbyPlot) applyToolToPlot(nearbyPlot);
     });
 
-    let camYaw = 0;
-    let camPitch = 0.55;
-    let camDist = 9.5;
-    let isDragging = false;
-    let dragDist = 0;
-    let lastMouse = { x: 0, y: 0 };
+    let camYaw = 0, camPitch = 0.55, camDist = 9.5;
+    let isDragging = false, dragDist = 0, lastPointer = { x: 0, y: 0 };
 
-    canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 0) {
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 0 || e.pointerType === 'touch') {
         isDragging = true;
         dragDist = 0;
-        lastMouse = { x: e.clientX, y: e.clientY };
+        lastPointer = { x: e.clientX, y: e.clientY };
       }
     });
-
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-    });
-
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
-      const dx = e.clientX - lastMouse.x;
-      const dy = e.clientY - lastMouse.y;
+      const dx = e.clientX - lastPointer.x, dy = e.clientY - lastPointer.y;
       dragDist += Math.hypot(dx, dy);
-      lastMouse = { x: e.clientX, y: e.clientY };
+      lastPointer = { x: e.clientX, y: e.clientY };
       camYaw -= dx * 0.006;
       camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.005, 0.18, 1.25);
     });
-
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.008, 4.5, 22);
@@ -596,17 +1004,15 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية وتحديث الفيزياء والنمو والكاميرا
+    // 8. حلقة اللعبة الرئيسية
     // =========================================================================
-    let velY = 0;
-    let grounded = true;
+    let velY = 0, grounded = true;
     const clock = new THREE.Clock();
 
     function gameLoop() {
       requestAnimationFrame(gameLoop);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      // تحديث نمو المحاصيل
       let growthUpdated = false;
       for (const p of plots) {
         const d = p.data;
@@ -618,14 +1024,9 @@
           growthUpdated = true;
         }
       }
-      if (growthUpdated) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        refreshHUD();
-      }
+      if (growthUpdated) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); refreshHUD(); }
 
-      // حركة المزارع
-      let forward = 0;
-      let right = 0;
+      let forward = 0, right = 0;
       if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
       if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) right += 1;
@@ -633,45 +1034,33 @@
 
       const mag = Math.hypot(forward, right);
       if (mag > 0) {
-        forward /= mag;
-        right /= mag;
-
+        forward /= mag; right /= mag;
         const fwdVec = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
         const rightVec = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
-        const moveDir = new THREE.Vector3()
-          .addScaledVector(fwdVec, forward)
-          .addScaledVector(rightVec, right)
-          .normalize();
-
+        const moveDir = new THREE.Vector3().addScaledVector(fwdVec, forward).addScaledVector(rightVec, right).normalize();
         const moveSpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 9.5 : 5.5;
         playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * moveSpeed * dt, -13, 13);
         playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * moveSpeed * dt, -13, 13);
 
-        const desiredYaw = Math.atan2(moveDir.x, moveDir.z);
-        let angleDiff = desiredYaw - playerVisual.rotation.y;
-        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-        playerVisual.rotation.y += angleDiff * Math.min(1, dt * 12);
-
-        playerVisual.position.y = Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.06;
+        playerVisual.position.y = Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.07;
+        playerVisual.rotation.z = Math.sin(clock.elapsedTime * 11) * 0.04;
       } else {
         playerVisual.position.y *= 0.85;
+        playerVisual.rotation.z *= 0.85;
       }
 
-      // القفز والجاذبية
-      if (keys['Space'] && grounded) {
-        velY = 7.2;
-        grounded = false;
-      }
+      // جعل بطاقة الشخصية الواقعية تواجه الكاميرا دائماً مع الحفاظ على الظل والواقعية
+      playerVisual.children.forEach((child) => {
+        if (child.userData.isBillboard) {
+          child.lookAt(camera.position.x, child.getWorldPosition(new THREE.Vector3()).y, camera.position.z);
+        }
+      });
+
+      if (keys['Space'] && grounded) { velY = 7.2; grounded = false; }
       velY -= 18 * dt;
       playerRoot.position.y += velY * dt;
-      if (playerRoot.position.y <= 0) {
-        playerRoot.position.y = 0;
-        velY = 0;
-        grounded = true;
-      }
+      if (playerRoot.position.y <= 0) { playerRoot.position.y = 0; velY = 0; grounded = true; }
 
-      // فحص الرقعة القريبة وعرض رسالة التفاعل
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
         promptBanner.style.display = 'block';
@@ -684,7 +1073,6 @@
         promptBanner.style.display = 'none';
       }
 
-      // متابعة الكاميرا للمزارع
       const hDist = Math.cos(camPitch) * camDist;
       const vDist = Math.sin(camPitch) * camDist;
       const desiredCamPos = new THREE.Vector3(
