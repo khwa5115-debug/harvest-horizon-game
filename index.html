@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع — حركة قدمين وجسم واقعية عند المشي والدوران</title>
+  <title>لعبة المزارع — حركة قدمين أوضح + متجر ترقيات</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -41,12 +41,12 @@
       background: rgba(255, 255, 255, 0.12);
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
-      max-width: 200px;
+      max-width: 195px;
     }
     select.char-select option { background: #142027; color: #fff; }
 
     .controls-box {
-      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 320px;
+      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 330px;
     }
     .controls-body.collapsed { display: none; }
     .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
@@ -62,12 +62,49 @@
       border-color: rgba(122, 229, 130, 0.55);
       color: #d8f3dc;
     }
+    .btn-shop {
+      background: rgba(255, 209, 102, 0.22);
+      border-color: rgba(255, 209, 102, 0.55);
+      color: #ffe8a3;
+    }
     .btn-danger {
       background: rgba(239, 71, 111, 0.22);
       border-color: rgba(239, 71, 111, 0.5);
       color: #ffc2d1;
     }
     .btn-danger:hover { background: rgba(239, 71, 111, 0.38); }
+
+    /* نافذة متجر الترقيات */
+    .shop-modal {
+      position: fixed; inset: 0;
+      background: rgba(5, 9, 13, 0.72);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 40; padding: 14px;
+    }
+    .shop-modal.open { display: flex; }
+    .shop-panel {
+      width: 100%; max-width: 420px;
+      background: rgba(15, 24, 31, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px; padding: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+    .shop-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .shop-title { font-size: 15px; font-weight: 700; color: #ffd166; }
+    .upgrade-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .upgrade-name { font-size: 13px; font-weight: 700; color: #fff; }
+    .upgrade-desc { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+    .upgrade-lvl { font-size: 11px; color: #7ae582; margin-top: 3px; font-weight: 600; }
 
     .prompt-banner {
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
@@ -184,9 +221,10 @@
         <select id="character-select" class="char-select" title="اختر شخصية"></select>
         <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
         <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
+        <button class="btn btn-shop" id="btn-open-shop">🛒 متجر الترقيات</button>
       </div>
 
-      <div id="status-bar">حركة قدمين وجسم واقعية عند المشي والدوران مفعّلة.</div>
+      <div id="status-bar">حركة قدمين وجسم أوضح + متجر الترقيات جاهزان.</div>
     </div>
 
     <div class="card controls-box">
@@ -196,9 +234,46 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>عصا المشي (يسار):</b> تحريك القدمين والمشي والجري<br />
-        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه بسلاسة<br />
+        • <b>عصا المشي (يسار):</b> تحريك القدمين والذراعين والمشي<br />
+        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه<br />
         • الكيبورد: <b>WASD / الأسهم</b> للمشي، <b>Q / E</b> أو سحب الماوس للاتجاه، <b>Space</b> للقفز
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة متجر الترقيات -->
+  <div class="shop-modal" id="shop-modal">
+    <div class="shop-panel">
+      <div class="shop-header">
+        <div class="shop-title">🛒 متجر ترقيات المزرعة</div>
+        <button class="btn" id="btn-close-shop">إغلاق ✕</button>
+      </div>
+
+      <div class="upgrade-item">
+        <div>
+          <div class="upgrade-name">🌱 سرعة نمو المحاصيل</div>
+          <div class="upgrade-desc">يزيد سرعة نمو الزرع في جميع الرقع</div>
+          <div class="upgrade-lvl" id="lvl-growth">المستوى: 1</div>
+        </div>
+        <button class="btn btn-primary" id="buy-growth">ترقية (20)</button>
+      </div>
+
+      <div class="upgrade-item">
+        <div>
+          <div class="upgrade-name">🌾 مضاعف عائد الحصاد</div>
+          <div class="upgrade-desc">يزيد العملات المكتسبة عند كل حصاد</div>
+          <div class="upgrade-lvl" id="lvl-yield">المستوى: 1 (+15 عملة)</div>
+        </div>
+        <button class="btn btn-primary" id="buy-yield">ترقية (25)</button>
+      </div>
+
+      <div class="upgrade-item" style="margin-bottom: 0;">
+        <div>
+          <div class="upgrade-name">🥾 سرعة خطوة المشي</div>
+          <div class="upgrade-desc">يزيد سرعة حركة المزارع وتناغم خطواته</div>
+          <div class="upgrade-lvl" id="lvl-speed">المستوى: 1</div>
+        </div>
+        <button class="btn btn-primary" id="buy-speed">ترقية (20)</button>
       </div>
     </div>
   </div>
@@ -303,13 +378,14 @@
     }
 
     // =========================================================================
-    // 3. حالة اللعبة والحفظ المحلي (localStorage)
+    // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_full_gait_game_v1';
+    const STORAGE_KEY = 'farmer_shop_gait_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
       selectedCharacterId: 'default_farmer_glb',
+      upgrades: { growth: 1, yield: 1, speed: 1 },
       plots: {}
     };
 
@@ -324,6 +400,11 @@
           selectedCharacterId: typeof parsed.selectedCharacterId === 'string'
             ? parsed.selectedCharacterId
             : 'default_farmer_glb',
+          upgrades: {
+            growth: parsed.upgrades?.growth || 1,
+            yield: parsed.upgrades?.yield || 1,
+            speed: parsed.upgrades?.speed || 1
+          },
           plots: parsed.plots && typeof parsed.plots === 'object' ? parsed.plots : {}
         };
       } catch {
@@ -335,6 +416,7 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       refreshHUD();
+      refreshShopUI();
     }
 
     const hudCoins = document.getElementById('hud-coins');
@@ -342,11 +424,70 @@
     const hudReady = document.getElementById('hud-ready');
     const statusBar = document.getElementById('status-bar');
 
+    function getHarvestReward() {
+      return 15 + (state.upgrades.yield - 1) * 10;
+    }
+
     function refreshHUD() {
       hudCoins.textContent = state.coins;
       hudHarvest.textContent = state.harvested;
       hudReady.textContent = plots.filter(p => p.data.state === 'ready').length;
     }
+
+    // متجر الترقيات
+    const shopModal = document.getElementById('shop-modal');
+    document.getElementById('btn-open-shop').addEventListener('click', () => {
+      refreshShopUI();
+      shopModal.classList.add('open');
+    });
+    document.getElementById('btn-close-shop').addEventListener('click', () => {
+      shopModal.classList.remove('open');
+    });
+
+    function getUpgradeCost(baseCost, level) {
+      return baseCost * level;
+    }
+
+    function refreshShopUI() {
+      const gCost = getUpgradeCost(20, state.upgrades.growth);
+      const yCost = getUpgradeCost(25, state.upgrades.yield);
+      const sCost = getUpgradeCost(20, state.upgrades.speed);
+
+      document.getElementById('lvl-growth').textContent = `المستوى: ${state.upgrades.growth}`;
+      document.getElementById('lvl-yield').textContent = `المستوى: ${state.upgrades.yield} (+${getHarvestReward()} عملة)`;
+      document.getElementById('lvl-speed').textContent = `المستوى: ${state.upgrades.speed}`;
+
+      document.getElementById('buy-growth').textContent = `ترقية (${gCost})`;
+      document.getElementById('buy-yield').textContent = `ترقية (${yCost})`;
+      document.getElementById('buy-speed').textContent = `ترقية (${sCost})`;
+    }
+
+    document.getElementById('buy-growth').addEventListener('click', () => {
+      const cost = getUpgradeCost(20, state.upgrades.growth);
+      if (state.coins < cost) { statusBar.textContent = `تحتاج إلى ${cost} عملة لترقية سرعة النمو.`; return; }
+      state.coins -= cost;
+      state.upgrades.growth += 1;
+      saveState();
+      statusBar.textContent = `تمت ترقية سرعة النمو إلى المستوى ${state.upgrades.growth}!`;
+    });
+
+    document.getElementById('buy-yield').addEventListener('click', () => {
+      const cost = getUpgradeCost(25, state.upgrades.yield);
+      if (state.coins < cost) { statusBar.textContent = `تحتاج إلى ${cost} عملة لترقية عائد الحصاد.`; return; }
+      state.coins -= cost;
+      state.upgrades.yield += 1;
+      saveState();
+      statusBar.textContent = `تمت ترقية عائد الحصاد! الآن تكسب ${getHarvestReward()} عملة عند الحصاد.`;
+    });
+
+    document.getElementById('buy-speed').addEventListener('click', () => {
+      const cost = getUpgradeCost(20, state.upgrades.speed);
+      if (state.coins < cost) { statusBar.textContent = `تحتاج إلى ${cost} عملة لترقية سرعة المشي.`; return; }
+      state.coins -= cost;
+      state.upgrades.speed += 1;
+      saveState();
+      statusBar.textContent = `تمت ترقية سرعة المشي إلى المستوى ${state.upgrades.speed}!`;
+    });
 
     // =========================================================================
     // 4. نظام الرقع الزراعية ونمو المحاصيل
@@ -416,6 +557,7 @@
     }
 
     refreshHUD();
+    refreshShopUI();
 
     document.getElementById('btn-reset').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
@@ -426,12 +568,13 @@
         updatePlotVisual(p);
       });
       refreshHUD();
+      refreshShopUI();
       activateCharacter('default_farmer_glb');
       statusBar.textContent = 'تمت إعادة ضبط بيانات المزرعة.';
     });
 
     // =========================================================================
-    // 5. تحميل الشخصيات وتصنيف الأجزاء والقدمين لحركة مشي ودوران واقعية
+    // 5. تحريك القدمين والذراعين والجسم بمدى أوسع وواقعية عند المشي والدوران
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -442,87 +585,7 @@
 
     let mixer = null;
     let walkAction = null;
-
-    let partGroups = {
-      leftFootOrLeg: [],
-      rightFootOrLeg: [],
-      leftArm: [],
-      rightArm: [],
-      upperBody: [],
-      headOrHat: []
-    };
-
-    function classifyCharacterParts(rootObj) {
-      const groups = {
-        leftFootOrLeg: [],
-        rightFootOrLeg: [],
-        leftArm: [],
-        rightArm: [],
-        upperBody: [],
-        headOrHat: []
-      };
-
-      const box = new THREE.Box3().setFromObject(rootObj);
-      const minY = box.min.y;
-      const height = Math.max(0.001, box.max.y - box.min.y);
-      const center = new THREE.Vector3();
-      box.getCenter(center);
-
-      rootObj.traverse((obj) => {
-        const name = (obj.name || '').toLowerCase();
-
-        // مطابقة بالاسم أولاً إن وجدت
-        if (/foot_l|leg_l|leftfoot|leftleg|thigh\.l|shin\.l|calf\.l|upleg_l/i.test(name)) {
-          groups.leftFootOrLeg.push(obj);
-          return;
-        }
-        if (/foot_r|leg_r|rightfoot|rightleg|thigh\.r|shin\.r|calf\.r|upleg_r/i.test(name)) {
-          groups.rightFootOrLeg.push(obj);
-          return;
-        }
-        if (/arm_l|leftarm|hand_l|forearm_l|upperarm\.l|arm\.l/i.test(name)) {
-          groups.leftArm.push(obj);
-          return;
-        }
-        if (/arm_r|rightarm|hand_r|forearm_r|upperarm\.r|arm\.r/i.test(name)) {
-          groups.rightArm.push(obj);
-          return;
-        }
-        if (/head|hat|cap|hair/i.test(name)) {
-          groups.headOrHat.push(obj);
-          return;
-        }
-        if (/spine|torso|chest|jacket|suit|body/i.test(name)) {
-          groups.upperBody.push(obj);
-          return;
-        }
-
-        // إذا كانت الميشات منفصلة بدون تسمية واضحة، نصنّفها حسب موقعها في الجسم
-        if (obj.isMesh) {
-          const mBox = new THREE.Box3().setFromObject(obj);
-          const mCenter = new THREE.Vector3();
-          mBox.getCenter(mCenter);
-          const relY = (mCenter.y - minY) / height;
-          const relX = mCenter.x - center.x;
-
-          if (relY < 0.46) {
-            if (relX < -0.02) groups.leftFootOrLeg.push(obj);
-            else if (relX > 0.02) groups.rightFootOrLeg.push(obj);
-          } else if (relY > 0.78) {
-            groups.headOrHat.push(obj);
-          } else {
-            if (Math.abs(relX) > 0.22) {
-              if (relX < 0) groups.leftArm.push(obj);
-              else groups.rightArm.push(obj);
-            } else {
-              groups.upperBody.push(obj);
-            }
-          }
-        }
-      });
-
-      return groups;
-    }
+    let deformableMeshes = [];
 
     function applyTextureColorSpacesAndShadows(rootObj) {
       rootObj.traverse((child) => {
@@ -556,22 +619,57 @@
       obj.position.y -= scaledBox.min.y;
     }
 
-    function setupCharacterRigAndAnim(gltf) {
+    function prepareVertexDeformation(rootObj) {
+      deformableMeshes = [];
+      rootObj.updateMatrixWorld(true);
+
+      const worldBox = new THREE.Box3().setFromObject(rootObj);
+      const minY = worldBox.min.y;
+      const height = Math.max(0.001, worldBox.max.y - worldBox.min.y);
+      const center = new THREE.Vector3();
+      worldBox.getCenter(center);
+      const halfWidth = Math.max(0.05, (worldBox.max.x - worldBox.min.x) * 0.5);
+
+      const tmpVec = new THREE.Vector3();
+
+      rootObj.traverse((child) => {
+        if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
+
+        child.geometry = child.geometry.clone();
+        const posAttr = child.geometry.attributes.position;
+        posAttr.setUsage(THREE.DynamicDrawUsage);
+
+        const count = posAttr.count;
+        const origPos = new Float32Array(posAttr.array);
+        const relYArr = new Float32Array(count);
+        const relXArr = new Float32Array(count);
+
+        for (let i = 0; i < count; i++) {
+          tmpVec.fromBufferAttribute(posAttr, i).applyMatrix4(child.matrixWorld);
+          relYArr[i] = (tmpVec.y - minY) / height;
+          relXArr[i] = (tmpVec.x - center.x) / halfWidth;
+        }
+
+        deformableMeshes.push({
+          mesh: child,
+          posAttr,
+          origPos,
+          relYArr,
+          relXArr,
+          invMatrix: new THREE.Matrix4().copy(child.matrixWorld).invert(),
+          matWorld: new THREE.Matrix4().copy(child.matrixWorld),
+          minY,
+          height,
+          centerX: center.x,
+          centerZ: center.z
+        });
+      });
+    }
+
+    function setupCharacterAnim(gltf) {
       mixer = null;
       walkAction = null;
-      partGroups = classifyCharacterParts(gltf.scene);
-
-      // حفظ القيم الأصلية لكل جزء لتجنب تراكم التحويلات
-      for (const key of Object.keys(partGroups)) {
-        partGroups[key] = partGroups[key].map((obj) => ({
-          obj,
-          baseRotX: obj.rotation.x,
-          baseRotY: obj.rotation.y,
-          baseRotZ: obj.rotation.z,
-          basePosY: obj.position.y,
-          basePosZ: obj.position.z
-        }));
-      }
+      deformableMeshes = [];
 
       if (gltf.animations && gltf.animations.length > 0) {
         mixer = new THREE.AnimationMixer(gltf.scene);
@@ -581,6 +679,8 @@
           walkAction.play();
           walkAction.paused = true;
         }
+      } else {
+        prepareVertexDeformation(gltf.scene);
       }
     }
 
@@ -594,11 +694,11 @@
       playerVisual.rotation.set(0, 0, 0);
       playerVisual.position.set(0, 0, 0);
       playerVisual.scale.set(1, 1, 1);
-      setupCharacterRigAndAnim(gltf);
+      setupCharacterAnim(gltf);
       statusBar.textContent = labelText;
     }
 
-    const DB_NAME = 'farmer_full_gait_chars_db_v1';
+    const DB_NAME = 'farmer_shop_gait_chars_db_v1';
     const STORE_NAME = 'characters';
 
     function openCharDB() {
@@ -765,9 +865,10 @@
         }
       } else if (currentTool === 'harvest') {
         if (d.state === 'ready') {
-          d.state = 'empty'; d.progress = 0; state.harvested += 1; state.coins += 15;
+          const reward = getHarvestReward();
+          d.state = 'empty'; d.progress = 0; state.harvested += 1; state.coins += reward;
           updatePlotVisual(plot); saveState();
-          statusBar.textContent = 'تم الحصاد! (+15 عملة).';
+          statusBar.textContent = `تم الحصاد! (+${reward} عملة).`;
         }
       }
     }
@@ -905,7 +1006,7 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: حركة قدمين وجسم واقعية عند المشي والدوران
+    // 8. حلقة اللعبة الرئيسية: مدى خطوة أوسع + ترقيات المتجر
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
@@ -913,13 +1014,72 @@
     let manualFacingYaw = 0;
     let hasManualAim = false;
     const clock = new THREE.Clock();
+    const defTmpVec = new THREE.Vector3();
 
-    function animateLimbs(itemList, rotX, liftY, strideZ, rotZ = 0) {
-      for (const p of itemList) {
-        p.obj.rotation.x = p.baseRotX + rotX;
-        p.obj.rotation.z = p.baseRotZ + rotZ;
-        p.obj.position.y = p.basePosY + liftY;
-        p.obj.position.z = p.basePosZ + strideZ;
+    function applyProceduralVertexWalk(phase, blend, isRunning, turnTilt) {
+      if (!deformableMeshes.length) return;
+
+      const sinP = Math.sin(phase);
+      const cosP = Math.cos(phase);
+      const maxLegAngle = (isRunning ? 0.85 : 0.64) * blend;
+      const maxArmAngle = (isRunning ? 0.72 : 0.52) * blend;
+
+      for (const item of deformableMeshes) {
+        const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerX, centerZ } = item;
+        const arr = posAttr.array;
+        const count = posAttr.count;
+        const hipWorldY = minY + height * 0.48;
+        const shoulderWorldY = minY + height * 0.76;
+
+        for (let i = 0; i < count; i++) {
+          const idx = i * 3;
+          defTmpVec.set(origPos[idx], origPos[idx + 1], origPos[idx + 2]).applyMatrix4(matWorld);
+
+          const ry = relYArr[i];
+          const rx = relXArr[i];
+
+          if (blend > 0.002) {
+            if (ry < 0.48) {
+              const legSide = rx >= 0 ? 1 : -1;
+              const legWeight = Math.min(1, (0.48 - ry) / 0.34);
+              const angle = sinP * maxLegAngle * legSide * legWeight;
+              const lift = Math.max(0, cosP * legSide) * 0.13 * blend * legWeight;
+
+              const dy = defTmpVec.y - hipWorldY;
+              const dz = defTmpVec.z - centerZ;
+              const cosA = Math.cos(angle);
+              const sinA = Math.sin(angle);
+
+              defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
+              defTmpVec.z = centerZ + dy * sinA + dz * cosA;
+            } else if (ry < 0.78 && Math.abs(rx) > 0.34) {
+              const armSide = rx >= 0 ? -1 : 1;
+              const armWeight = Math.min(1, (0.78 - ry) / 0.28);
+              const angle = sinP * maxArmAngle * armSide * armWeight;
+
+              const dy = defTmpVec.y - shoulderWorldY;
+              const dz = defTmpVec.z - centerZ;
+              const cosA = Math.cos(angle);
+              const sinA = Math.sin(angle);
+
+              defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
+              defTmpVec.z = centerZ + dy * sinA + dz * cosA;
+            } else {
+              const upperWeight = Math.max(0, (ry - 0.48) / 0.52);
+              defTmpVec.x += (sinP * 0.035 * blend + turnTilt * 0.18) * upperWeight;
+              defTmpVec.z += (isRunning ? 0.09 : 0.045) * blend * upperWeight;
+              defTmpVec.y += Math.abs(sinP) * 0.04 * blend;
+            }
+          }
+
+          defTmpVec.applyMatrix4(invMatrix);
+          arr[idx] = defTmpVec.x;
+          arr[idx + 1] = defTmpVec.y;
+          arr[idx + 2] = defTmpVec.z;
+        }
+
+        posAttr.needsUpdate = true;
+        item.mesh.geometry.computeVertexNormals();
       }
     }
 
@@ -930,12 +1090,13 @@
       if (mixer) {
         if (walkAction) {
           walkAction.paused = moveAmount <= 0.04;
-          walkAction.timeScale = isRunning ? 1.65 : (0.75 + moveAmount * 0.65);
+          walkAction.timeScale = isRunning ? 1.75 : (0.8 + moveAmount * 0.7);
         }
         mixer.update(dt);
       }
 
-      const cadence = isRunning ? 14.5 : (8.5 + moveAmount * 3.8);
+      const speedBoost = 1 + (state.upgrades.speed - 1) * 0.15;
+      const cadence = (isRunning ? 15.0 : (9.2 + moveAmount * 4.0)) * speedBoost;
       if (moveAmount > 0.04 && !isAirborne) {
         gaitCycle += dt * cadence;
       } else {
@@ -943,30 +1104,13 @@
       }
 
       const sinG = Math.sin(gaitCycle);
-      const cosG = Math.cos(gaitCycle);
       const absSin = Math.abs(sinG);
-
-      // حركة القدمين والساقين: قدم للأمام مع رفع وقدم للخلف بالتبادل
-      const leftSwing = sinG * walkBlend;
-      const rightSwing = -sinG * walkBlend;
-      const leftLift = Math.max(0, cosG) * 0.08 * walkBlend;
-      const rightLift = Math.max(0, -cosG) * 0.08 * walkBlend;
-      const strideDepth = 0.09 * walkBlend;
-
-      animateLimbs(partGroups.leftFootOrLeg, leftSwing * 0.72, leftLift, leftSwing * strideDepth, 0);
-      animateLimbs(partGroups.rightFootOrLeg, rightSwing * 0.72, rightLift, rightSwing * strideDepth, 0);
-
-      // حركة الذراعين عكس القدمين
-      animateLimbs(partGroups.leftArm, -leftSwing * 0.56, 0, -leftSwing * 0.05, 0);
-      animateLimbs(partGroups.rightArm, -rightSwing * 0.56, 0, -rightSwing * 0.05, 0);
-
-      // حركة الجذع والرأس والقبعة مع الخطوات والدوران
-      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.22, -0.22, 0.22);
+      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.25, -0.25, 0.25);
       turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 10));
-      const forwardPitch = walkBlend * (isRunning ? 0.14 : 0.07);
 
-      animateLimbs(partGroups.upperBody, forwardPitch, absSin * 0.025 * walkBlend, 0, -sinG * 0.06 * walkBlend + turnLean * 0.5);
-      animateLimbs(partGroups.headOrHat, -forwardPitch * 0.5, absSin * 0.02 * walkBlend, 0, sinG * 0.04 * walkBlend + turnLean * 0.35);
+      if (!mixer) {
+        applyProceduralVertexWalk(gaitCycle, walkBlend, isRunning, turnLean);
+      }
 
       if (landingSquash > 0.001) {
         landingSquash = Math.max(0, landingSquash - dt * 5.5);
@@ -974,9 +1118,8 @@
       const squashFactor = 1 - landingSquash * 0.08;
       const stretchFactor = 1 + landingSquash * 0.06;
 
-      playerVisual.position.y = absSin * 0.055 * walkBlend;
-      playerVisual.rotation.x = forwardPitch * 0.6;
-      playerVisual.rotation.z = -sinG * 0.045 * walkBlend + turnLean;
+      playerVisual.position.y = absSin * 0.045 * walkBlend;
+      playerVisual.rotation.z = -sinG * 0.035 * walkBlend + turnLean * 0.7;
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
@@ -984,12 +1127,13 @@
       requestAnimationFrame(gameLoop);
       const dt = Math.min(clock.getDelta(), 0.05);
 
+      const growthMult = 1 + (state.upgrades.growth - 1) * 0.45;
       let growthUpdated = false;
       for (const p of plots) {
         const d = p.data;
         if (d.state === 'planted' || d.state === 'watered') {
-          const rate = d.state === 'watered' ? 0.15 : 0.045;
-          d.progress = Math.min(1, d.progress + rate * dt);
+          const baseRate = d.state === 'watered' ? 0.15 : 0.045;
+          d.progress = Math.min(1, d.progress + baseRate * growthMult * dt);
           if (d.progress >= 1) d.state = 'ready';
           updatePlotVisual(p);
           growthUpdated = true;
@@ -1027,6 +1171,7 @@
 
       const moveMag = Math.min(1, Math.hypot(moveX, moveForward));
       const isRunning = moveMag > 0.85 && (keys['ShiftLeft'] || keys['ShiftRight']);
+      const speedMult = 1 + (state.upgrades.speed - 1) * 0.18;
 
       let moveYaw = null;
       if (moveMag > 0.04) {
@@ -1038,7 +1183,7 @@
           .normalize();
 
         const baseSpeed = isRunning ? 9.5 : 5.5;
-        const speed = baseSpeed * moveMag;
+        const speed = baseSpeed * speedMult * moveMag;
         playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -13, 13);
         playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -13, 13);
 
@@ -1081,7 +1226,7 @@
         if (s === 'empty') promptBanner.textContent = 'تربة فارغة — اضغط «تفاعل» للزراعة (5 عملات)';
         else if (s === 'planted') promptBanner.textContent = 'مزروع — اضغط «تفاعل» للري أو انتظر النمو';
         else if (s === 'watered') promptBanner.textContent = 'مروي وينمو بسرعة — انتظر النضج';
-        else if (s === 'ready') promptBanner.textContent = 'المحصول ناضج! اضغط «تفاعل» للحصاد (+15 عملة)';
+        else if (s === 'ready') promptBanner.textContent = `المحصول ناضج! اضغط «تفاعل» للحصاد (+${getHarvestReward()} عملة)`;
       } else {
         promptBanner.style.display = 'none';
       }
