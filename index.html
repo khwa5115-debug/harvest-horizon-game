@@ -1,15 +1,10 @@
-الصور الثلاث المرفقة توضح بدقة العناصر البصرية والملمسية التي تريد نقلها إلى لعبتك: المرج العشبي المليء بالأزهار البرية والصخور عليها طحالب، الطريق الترابي، السياج الخشبي، الطاحونة الهوائية، البيت الريفي، عربة القش، والمزارع بقبعة الجلد وقميص الكاروهات وحمالات الجينز.
-كيف نستفيد من هذه الصور داخل لعبة Three.js في ملف واحد؟
- * استخلاص الألوان والملمس والضوء: في المتصفح داخل ملف index.html واحد، يمكن تحويل طابع الألوان والتباين والإضاءة الشمسية المتسللة والأزهار المتعددة (صفراء، بيضاء، بنفسجية، حمراء) والصخور الرمادية واللحاء والخشب إلى خامات مولّدة بالكود (CanvasTexture) تطابق أجواء الصور الثلاث.
- * ملاحظة حول الصور الفوتوغرافية الكاملة: استخدام صور المشاهد الكاملة مباشرة كخامة على أرضية أو مجسم يسبب تمدداً أو تشوهاً في الزوايا؛ الأفضل في Three.js هو استخدام خامات متكررة (RepeatWrapping) أو نماذج ثلاثية الأبعاد (.glb) منفصلة لكل عنصر (شجرة، صخرة، طاحونة، عربة، شخصية).
-كود index.html المحدّث (v19000-REF-TEXTURES)
-أضفت في هذه النسخة خامات مطوّرة للأرض العشبية، الصخور، اللحاء، الخشب، وقماش الكاروهات، مع أزهار برية بألوان متعددة حول الصخور والطريق، وعربة خشبية محمّلة بالقش، وطاحونة هوائية، وكاميرا منظور ثالث متوازنة فوق المرج.
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>أفق الحصاد 3D v19000-REF-TEXTURES — مرج ومزرعة وطاحونة وشخصيات</title>
+<title>أفق الحصاد 3D v20000-ULTRA-MEADOW — أرضية وعشب وأزهار واقعية</title>
 <style>
   :root {
     --panel: rgba(11, 15, 18, 0.76);
@@ -279,7 +274,7 @@
     <div class="room-pill">
       <span>غرفة: <strong id="roomTxt" style="color:var(--gold)">FARM-101</strong></span>
       <span id="dayTxt">☀️ 1</span>
-      <span style="color:#fbbf24">v19000-REF-TEXTURES</span>
+      <span style="color:#fbbf24">v20000-ULTRA-MEADOW</span>
       <button class="mini-btn" onclick="openModal()">غرفة/AI</button>
       <button class="mini-btn go" onclick="copyLink()">رابط</button>
     </div>
@@ -291,12 +286,12 @@
       <span>🥖 خبز: <strong id="bTxt">2</strong></span>
       <span>💧 ماء: <strong id="dTxt">2</strong></span>
       <span>🚜 حصادة: <strong id="hTxt">0/30</strong></span>
-      <span id="nearHint" style="color:#fde68a">مرج الأزهار والطاحونة والحقول أمامك</span>
+      <span id="nearHint" style="color:#fde68a">المرج الأخضر والأزهار البرية والطريق أمامك</span>
     </div>
   </div>
 
   <div class="hud-row" style="justify-content:center">
-    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المروج والطاحونة والحقول والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
+    <div id="aiBanner" class="ai-banner">🧠 AI التكتيكي: يراقب المرج والأزهار والحقول والحصادة ويوجه الرفيق والمغيرين تلقائياً.</div>
   </div>
 </div>
 
@@ -327,7 +322,7 @@
 
 <div id="roomModal" class="modal-bg">
   <div class="modal-card">
-    <h3>إعدادات الغرفة والذكاء الاصطناعي (v19000-REF-TEXTURES)</h3>
+    <h3>إعدادات الغرفة والذكاء الاصطناعي (v20000-ULTRA-MEADOW)</h3>
     <p>
       أدخل مفتاح <strong>Gemini API</strong> اختيارياً لتوليد توجيهات ذكية حية، أو العب مباشرة بالمنطق التكتيكي المدمج.
     </p>
@@ -346,7 +341,7 @@
 </div>
 
 <script>
-const GAME_VERSION = 'v19000-REF-TEXTURES';
+const GAME_VERSION = 'v20000-ULTRA-MEADOW';
 const urlP = new URLSearchParams(location.search);
 let room = (urlP.get('room') || localStorage.getItem('hh3d_room') || 'FARM-101').toUpperCase();
 let geminiKey = localStorage.getItem('hh3d_gemini_key') || '';
@@ -361,9 +356,9 @@ function toast(m) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// خامات PBR مستوحاة من ألوان وملمس الصور المرجعية للمزرعة والمرج
-function createGroundPBRMaps() {
-  const size = 512;
+// 1) خامات PBR عالية الدقة (1024x1024) للأرضية العشبية والتربة والطحالب
+function createUltraGroundPBRMaps() {
+  const size = 1024;
   const cMap = document.createElement('canvas');
   cMap.width = cMap.height = size;
   const g = cMap.getContext('2d');
@@ -372,50 +367,197 @@ function createGroundPBRMaps() {
   cRough.width = cRough.height = size;
   const r = cRough.getContext('2d');
 
-  g.fillStyle = '#677a28';
-  g.fillRect(0, 0, size, size);
-  r.fillStyle = 'rgb(225,225,225)';
-  r.fillRect(0, 0, size, size);
+  const cBump = document.createElement('canvas');
+  cBump.width = cBump.height = size;
+  const b = cBump.getContext('2d');
 
-  for (let i = 0; i < 950; i++) {
+  // قاعدة خضراء غنية متدرجة بين العشب الحيوي والتربة العضوية
+  g.fillStyle = '#3f5b1a';
+  g.fillRect(0, 0, size, size);
+  r.fillStyle = 'rgb(220,220,220)';
+  r.fillRect(0, 0, size, size);
+  b.fillStyle = 'rgb(120,120,120)';
+  b.fillRect(0, 0, size, size);
+
+  // بقع عضوية للتربة الداكنة والأعشاب الذهبية والظلال الأرضية
+  for (let i = 0; i < 2400; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const rad = 10 + Math.random() * 28;
-    const isWarm = Math.random() > 0.52;
-    g.fillStyle = isWarm ? '#948b36' : '#455b1b';
-    g.globalAlpha = 0.24;
+    const rad = 12 + Math.random() * 44;
+    const pick = Math.random();
+    if (pick < 0.32) {
+      g.fillStyle = '#25390d'; // ظل كثيف تحت الجذور
+      b.fillStyle = 'rgb(85,85,85)';
+    } else if (pick < 0.65) {
+      g.fillStyle = '#5c7c24'; // عشب أخضر طري مشرق
+      b.fillStyle = 'rgb(145,145,145)';
+    } else if (pick < 0.86) {
+      g.fillStyle = '#756834'; // تربة دافئة وأعشاب جافة
+      b.fillStyle = 'rgb(110,110,110)';
+    } else {
+      g.fillStyle = '#4c3b27'; // تربة رطبة داكنة
+      b.fillStyle = 'rgb(75,75,75)';
+    }
+    g.globalAlpha = 0.26;
     g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
 
-    const rv = isWarm ? 238 : 206;
+    b.globalAlpha = 0.25;
+    b.beginPath(); b.arc(x, y, rad, 0, Math.PI * 2); b.fill();
+
+    const rv = pick < 0.32 ? 245 : (pick < 0.65 ? 195 : 230);
     r.fillStyle = `rgb(${rv},${rv},${rv})`;
     r.globalAlpha = 0.25;
     r.beginPath(); r.arc(x, y, rad, 0, Math.PI * 2); r.fill();
   }
 
-  for (let i = 0; i < 22000; i++) {
+  // عشرات الآلاف من الشعيرات العشبية المتشابكة والحصى الدقيق
+  for (let i = 0; i < 55000; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const dx = (Math.random() - 0.5) * 7;
-    const dy = -5 - Math.random() * 8;
-    g.strokeStyle = Math.random() > 0.35 ? '#a7b43c' : '#354814';
-    g.globalAlpha = 0.38;
-    g.lineWidth = 1.25;
+    const dx = (Math.random() - 0.5) * 9;
+    const dy = -4 - Math.random() * 10;
+    const p = Math.random();
+    g.strokeStyle = p > 0.45 ? '#7ea32c' : (p > 0.18 ? '#2e4712' : '#a9b53e');
+    g.globalAlpha = 0.42;
+    g.lineWidth = 1.15;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + dy); g.stroke();
 
-    r.strokeStyle = 'rgb(245,245,245)';
-    r.globalAlpha = 0.22;
-    r.beginPath(); r.moveTo(x, y); r.lineTo(x + dx, y + dy); g.stroke();
+    b.strokeStyle = p > 0.45 ? 'rgb(185,185,185)' : 'rgb(95,95,95)';
+    b.globalAlpha = 0.32;
+    b.lineWidth = 1.1;
+    b.beginPath(); b.moveTo(x, y); b.lineTo(x + dx, y + dy); b.stroke();
+  }
+
+  // حصى صغير متناثر في التربة
+  for (let i = 0; i < 1600; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const pr = 1 + Math.random() * 2.4;
+    g.fillStyle = Math.random() > 0.5 ? '#8d8578' : '#585147';
+    g.globalAlpha = 0.45;
+    g.beginPath(); g.arc(x, y, pr, 0, Math.PI * 2); g.fill();
+    b.fillStyle = 'rgb(215,215,215)';
+    b.beginPath(); b.arc(x, y, pr, 0, Math.PI * 2); b.fill();
   }
 
   const map = new THREE.CanvasTexture(cMap);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(48, 48);
+  map.repeat.set(64, 64);
 
   const roughnessMap = new THREE.CanvasTexture(cRough);
   roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(48, 48);
+  roughnessMap.repeat.set(64, 64);
 
-  return { map, roughnessMap, bumpMap: map };
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(64, 64);
+
+  return { map, roughnessMap, bumpMap };
+}
+
+// خامة طريق ترابي واقعي بآثار عجلات وحبيبات تربة وحصى
+function createDirtRoadPBRMaps() {
+  const size = 512;
+  const cMap = document.createElement('canvas');
+  cMap.width = cMap.height = size;
+  const g = cMap.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = cBump.height = size;
+  const b = cBump.getContext('2d');
+
+  g.fillStyle = '#9c7850';
+  g.fillRect(0, 0, size, size);
+  b.fillStyle = 'rgb(128,128,128)';
+  b.fillRect(0, 0, size, size);
+
+  // آثار مسارات العجلات الطولية
+  for (const trackY of [150, 362]) {
+    const grad = g.createLinearGradient(0, trackY - 45, 0, trackY + 45);
+    grad.addColorStop(0, 'rgba(156,120,80,0)');
+    grad.addColorStop(0.5, 'rgba(104,76,46,0.55)');
+    grad.addColorStop(1, 'rgba(156,120,80,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, trackY - 45, size, 90);
+
+    b.fillStyle = 'rgba(70,70,70,0.45)';
+    b.fillRect(0, trackY - 22, size, 44);
+  }
+
+  // حبيبات تربة وحصى وأعشاب خفيفة على الحواف
+  for (let i = 0; i < 14000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const rad = 0.8 + Math.random() * 2.5;
+    const edgeDist = Math.abs(y - size / 2) / (size / 2);
+    if (edgeDist > 0.78 && Math.random() < 0.45) {
+      g.fillStyle = '#4e6c1e';
+    } else {
+      g.fillStyle = Math.random() > 0.5 ? '#ba9568' : '#735434';
+    }
+    g.globalAlpha = 0.45;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+
+    b.fillStyle = Math.random() > 0.5 ? 'rgb(190,190,190)' : 'rgb(85,85,85)';
+    b.globalAlpha = 0.35;
+    b.beginPath(); b.arc(x, y, rad, 0, Math.PI * 2); b.fill();
+  }
+
+  const map = new THREE.CanvasTexture(cMap);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(24, 1);
+
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(24, 1);
+
+  return { map, bumpMap };
+}
+
+// خامة صخور حجرية مغطاة بالطحالب الخضراء كما في الصورة المرجعية
+function createMossyRockPBRMaps() {
+  const size = 512;
+  const cMap = document.createElement('canvas');
+  cMap.width = cMap.height = size;
+  const g = cMap.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = cBump.height = size;
+  const b = cBump.getContext('2d');
+
+  // قاعدة حجرية رمادية دافئة
+  g.fillStyle = '#7c7870';
+  g.fillRect(0, 0, size, size);
+  b.fillStyle = 'rgb(128,128,128)';
+  b.fillRect(0, 0, size, size);
+
+  // مسام وتشققات الصخر
+  for (let i = 0; i < 6000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const rad = 1.5 + Math.random() * 8;
+    g.fillStyle = Math.random() > 0.5 ? '#969188' : '#57534c';
+    g.globalAlpha = 0.35;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+
+    b.fillStyle = Math.random() > 0.5 ? 'rgb(200,200,200)' : 'rgb(65,65,65)';
+    b.globalAlpha = 0.4;
+    b.beginPath(); b.arc(x, y, rad, 0, Math.PI * 2); b.fill();
+  }
+
+  // بقع طحالب خضراء طبيعية في النصف العلوي للصخرة
+  for (let i = 0; i < 420; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * (size * 0.58);
+    const rad = 6 + Math.random() * 20;
+    g.fillStyle = Math.random() > 0.4 ? '#4d6f1f' : '#6b8e29';
+    g.globalAlpha = 0.34;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+  }
+
+  const map = new THREE.CanvasTexture(cMap);
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  return { map, bumpMap };
 }
 
 function createFurrowedSoilTexture() {
@@ -533,7 +675,9 @@ function createFoliageAlphaMap() {
   return new THREE.CanvasTexture(c);
 }
 
-const groundPBR = createGroundPBRMaps();
+const groundPBR = createUltraGroundPBRMaps();
+const roadPBR = createDirtRoadPBRMaps();
+const mossyRockPBR = createMossyRockPBRMaps();
 const soilTex = createFurrowedSoilTexture();
 const barkPBR = createBarkPBRMaps();
 const woodTex = createWoodTexture();
@@ -543,16 +687,16 @@ const foliageAlpha = createFoliageAlphaMap();
 const wrap = document.getElementById('sceneWrap');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc9dfed);
-scene.fog = new THREE.FogExp2(0xd7e3da, 0.0068);
+scene.fog = new THREE.FogExp2(0xd9e6de, 0.0058);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 320);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 340);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.22;
+renderer.toneMappingExposure = 1.24;
 wrap.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -562,12 +706,12 @@ window.addEventListener('resize', () => {
 });
 
 const skyUniforms = {
-  topColor: { value: new THREE.Color(0x2b6cb0) },
-  horizonColor: { value: new THREE.Color(0xebf3f5) },
-  bottomColor: { value: new THREE.Color(0x5b6c2b) }
+  topColor: { value: new THREE.Color(0x2563eb) },
+  horizonColor: { value: new THREE.Color(0xebf4f6) },
+  bottomColor: { value: new THREE.Color(0x4b6321) }
 };
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(240, 28, 18),
+  new THREE.SphereGeometry(250, 28, 18),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -596,40 +740,46 @@ const skyDome = new THREE.Mesh(
 );
 scene.add(skyDome);
 
-const hemi = new THREE.HemisphereLight(0xfff8e6, 0x3f541c, 1.38);
+const hemi = new THREE.HemisphereLight(0xfff9e6, 0x354d16, 1.42);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe5a8, 2.65);
-sun.position.set(38, 26, -48);
+const sun = new THREE.DirectionalLight(0xffe6a3, 2.75);
+sun.position.set(40, 28, -50);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-const sd = 62;
+sun.shadow.mapSize.set(2048, 2048);
+const sd = 65;
 sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
+sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-const rimLight = new THREE.DirectionalLight(0xfff4d2, 0.95);
-rimLight.position.set(-28, 20, 38);
+const rimLight = new THREE.DirectionalLight(0xfff3c4, 1.05);
+rimLight.position.set(-30, 18, 40);
 scene.add(rimLight);
 
 const sunDisc = new THREE.Mesh(
-  new THREE.CircleGeometry(12.0, 32),
+  new THREE.CircleGeometry(12.5, 32),
   new THREE.MeshBasicMaterial({ color: 0xfff9e6, fog: false })
 );
-sunDisc.position.set(56, 30, -108);
+sunDisc.position.set(58, 32, -110);
 sunDisc.lookAt(0, 0, 0);
 scene.add(sunDisc);
 
+function getRoadCenterX(z) {
+  return -17 + Math.sin(z * 0.05) * 6.5;
+}
+
 function getGroundY(x, z) {
   const inFarm = (x > -15 && x < 15 && z > -5 && z < 19);
-  const onRoad = Math.abs(x + 17 - Math.sin(z * 0.05) * 6.5) < 3.6;
-  if (inFarm || onRoad) return 0;
-  const distFactor = Math.min(1, Math.hypot(x, z) / 58);
-  return (Math.sin(x * 0.05) * Math.cos(z * 0.05) * 1.55 + Math.sin(x * 0.12 + z * 0.09) * 0.45) * distFactor;
+  const roadDist = Math.abs(x - getRoadCenterX(z));
+  if (inFarm) return 0;
+  if (roadDist < 2.2) return -0.04; // انخفاض طفيف للممر الترابي
+  const distFactor = Math.min(1, Math.hypot(x, z) / 55);
+  return (Math.sin(x * 0.055) * Math.cos(z * 0.055) * 1.65 + Math.sin(x * 0.13 + z * 0.1) * 0.42) * distFactor;
 }
 
 function buildTerrainGround() {
-  const geo = new THREE.PlaneGeometry(260, 260, 72, 72);
+  const geo = new THREE.PlaneGeometry(280, 280, 110, 110);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -644,8 +794,8 @@ function buildTerrainGround() {
       map: groundPBR.map,
       roughnessMap: groundPBR.roughnessMap,
       bumpMap: groundPBR.bumpMap,
-      bumpScale: 0.18,
-      roughness: 0.92
+      bumpScale: 0.24,
+      roughness: 0.90
     })
   );
   mesh.receiveShadow = true;
@@ -654,132 +804,221 @@ function buildTerrainGround() {
 }
 const ground = buildTerrainGround();
 
-// عشب غني وأزهار برية متعددة الألوان مستوحاة من الصور المرجعية
-function buildInstancedMeadowGrassAndFlowers(grassCount = 21000, flowerCount = 2600) {
+// بناء نصل عشب مقوّس متعدد المفاصل بتدرج لوني من الجذور الداكنة للأطراف الذهبية
+function createCurvedGrassBladeGeometry() {
   const geo = new THREE.BufferGeometry();
   const verts = new Float32Array([
-    -0.04, 0.0, 0.0,
-     0.04, 0.0, 0.0,
-    -0.028, 0.30, 0.03,
-     0.028, 0.30, 0.03,
-    -0.015, 0.58, 0.10,
-     0.015, 0.58, 0.10,
-     0.0,   0.88, 0.22
+    -0.036, 0.0,  0.0,
+     0.036, 0.0,  0.0,
+    -0.028, 0.24, 0.02,
+     0.028, 0.24, 0.02,
+    -0.019, 0.50, 0.07,
+     0.019, 0.50, 0.07,
+    -0.010, 0.74, 0.15,
+     0.010, 0.74, 0.15,
+     0.0,   0.98, 0.26
   ]);
   const cols = new Float32Array([
-    0.16, 0.28, 0.07,
-    0.16, 0.28, 0.07,
-    0.36, 0.52, 0.12,
-    0.36, 0.52, 0.12,
-    0.66, 0.72, 0.17,
-    0.66, 0.72, 0.17,
-    0.92, 0.82, 0.26
+    0.10, 0.20, 0.04,
+    0.10, 0.20, 0.04,
+    0.22, 0.42, 0.08,
+    0.22, 0.42, 0.08,
+    0.44, 0.64, 0.13,
+    0.44, 0.64, 0.13,
+    0.68, 0.78, 0.19,
+    0.68, 0.78, 0.19,
+    0.92, 0.85, 0.28
   ]);
-  const indices = [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6];
+  const indices = [
+    0, 1, 2,  1, 3, 2,
+    2, 3, 4,  3, 5, 4,
+    4, 5, 6,  5, 7, 6,
+    6, 7, 8
+  ];
   geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  return geo;
+}
 
-  const mat = new THREE.MeshStandardMaterial({
+// بناء زهرة برية ثلاثية الأبعاد (ساق + أوراق + بتلات حقيقية + قلب الزهرة)
+function create3DWildflowerGeometry() {
+  const geo = new THREE.BufferGeometry();
+  const positions = [];
+  const colors = [];
+
+  function pushTri(p0, p1, p2, c0, c1, c2) {
+    positions.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
+    colors.push(c0[0], c0[1], c0[2], c1[0], c1[1], c1[2], c2[0], c2[1], c2[2]);
+  }
+
+  // ساق خضراء رفيعة
+  const stemC0 = [0.16, 0.34, 0.08];
+  const stemC1 = [0.34, 0.56, 0.14];
+  pushTri([-0.012, 0, 0], [0.012, 0, 0], [0.01, 0.46, 0.03], stemC0, stemC0, stemC1);
+  pushTri([-0.012, 0, 0], [0.01, 0.46, 0.03], [-0.01, 0.46, 0.03], stemC0, stemC1, stemC1);
+
+  // ورقتان جانبيتان على الساق
+  pushTri([0, 0.16, 0], [0.11, 0.24, 0.03], [0.02, 0.21, 0.01], stemC0, stemC1, stemC1);
+  pushTri([0, 0.22, 0], [-0.11, 0.30, -0.02], [-0.02, 0.27, 0.01], stemC0, stemC1, stemC1);
+
+  // 6 بتلات بيضاء قابلة للتلوين بالـ instanceColor
+  const headY = 0.47;
+  const headZ = 0.03;
+  const petalInner = [0.85, 0.85, 0.85];
+  const petalOuter = [1.0, 1.0, 1.0];
+  for (let p = 0; p < 6; p++) {
+    const a = (p / 6) * Math.PI * 2;
+    const aL = a - 0.34;
+    const aR = a + 0.34;
+    const rIn = 0.02;
+    const rOut = 0.115;
+    const pCenter = [Math.cos(a) * rIn, headY, headZ + Math.sin(a) * rIn];
+    const pLeft = [Math.cos(aL) * rOut, headY + 0.025, headZ + Math.sin(aL) * rOut];
+    const pRight = [Math.cos(aR) * rOut, headY + 0.025, headZ + Math.sin(aR) * rOut];
+    pushTri(pCenter, pLeft, pRight, petalInner, petalOuter, petalOuter);
+  }
+
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// نظام العشب الثلاثي الطبقات + الأزهار ثلاثية الأبعاد
+function buildUltraMeadowVegetation(grassCount = 42000, flowerCount = 3400) {
+  const bladeGeo = createCurvedGrassBladeGeometry();
+  const bladeMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.74,
+    roughness: 0.68,
     side: THREE.DoubleSide
   });
 
-  const inst = new THREE.InstancedMesh(geo, mat, grassCount);
-  inst.receiveShadow = true;
+  const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
+  grassInst.receiveShadow = true;
 
   const dummy = new THREE.Object3D();
   const cVar = new THREE.Color();
   let placed = 0;
 
   while (placed < grassCount) {
-    const cx = (Math.random() - 0.5) * 140;
-    const cz = (Math.random() - 0.5) * 140;
+    const cx = (Math.random() - 0.5) * 145;
+    const cz = (Math.random() - 0.5) * 145;
     if (cx > -14.8 && cx < 14.8 && cz > -3.2 && cz < 16.2) continue;
-    if (Math.abs(cx + 17 - Math.sin(cz * 0.05) * 6.5) < 2.8) continue;
 
-    const clusterSize = 11 + Math.floor(Math.random() * 12);
+    const roadDist = Math.abs(cx - getRoadCenterX(cz));
+    if (roadDist < 2.15) continue; // إبقاء قلب الطريق الترابي مفتوحاً مع عشب كثيف على حوافه
+
+    const nearRoadEdge = roadDist >= 2.15 && roadDist < 3.6;
+    const clusterSize = nearRoadEdge ? (16 + Math.floor(Math.random() * 14)) : (12 + Math.floor(Math.random() * 14));
+
     for (let k = 0; k < clusterSize && placed < grassCount; k++) {
       const ox = cx + (Math.random() - 0.5) * 0.85;
       const oz = cz + (Math.random() - 0.5) * 0.85;
+      if (Math.abs(ox - getRoadCenterX(oz)) < 2.05) continue;
+
       const gy = getGroundY(ox, oz);
-      dummy.position.set(ox, Math.max(0, gy - 0.03), oz);
-      dummy.rotation.set((Math.random() - 0.5) * 0.28, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.28);
-      const scH = 0.74 + Math.random() * 0.92;
-      const scW = 0.85 + Math.random() * 0.6;
+      dummy.position.set(ox, gy - 0.02, oz);
+      dummy.rotation.set(
+        (Math.random() - 0.5) * 0.34,
+        Math.random() * Math.PI * 2,
+        (Math.random() - 0.5) * 0.34
+      );
+
+      // تنويع الارتفاعات بين طبقة سفلية كثيفة ومتوسطة وطويلة ذهبية
+      const layerPick = Math.random();
+      const scH = layerPick < 0.45 ? (0.48 + Math.random() * 0.35) : (layerPick < 0.85 ? (0.78 + Math.random() * 0.55) : (1.15 + Math.random() * 0.65));
+      const scW = 0.82 + Math.random() * 0.65;
       dummy.scale.set(scW, scH, scW);
       dummy.updateMatrix();
-      inst.setMatrixAt(placed, dummy.matrix);
+      grassInst.setMatrixAt(placed, dummy.matrix);
 
-      const shade = 0.85 + Math.random() * 0.42;
-      cVar.setRGB(shade * 1.02, shade * 1.05, shade * 0.72);
-      inst.setColorAt(placed, cVar);
+      const shade = 0.82 + Math.random() * 0.45;
+      if (layerPick > 0.85) {
+        cVar.setRGB(shade * 1.12, shade * 1.06, shade * 0.64); // أطراف مشمسة دافئة
+      } else {
+        cVar.setRGB(shade * 0.96, shade * 1.08, shade * 0.68); // خضرة مرج غنية
+      }
+      grassInst.setColorAt(placed, cVar);
       placed++;
     }
   }
-  inst.instanceMatrix.needsUpdate = true;
-  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  scene.add(inst);
+  grassInst.instanceMatrix.needsUpdate = true;
+  if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+  scene.add(grassInst);
 
-  const plantGeo = new THREE.PlaneGeometry(0.45, 0.52);
+  // أزهار برية ثلاثية الأبعاد (حمراء، بيضاء، صفراء، بنفسجية)
+  const flowerGeo = create3DWildflowerGeometry();
   const flowerMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    alphaMap: foliageAlpha,
-    alphaTest: 0.42,
-    roughness: 0.62,
+    vertexColors: true,
+    roughness: 0.55,
     side: THREE.DoubleSide
   });
-  const flowerInst = new THREE.InstancedMesh(plantGeo, flowerMat, flowerCount);
-  const flowerPalette = [
-    new THREE.Color(0xffffff),
-    new THREE.Color(0xfacc15),
-    new THREE.Color(0xc084fc),
-    new THREE.Color(0xef4444)
+  const flowerInst = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+  flowerInst.castShadow = true;
+
+  const flowerColors = [
+    new THREE.Color(0xef4444), // شقائق النعمان الحمراء
+    new THREE.Color(0xffffff), // أقحوان أبيض
+    new THREE.Color(0xfacc15), // أزهار صفراء
+    new THREE.Color(0xc084fc)  // أزهار بنفسجية
   ];
 
   let fPlaced = 0;
   while (fPlaced < flowerCount) {
-    const fx = (Math.random() - 0.5) * 110;
-    const fz = (Math.random() - 0.5) * 110;
-    if (fx > -14.8 && fx < 14.8 && fz > -3.2 && fz < 16.2) continue;
-    if (Math.abs(fx + 17 - Math.sin(fz * 0.05) * 6.5) < 2.8) continue;
+    const gx = (Math.random() - 0.5) * 120;
+    const gz = (Math.random() - 0.5) * 120;
+    if (gx > -14.8 && gx < 14.8 && gz > -3.2 && gz < 16.2) continue;
+    if (Math.abs(gx - getRoadCenterX(gz)) < 2.25) continue;
 
-    const fy = getGroundY(fx, fz);
-    dummy.position.set(fx, Math.max(0.18, fy + 0.28 + Math.random() * 0.18), fz);
-    dummy.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.35);
-    const fScale = 0.65 + Math.random() * 0.85;
-    dummy.scale.set(fScale, fScale, fScale);
-    dummy.updateMatrix();
-    flowerInst.setMatrixAt(fPlaced, dummy.matrix);
-
+    // تجميع الأزهار في بقع طبيعية كما في الصورة المرجعية
+    const patchCount = 5 + Math.floor(Math.random() * 9);
     const rPick = Math.random();
-    const fc = rPick < 0.38 ? flowerPalette[0] : (rPick < 0.68 ? flowerPalette[1] : (rPick < 0.84 ? flowerPalette[2] : flowerPalette[3]));
-    flowerInst.setColorAt(fPlaced, fc);
-    fPlaced++;
+    const patchCol = rPick < 0.34 ? flowerColors[0] : (rPick < 0.68 ? flowerColors[1] : (rPick < 0.86 ? flowerColors[2] : flowerColors[3]));
+
+    for (let p = 0; p < patchCount && fPlaced < flowerCount; p++) {
+      const fx = gx + (Math.random() - 0.5) * 1.6;
+      const fz = gz + (Math.random() - 0.5) * 1.6;
+      if (Math.abs(fx - getRoadCenterX(fz)) < 2.2) continue;
+
+      const fy = getGroundY(fx, fz);
+      dummy.position.set(fx, fy - 0.01, fz);
+      dummy.rotation.set(
+        (Math.random() - 0.5) * 0.25,
+        Math.random() * Math.PI * 2,
+        (Math.random() - 0.5) * 0.25
+      );
+      const fScale = 0.72 + Math.random() * 0.85;
+      dummy.scale.set(fScale, fScale, fScale);
+      dummy.updateMatrix();
+      flowerInst.setMatrixAt(fPlaced, dummy.matrix);
+      flowerInst.setColorAt(fPlaced, patchCol);
+      fPlaced++;
+    }
   }
   flowerInst.instanceMatrix.needsUpdate = true;
   if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
   scene.add(flowerInst);
 
-  return { grassInst: inst, flowerInst };
+  return { grassInst, flowerInst };
 }
 
-const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildInstancedMeadowGrassAndFlowers(21000, 2600);
+const { grassInst: meadowGrass, flowerInst: wildFlowers } = buildUltraMeadowVegetation(42000, 3400);
 
-const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.86 });
-const postGeo = new THREE.BoxGeometry(0.24, 1.28, 0.24);
-const railGeo = new THREE.BoxGeometry(4.2, 0.14, 0.1);
+// سياج خشبي ريفي يمتد بجانب المرج والطريق
+const fenceMat = new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.06, roughness: 0.86 });
+const postGeo = new THREE.BoxGeometry(0.26, 1.32, 0.26);
+const railGeo = new THREE.BoxGeometry(4.2, 0.15, 0.11);
 for (let i = -7; i <= 7; i++) {
   const xPos = i * 4.2;
   for (const zEdge of [-4.2, 19.5]) {
     const gy = getGroundY(xPos, zEdge);
     const post = new THREE.Mesh(postGeo, fenceMat);
-    post.position.set(xPos, gy + 0.64, zEdge); post.castShadow = true; post.receiveShadow = true;
+    post.position.set(xPos, gy + 0.66, zEdge); post.castShadow = true; post.receiveShadow = true;
     scene.add(post);
     if (i < 7) {
-      for (const ry of [0.54, 0.96]) {
+      for (const ry of [0.54, 0.98]) {
         const rail = new THREE.Mesh(railGeo, fenceMat);
         rail.position.set(xPos + 2.1, gy + ry, zEdge); rail.castShadow = true;
         scene.add(rail);
@@ -788,35 +1027,49 @@ for (let i = -7; i <= 7; i++) {
   }
 }
 
-const rockGeo = new THREE.DodecahedronGeometry(0.95, 1);
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.92 });
-for (let i = 0; i < 38; i++) {
+// صخور حجرية مغطاة بالطحالب متناثرة وسط العشب والأزهار
+const rockGeo = new THREE.DodecahedronGeometry(1.05, 2);
+const rockMat = new THREE.MeshStandardMaterial({
+  map: mossyRockPBR.map,
+  bumpMap: mossyRockPBR.bumpMap,
+  bumpScale: 0.18,
+  roughness: 0.92
+});
+for (let i = 0; i < 48; i++) {
   const ang = i * 2.39996;
-  const rad = 21 + (i % 7) * 5.8;
+  const rad = 16 + (i % 8) * 5.6;
   const tx = Math.cos(ang) * rad;
   const tz = Math.sin(ang) * rad;
-  if (Math.abs(tx) < 18 && tz > -6 && tz < 21) continue;
+  if (Math.abs(tx) < 16.5 && tz > -5.5 && tz < 20.5) continue;
+  if (Math.abs(tx - getRoadCenterX(tz)) < 3.2) continue;
+
   const gy = getGroundY(tx, tz);
   const rk = new THREE.Mesh(rockGeo, rockMat);
-  rk.position.set(tx, gy + 0.32, tz);
-  rk.scale.set(1.55, 0.72, 1.25);
-  rk.rotation.y = i;
+  rk.position.set(tx, gy + 0.26, tz);
+  rk.scale.set(1.45 + (i % 3) * 0.35, 0.62 + (i % 2) * 0.18, 1.15 + (i % 3) * 0.25);
+  rk.rotation.set((i % 3) * 0.08, i * 1.1, (i % 2) * 0.06);
   rk.castShadow = true; rk.receiveShadow = true;
   scene.add(rk);
 }
 
+// ممر ترابي واقعي بآثار عجلات
 const roadPts = [];
-for (let i = -18; i <= 18; i++) {
+for (let i = -22; i <= 22; i++) {
   const z = i * 4.5;
-  const x = -17 + Math.sin(z * 0.05) * 6.5;
-  roadPts.push(new THREE.Vector3(x, 0.03, z));
+  const x = getRoadCenterX(z);
+  roadPts.push(new THREE.Vector3(x, 0.01, z));
 }
 const roadCurve = new THREE.CatmullRomCurve3(roadPts);
-const roadGeo = new THREE.TubeGeometry(roadCurve, 64, 2.15, 6, false);
-roadGeo.scale(1.0, 0.035, 1.0);
+const roadGeo = new THREE.TubeGeometry(roadCurve, 84, 2.35, 8, false);
+roadGeo.scale(1.0, 0.025, 1.0);
 const road = new THREE.Mesh(
   roadGeo,
-  new THREE.MeshStandardMaterial({ map: soilTex, color: 0xc29f72, roughness: 0.94 })
+  new THREE.MeshStandardMaterial({
+    map: roadPBR.map,
+    bumpMap: roadPBR.bumpMap,
+    bumpScale: 0.12,
+    roughness: 0.95
+  })
 );
 road.receiveShadow = true;
 scene.add(road);
@@ -947,7 +1200,7 @@ function buildForestTreesInstanced(treeCount = 72) {
 
 const forestLeaves = buildForestTreesInstanced(72);
 
-// عربة خشبية محمّلة بالقش كما في الصور المرجعية
+// عربة خشبية محمّلة بالقش
 const hayWagon = new THREE.Group();
 const wagonWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 });
 const hayMat = new THREE.MeshStandardMaterial({ color: 0xe2b857, roughness: 0.92 });
@@ -1819,12 +2072,12 @@ function tick(now) {
   if (game.time >= 1) { game.time -= 1; game.day += 1; toast(`🌅 يوم ${game.day}`); refreshAIDirective(); }
 
   const dayFactor = 0.5 + 0.5 * Math.cos((game.time - 0.3) * Math.PI * 2);
-  sun.intensity = 1.25 + dayFactor * 1.4;
-  rimLight.intensity = 0.55 + dayFactor * 0.45;
-  hemi.intensity = 0.9 + dayFactor * 0.5;
+  sun.intensity = 1.25 + dayFactor * 1.5;
+  rimLight.intensity = 0.55 + dayFactor * 0.5;
+  hemi.intensity = 0.9 + dayFactor * 0.52;
   const skyCol = new THREE.Color().lerpColors(new THREE.Color(0x2c333b), new THREE.Color(0xdbe8ef), dayFactor);
   skyUniforms.horizonColor.value.copy(skyCol);
-  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x2b6cb0), dayFactor);
+  skyUniforms.topColor.value.lerpColors(new THREE.Color(0x161d26), new THREE.Color(0x2563eb), dayFactor);
   scene.fog.color.copy(skyCol);
 
   meadowGrass.rotation.z = Math.sin(now * 0.0014) * 0.012;
@@ -1977,7 +2230,7 @@ function tick(now) {
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
   camera.lookAt(target.x, target.y + 2.8, target.z - 6.0);
 
-  let hint = 'مرج الأزهار والطاحونة والحقول أمامك';
+  let hint = 'المرج الأخضر والأزهار البرية والطريق أمامك';
   if (distXZ(target, harvesterGroup.position) < 6.5 && !game.inHarvester) hint = 'اضغط زرع/حصاد لركوب الحصادة';
   else if (distXZ(target, wellPos) < 7) hint = 'اضغط زرع/حصاد لتعبئة الماء';
   else if (distXZ(target, siloPos) < 8.5) hint = 'اضغط زرع/حصاد لخبز القمح';
@@ -2004,5 +2257,3 @@ requestAnimationFrame(tick);
 </script>
 </body>
 </html>
-
-ارفع هذه النسخة إلى index.html وافتحها مع ?ver=v19000-REF-TEXTURES بعد النشر، وأخبرني كيف يبدو المشهد معك أو ما العنصر الذي تريد تعديله بعد ذلك.
