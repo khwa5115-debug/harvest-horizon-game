@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع — إضافة الفارمر GLB تحت تحكمك</title>
+  <title>لعبة المزرع — GLB متعدد، تباعد واضح، حركة يدين واقعية، وAI للحيوانات</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -31,7 +31,7 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 540px; line-height: 1.45;
+      max-width: 560px; line-height: 1.45;
     }
 
     .char-bar {
@@ -43,7 +43,7 @@
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
     }
-    select.char-select { max-width: 170px; }
+    select.char-select { max-width: 165px; }
     select.char-select option { background: #142027; color: #fff; }
     input.spawn-count { width: 54px; text-align: center; }
 
@@ -189,30 +189,30 @@
         <div class="stat-coins">العملات: <span id="hud-coins">0</span></div>
         <div class="stat-harvest">المحصود: <span id="hud-harvest">0</span></div>
         <div class="stat-plots">الجاهز: <span id="hud-ready">0</span></div>
-        <div class="stat-ai">كائنات AI: <span id="hud-ai-count">0</span></div>
+        <div class="stat-ai">الحيوانات AI: <span id="hud-ai-count">0</span></div>
       </div>
 
       <div class="char-bar">
-        <label class="btn btn-farmer" for="farmer-glb-input">+ إضافة فارمر (.glb)</label>
-        <input type="file" id="farmer-glb-input" accept=".glb,.gltf" />
+        <label class="btn btn-farmer" for="farmer-glb-input">+ فارمر (.glb)</label>
+        <input type="file" id="farmer-glb-input" accept=".glb,.gltf" multiple />
 
         <span class="char-label">الفارمر:</span>
         <select id="character-select" class="char-select" title="اختر الفارمر الذي تتحكم به"></select>
 
         <span class="char-label">العدد:</span>
-        <input type="number" id="spawn-count" class="spawn-count" min="1" max="50" value="1" title="عدد النسخ عند الإضافة" />
+        <input type="number" id="spawn-count" class="spawn-count" min="1" max="50" value="2" title="عدد النسخ المتباعدة عند الإضافة" />
 
-        <label class="btn btn-primary" for="multi-char-input">+ شخصية AI</label>
+        <label class="btn btn-primary" for="multi-char-input">+ شخصيات (.glb)</label>
         <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
 
-        <label class="btn btn-world" for="animal-input">+ حيوان AI</label>
+        <label class="btn btn-world" for="animal-input">+ حيوانات AI (.glb)</label>
         <input type="file" id="animal-input" accept=".glb,.gltf" multiple />
 
-        <label class="btn btn-world" for="house-input">+ بيت</label>
+        <label class="btn btn-world" for="house-input">+ بيوت (.glb)</label>
         <input type="file" id="house-input" accept=".glb,.gltf" multiple />
       </div>
 
-      <div id="status-bar">اضغط «+ إضافة فارمر (.glb)» لرفع ملف الفارمر والتحكم به مباشرة.</div>
+      <div id="status-bar">أضف ملفات .glb للفارمر، الشخصيات، الحيوانات، والبيوت بتباعد تلقائي.</div>
     </div>
 
     <div class="card controls-box">
@@ -222,9 +222,9 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>الفارمر (.glb):</b> تحت تحكمك أنت مباشرة (وليس ذكاءً اصطناعياً)<br />
-        • <b>عصا المشي (يسار):</b> تحريك الفارمر والقدمين والجسم<br />
-        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه
+        • <b>الفارمر:</b> تحكم مباشر مع حركة واقعية لليدين والقدمين<br />
+        • <b>الحيوانات (.glb):</b> ذكاء اصطناعي تلقائي (حركة، أكل، وشرب)<br />
+        • <b>تعدد العناصر:</b> يوزعها بمسافات فاصلة لتجنب التداخل
       </div>
     </div>
   </div>
@@ -272,7 +272,7 @@
     const canvas = document.getElementById('game-canvas');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9ac7dd);
-    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.009);
+    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.0085);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
 
@@ -302,10 +302,10 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. أرضية المزرعة، السياج، وحوض الشرب للذكاء الاصطناعي
+    // 2. أرضية المزرعة، السياج، وحوض الشرب للحيوانات
     // =========================================================================
     const groundMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
+      new THREE.PlaneGeometry(120, 120),
       new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.9, metalness: 0.02 })
     );
     groundMesh.rotation.x = -Math.PI / 2;
@@ -314,22 +314,22 @@
 
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0x7a4e3a, roughness: 0.85 });
     const postGeo = new THREE.BoxGeometry(0.26, 1.1, 0.26);
-    for (let i = -14; i <= 14; i += 4) {
+    for (let i = -16; i <= 16; i += 4) {
       const pNorth = new THREE.Mesh(postGeo, fenceMat);
-      pNorth.position.set(i, 0.55, -14);
+      pNorth.position.set(i, 0.55, -16);
       pNorth.castShadow = true;
       pNorth.receiveShadow = true;
       scene.add(pNorth);
 
       const pSouth = new THREE.Mesh(postGeo, fenceMat);
-      pSouth.position.set(i, 0.55, 14);
+      pSouth.position.set(i, 0.55, 16);
       pSouth.castShadow = true;
       pSouth.receiveShadow = true;
       scene.add(pSouth);
     }
 
     const waterTroughGroup = new THREE.Group();
-    waterTroughGroup.position.set(9.5, 0, 5.5);
+    waterTroughGroup.position.set(11.0, 0, 5.5);
     const troughRim = new THREE.Mesh(
       new THREE.BoxGeometry(2.8, 0.5, 1.3),
       new THREE.MeshStandardMaterial({ color: 0x6c757d, roughness: 0.75 })
@@ -347,23 +347,54 @@
     waterTroughGroup.add(waterSurface);
     scene.add(waterTroughGroup);
 
-    const drinkingSpot = new THREE.Vector3(9.5, 0, 7.0);
+    const drinkingSpot = new THREE.Vector3(11.0, 0, 7.2);
 
-    const aiEntities = [];
+    const animalAiList = [];
+    const extraCharsGroup = new THREE.Group();
+    scene.add(extraCharsGroup);
     const housesGroup = new THREE.Group();
     scene.add(housesGroup);
-    const aiWorldGroup = new THREE.Group();
-    scene.add(aiWorldGroup);
+    const animalsGroup = new THREE.Group();
+    scene.add(animalsGroup);
+
+    const placedPositions = [];
+
+    function findSpacedPosition(minGap = 3.6, bounds = 14) {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const angle = (placedPositions.length * 2.399963) + attempt * 0.65;
+        const radius = Math.min(bounds, 3.8 + Math.sqrt(placedPositions.length + 1) * 2.2);
+        const x = THREE.MathUtils.clamp(Math.cos(angle) * radius, -bounds, bounds);
+        const z = THREE.MathUtils.clamp(Math.sin(angle) * radius + 1.5, -bounds, bounds);
+
+        let tooClose = false;
+        for (const p of placedPositions) {
+          if (Math.hypot(p.x - x, p.z - z) < minGap) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          placedPositions.push({ x, z });
+          return { x, z };
+        }
+      }
+      const fallback = {
+        x: THREE.MathUtils.clamp(((placedPositions.length % 7) - 3) * 4.2, -bounds, bounds),
+        z: THREE.MathUtils.clamp((Math.floor(placedPositions.length / 7) - 2) * 4.2, -bounds, bounds)
+      };
+      placedPositions.push(fallback);
+      return fallback;
+    }
 
     const hudAiCount = document.getElementById('hud-ai-count');
     function refreshAiCounter() {
-      hudAiCount.textContent = aiEntities.length;
+      hudAiCount.textContent = animalAiList.length;
     }
 
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_manual_glb_v1';
+    const STORAGE_KEY = 'farmer_spaced_glb_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -484,16 +515,18 @@
         state.plots[p.key] = p.data;
         updatePlotVisual(p);
       });
-      while (aiWorldGroup.children.length > 0) aiWorldGroup.remove(aiWorldGroup.children[0]);
+      while (extraCharsGroup.children.length > 0) extraCharsGroup.remove(extraCharsGroup.children[0]);
+      while (animalsGroup.children.length > 0) animalsGroup.remove(animalsGroup.children[0]);
       while (housesGroup.children.length > 0) housesGroup.remove(housesGroup.children[0]);
-      aiEntities.length = 0;
+      animalAiList.length = 0;
+      placedPositions.length = 0;
       refreshHUD();
       activateCharacter('default_farmer_glb');
       statusBar.textContent = 'تمت إعادة ضبط بيانات المزرعة.';
     });
 
     // =========================================================================
-    // 5. تحريك القدمين والذراعين والجسم بالكامل (تحكم يدوي للفارمر)
+    // 5. تحريك القدمين والذراعين واليدين والجسم بالكامل
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -653,34 +686,36 @@
       return { clonedScene, aMixer, aWalk, aMeshes };
     }
 
-    function pickSpreadPosition(index) {
-      const angle = index * 2.39996 + (Math.random() - 0.5) * 0.4;
-      const dist = Math.min(11.5, 3.2 + Math.sqrt(index + 1) * 1.9);
-      return {
-        x: THREE.MathUtils.clamp(Math.cos(angle) * dist, -12, 12),
-        z: THREE.MathUtils.clamp(Math.sin(angle) * dist + 1.5, -12, 12)
-      };
+    function spawnSpacedCharacters(gltf, name, count) {
+      for (let i = 0; i < count; i++) {
+        const { clonedScene } = cloneForWorldEntity(gltf, 1.95);
+        const pos = findSpacedPosition(3.8, 13.5);
+        const wrapper = new THREE.Group();
+        wrapper.position.set(pos.x, 0, pos.z);
+        wrapper.rotation.y = Math.random() * Math.PI * 2;
+        wrapper.add(clonedScene);
+        extraCharsGroup.add(wrapper);
+      }
+      statusBar.textContent = `تمت إضافة ${count} من (${name}) بمسافات متباعدة.`;
     }
 
-    function spawnAiEntities(gltf, name, kind, count) {
-      const h = kind === 'animal' ? 1.2 : 1.95;
+    function spawnSpacedAnimalsAI(gltf, name, count) {
       for (let i = 0; i < count; i++) {
-        const { clonedScene, aMixer, aWalk, aMeshes } = cloneForWorldEntity(gltf, h);
+        const { clonedScene, aMixer, aWalk, aMeshes } = cloneForWorldEntity(gltf, 1.25);
+        const pos = findSpacedPosition(3.6, 13.5);
         const wrapper = new THREE.Group();
-        const pos = pickSpreadPosition(aiEntities.length + i);
         wrapper.position.set(pos.x, 0, pos.z);
 
         const visualHolder = new THREE.Group();
         wrapper.add(visualHolder);
         visualHolder.add(clonedScene);
-        aiWorldGroup.add(wrapper);
+        animalsGroup.add(wrapper);
 
         const yaw = Math.random() * Math.PI * 2;
         wrapper.rotation.y = yaw;
 
-        aiEntities.push({
+        animalAiList.push({
           name,
-          kind,
           wrapper,
           visualHolder,
           mixer: aMixer,
@@ -690,33 +725,32 @@
           walkBlend: 0,
           yaw,
           desiredYaw: yaw,
-          hunger: 35 + Math.random() * 45,
-          thirst: 35 + Math.random() * 45,
+          hunger: 30 + Math.random() * 45,
+          thirst: 30 + Math.random() * 45,
           aiMode: 'roam',
           targetPos: null,
           targetPlot: null,
           actionTimer: 1.5 + Math.random() * 2.0,
-          speed: kind === 'animal' ? (1.8 + Math.random() * 0.6) : (2.6 + Math.random() * 0.7)
+          speed: 1.85 + Math.random() * 0.65
         });
       }
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${count} من (${name}) بالذكاء الاصطناعي.`;
+      statusBar.textContent = `تمت إضافة ${count} حيوان (${name}) بتباعد وتغذية/شرب تلقائي.`;
     }
 
-    function spawnHouses(gltf, name, count) {
+    function spawnSpacedHouses(gltf, name, count) {
       for (let i = 0; i < count; i++) {
         const { clonedScene } = cloneForWorldEntity(gltf, 4.2);
-        const idx = housesGroup.children.length;
-        const side = idx % 2 === 0 ? -1 : 1;
+        const pos = findSpacedPosition(6.5, 14.5);
         const wrapper = new THREE.Group();
-        wrapper.position.set(side * (7.5 + (idx % 3) * 2.5), 0, -8 - Math.floor(idx / 2) * 3.5);
+        wrapper.position.set(pos.x, 0, pos.z);
         wrapper.add(clonedScene);
         housesGroup.add(wrapper);
       }
-      statusBar.textContent = `تمت إضافة ${count} بيت من (${name}).`;
+      statusBar.textContent = `تمت إضافة ${count} بيت (${name}) بمسافات متباعدة.`;
     }
 
-    const DB_NAME = 'farmer_manual_glb_db_v1';
+    const DB_NAME = 'farmer_spaced_glb_db_v1';
     const STORE_NAME = 'assets';
 
     function openCharDB() {
@@ -798,15 +832,15 @@
       if (ch.kind === 'url') {
         gltfLoader.load(
           ch.url,
-          (gltf) => mountGltfCharacter(gltf, `الفارمر ظاهر وتحت تحكمك: ${ch.name}`),
+          (gltf) => mountGltfCharacter(gltf, `الفارمر النشط تحت تحكمك: ${ch.name}`),
           undefined,
-          () => { statusBar.textContent = 'تعذر العثور على farmer.glb — اضغط «+ إضافة فارمر (.glb)» لرفع ملف الفارمر.'; }
+          () => { statusBar.textContent = 'اختر ملف الفارمر (.glb) عبر زر «+ فارمر (.glb)».'; }
         );
       } else if (ch.kind === 'buffer' && ch.buffer) {
         gltfLoader.parse(
           ch.buffer.slice(0),
           '',
-          (gltf) => mountGltfCharacter(gltf, `الفارمر ظاهر وتحت تحكمك: ${ch.name}`),
+          (gltf) => mountGltfCharacter(gltf, `الفارمر النشط تحت تحكمك: ${ch.name}`),
           () => { statusBar.textContent = `تعذر قراءة الملف ${ch.name}.`; }
         );
       }
@@ -814,17 +848,20 @@
 
     charSelectEl.addEventListener('change', (e) => activateCharacter(e.target.value));
 
-    // إضافة الفارمر (.glb) تحت تحكمك المباشر (وليس ذكاءً اصطناعياً)
     document.getElementById('farmer-glb-input').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const buffer = await file.arrayBuffer();
-      const id = `farmer_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
-      const record = { id, name: cleanName, kind: 'buffer', category: 'player_farmer', buffer };
-      customCharacters.push(record);
-      await saveCharToDB(record);
-      activateCharacter(id);
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let lastId = null;
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const id = `farmer_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const record = { id, name: cleanName, kind: 'buffer', category: 'player_farmer', buffer };
+        customCharacters.push(record);
+        await saveCharToDB(record);
+        lastId = id;
+      }
+      if (lastId) activateCharacter(lastId);
       e.target.value = '';
     });
 
@@ -838,7 +875,7 @@
         const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
         const record = { id, name: cleanName, kind: 'buffer', category: 'character', count, buffer };
         await saveCharToDB(record);
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnAiEntities(gltf, cleanName, 'character', count));
+        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnSpacedCharacters(gltf, cleanName, count));
       }
       e.target.value = '';
     });
@@ -853,7 +890,7 @@
         const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
         const record = { id, name: cleanName, kind: 'buffer', category: 'animal', count, buffer };
         await saveCharToDB(record);
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnAiEntities(gltf, cleanName, 'animal', count));
+        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnSpacedAnimalsAI(gltf, cleanName, count));
       }
       e.target.value = '';
     });
@@ -868,7 +905,7 @@
         const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
         const record = { id, name: cleanName, kind: 'buffer', category: 'house', count, buffer };
         await saveCharToDB(record);
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnHouses(gltf, cleanName, count));
+        gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnSpacedHouses(gltf, cleanName, count));
       }
       e.target.value = '';
     });
@@ -893,11 +930,11 @@
           if (!item.buffer) continue;
           const c = item.count || 1;
           if (item.category === 'character') {
-            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnAiEntities(gltf, item.name, 'character', c));
+            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnSpacedCharacters(gltf, item.name, c));
           } else if (item.category === 'animal') {
-            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnAiEntities(gltf, item.name, 'animal', c));
+            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnSpacedAnimalsAI(gltf, item.name, c));
           } else if (item.category === 'house') {
-            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnHouses(gltf, item.name, c));
+            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnSpacedHouses(gltf, item.name, c));
           }
         }
       } catch {
@@ -1088,7 +1125,7 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: تحكم الفارمر + ذكاء اصطناعي للبقية
+    // 8. حلقة اللعبة الرئيسية: حركة اليدين والقدمين للفارمر + ذكاء الحيوانات
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
@@ -1103,15 +1140,15 @@
 
       const sinP = Math.sin(phase);
       const cosP = Math.cos(phase);
-      const maxLegAngle = (isRunning ? 0.62 : 0.44) * blend;
-      const maxArmAngle = (isRunning ? 0.52 : 0.36) * blend;
+      const maxLegAngle = (isRunning ? 0.64 : 0.46) * blend;
+      const maxArmAngle = (isRunning ? 0.68 : 0.50) * blend;
 
       for (const item of meshList) {
         const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerX, centerZ } = item;
         const arr = posAttr.array;
         const count = posAttr.count;
         const hipWorldY = minY + height * 0.48;
-        const shoulderWorldY = minY + height * 0.76;
+        const shoulderWorldY = minY + height * 0.77;
 
         for (let i = 0; i < count; i++) {
           const idx = i * 3;
@@ -1127,6 +1164,7 @@
             defTmpVec.y -= nod * 0.65;
           } else if (blend > 0.002) {
             if (ry < 0.48) {
+              // الساقان والقدمان: حركة أمامية/خلفية متعاكسة + رفع طبيعي للقدم
               const legSide = rx >= 0 ? 1 : -1;
               const legWeight = Math.min(1, (0.48 - ry) / 0.35);
               const angle = sinP * maxLegAngle * legSide * legWeight;
@@ -1139,10 +1177,11 @@
 
               defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
               defTmpVec.z = centerZ + dy * sinA + dz * cosA;
-            } else if (ry < 0.78 && Math.abs(rx) > 0.36) {
+            } else if (ry >= 0.44 && ry <= 0.84 && Math.abs(rx) > 0.24) {
+              // الذراعان واليدان: تأرجح واضح وطبيعي من الكتف حتى اليد بعكس القدمين
               const armSide = rx >= 0 ? -1 : 1;
-              const armWeight = Math.min(1, (0.78 - ry) / 0.28);
-              const angle = sinP * maxArmAngle * armSide * armWeight;
+              const armSpan = Math.min(1, Math.max(0.25, (0.84 - ry) / 0.36));
+              const angle = sinP * maxArmAngle * armSide * armSpan;
 
               const dy = defTmpVec.y - shoulderWorldY;
               const dz = defTmpVec.z - centerZ;
@@ -1152,10 +1191,10 @@
               defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
               defTmpVec.z = centerZ + dy * sinA + dz * cosA;
             } else {
-              const upperWeight = Math.max(0, (ry - 0.48) / 0.52);
-              defTmpVec.x += (sinP * 0.025 * blend + turnTilt * 0.14) * upperWeight;
-              defTmpVec.z += (isRunning ? 0.07 : 0.03) * blend * upperWeight;
-              defTmpVec.y += Math.abs(sinP) * 0.03 * blend;
+              // الجذع والرأس: حركة ثابتة ومنضبطة دون تشويه الملابس
+              const upperWeight = Math.max(0, (ry - 0.52) / 0.48);
+              defTmpVec.x += turnTilt * 0.08 * upperWeight;
+              defTmpVec.y += Math.abs(sinP) * 0.018 * blend * upperWeight;
             }
           }
 
@@ -1191,7 +1230,7 @@
 
       const sinG = Math.sin(gaitCycle);
       const absSin = Math.abs(sinG);
-      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.22, -0.22, 0.22);
+      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.16, -0.16, 0.16);
       turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 10));
 
       if (!mixer) {
@@ -1204,8 +1243,8 @@
       const squashFactor = 1 - landingSquash * 0.08;
       const stretchFactor = 1 + landingSquash * 0.06;
 
-      playerVisual.position.y = absSin * 0.035 * walkBlend;
-      playerVisual.rotation.z = -sinG * 0.03 * walkBlend + turnLean * 0.65;
+      playerVisual.position.y = absSin * 0.03 * walkBlend;
+      playerVisual.rotation.z = -sinG * 0.02 * walkBlend + turnLean * 0.5;
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
@@ -1219,8 +1258,8 @@
       return list[0];
     }
 
-    function updateAutonomousAi(dt) {
-      for (const ai of aiEntities) {
+    function updateAnimalsAI(dt) {
+      for (const ai of animalAiList) {
         ai.hunger = Math.max(0, ai.hunger - dt * 4.5);
         ai.thirst = Math.max(0, ai.thirst - dt * 5.2);
 
@@ -1268,7 +1307,7 @@
             ai.actionTimer -= dt;
             if (ai.actionTimer <= 0) {
               ai.actionTimer = 1.5 + Math.random() * 2.2;
-              if (Math.abs(pos.x) > 11 || Math.abs(pos.z) > 11) {
+              if (Math.abs(pos.x) > 12.5 || Math.abs(pos.z) > 12.5) {
                 ai.desiredYaw = Math.atan2(-pos.x, -pos.z) + (Math.random() - 0.5) * 0.5;
               } else {
                 ai.desiredYaw += (Math.random() - 0.5) * 2.4;
@@ -1306,9 +1345,23 @@
 
         if (isMoving) {
           const spd = (ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water') ? ai.speed * 1.15 : ai.speed;
-          const nx = pos.x + Math.sin(ai.yaw) * spd * dt;
-          const nz = pos.z + Math.cos(ai.yaw) * spd * dt;
-          if (Math.abs(nx) > 12.5 || Math.abs(nz) > 12.5) {
+          let nx = pos.x + Math.sin(ai.yaw) * spd * dt;
+          let nz = pos.z + Math.cos(ai.yaw) * spd * dt;
+
+          // الحفاظ على مسافة فاصلة بين الحيوانات
+          for (const other of animalAiList) {
+            if (other === ai) continue;
+            const ox = nx - other.wrapper.position.x;
+            const oz = nz - other.wrapper.position.z;
+            const d = Math.hypot(ox, oz);
+            if (d > 0.001 && d < 2.2) {
+              const push = (2.2 - d) * 0.5;
+              nx += (ox / d) * push;
+              nz += (oz / d) * push;
+            }
+          }
+
+          if (Math.abs(nx) > 14 || Math.abs(nz) > 14) {
             ai.desiredYaw = Math.atan2(-nx, -nz);
           } else {
             pos.x = nx;
@@ -1399,8 +1452,8 @@
 
         const baseSpeed = isRunning ? 9.5 : 5.5;
         const speed = baseSpeed * moveMag;
-        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -13, 13);
-        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -13, 13);
+        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -14.5, 14.5);
+        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -14.5, 14.5);
 
         moveYaw = Math.atan2(moveDir.x, moveDir.z);
       }
@@ -1433,7 +1486,7 @@
       wasGrounded = grounded;
 
       updateFullBodyGait(dt, moveMag, isRunning, !grounded, turnRate);
-      updateAutonomousAi(dt);
+      updateAnimalsAI(dt);
 
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
