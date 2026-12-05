@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — شخصية وجميع الإضافات بصيغة GLB</title>
+  <title>لعبة المزرع — إصلاح ظهور الفارمر وملفات GLB</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -15,7 +15,7 @@
       gap: 8px; z-index: 20; pointer-events: none; flex-wrap: wrap;
     }
     .card {
-      background: rgba(12, 19, 24, 0.86);
+      background: rgba(12, 19, 24, 0.88);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 13px;
@@ -60,8 +60,8 @@
     }
     .btn:hover { background: rgba(255, 255, 255, 0.22); }
     .btn-primary {
-      background: rgba(122, 229, 130, 0.2);
-      border-color: rgba(122, 229, 130, 0.55);
+      background: rgba(122, 229, 130, 0.22);
+      border-color: rgba(122, 229, 130, 0.6);
       color: #d8f3dc;
     }
     .btn-shop {
@@ -70,8 +70,8 @@
       color: #ffe8a3;
     }
     .btn-world {
-      background: rgba(144, 224, 239, 0.2);
-      border-color: rgba(144, 224, 239, 0.5);
+      background: rgba(144, 224, 239, 0.22);
+      border-color: rgba(144, 224, 239, 0.55);
       color: #caf0f8;
     }
     .btn-danger {
@@ -227,34 +227,37 @@
         <span class="asset-label">العدد:</span>
         <input type="number" id="spawn-count" class="spawn-count" min="1" max="50" value="1" title="عدد النسخ عند الإضافة" />
 
-        <span class="asset-label">الفارمر (.glb):</span>
-        <select id="character-select" class="asset-select" title="اختر ملف GLB للفارمر"></select>
+        <span class="asset-label">الفارمر:</span>
+        <select id="character-select" class="asset-select" title="اختر شخصية الفارمر"></select>
 
-        <label class="btn btn-primary" for="ai-char-input">+ شخصية .glb</label>
-        <input type="file" id="ai-char-input" accept=".glb,model/gltf-binary" multiple />
+        <label class="btn btn-primary" for="farmer-file-input">تعيين الفارمر (.glb)</label>
+        <input type="file" id="farmer-file-input" accept=".glb" />
 
-        <label class="btn btn-world" for="animal-file-input">+ حيوان .glb</label>
-        <input type="file" id="animal-file-input" accept=".glb,model/gltf-binary" multiple />
+        <label class="btn btn-primary" for="ai-char-input">+ شخصية AI (.glb)</label>
+        <input type="file" id="ai-char-input" accept=".glb" multiple />
 
-        <label class="btn btn-world" for="house-file-input">+ بيت .glb</label>
-        <input type="file" id="house-file-input" accept=".glb,model/gltf-binary" multiple />
+        <label class="btn btn-world" for="animal-file-input">+ حيوان AI (.glb)</label>
+        <input type="file" id="animal-file-input" accept=".glb" multiple />
+
+        <label class="btn btn-world" for="house-file-input">+ بيت (.glb)</label>
+        <input type="file" id="house-file-input" accept=".glb" multiple />
 
         <button class="btn btn-shop" id="btn-open-shop">🛒 المتجر</button>
       </div>
 
-      <div id="status-bar">الشخصية والجميع من ملفات .glb — أنت تتحكم بالفارمر، والبقية بالذكاء الاصطناعي.</div>
+      <div id="status-bar">جاري تحميل الفارمر ومجسمات .glb...</div>
     </div>
 
     <div class="card controls-box">
       <div class="btn-row" style="margin-top: 0;">
         <button class="btn" id="btn-toggle-help">إخفاء/إظهار التعليمات</button>
-        <button class="btn" id="btn-clear-ai">مسح .glb المضافة</button>
+        <button class="btn" id="btn-clear-ai">مسح المضافة</button>
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>أنت:</b> تتحكم بالفارمر (<b>farmer.glb</b> أو أي <b>.glb</b> تختاره)<br />
-        • <b>الذكاء الاصطناعي (AI):</b> يتحرك في المزرعة، يأكل، ويشرب من حوض الماء<br />
-        • جميع الإضافات تقبل ملفات <b>.glb</b> فقط ويمكن تكرارها بأي عدد
+        • اضغط <b>تعيين الفارمر (.glb)</b> لرفع ملف الفارمر ليظهر فوراً وتتحكم به<br />
+        • <b>شخصيات وحيوانات AI:</b> تتحرك في المزرعة وتأكل وتشرب من حوض الماء<br />
+        • غيّر <b>العدد</b> لإضافة أكثر من نسخة من أي ملف .glb
       </div>
     </div>
   </div>
@@ -327,7 +330,6 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
     // =========================================================================
     // 1. إعداد المشهد، الإضاءة، والظلال
@@ -339,7 +341,7 @@
     const canvas = document.getElementById('game-canvas');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9ac7dd);
-    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.0075);
+    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.007);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 300);
 
@@ -350,13 +352,13 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.2);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.35);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.0);
-    sunLight.position.set(18, 28, 16);
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.1);
+    sunLight.position.set(16, 26, 18);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
@@ -430,7 +432,7 @@
     // =========================================================================
     // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_glb_only_game_v1';
+    const STORAGE_KEY = 'farmer_glb_fixed_v2';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -610,7 +612,7 @@
     refreshShopUI();
 
     // =========================================================================
-    // 5. تحميل وتثبيت ملفات .glb وضمان ظهور الشخصية وحركتها
+    // 5. تحميل وتثبيت ملفات .glb وضمان ظهورها وحركتها
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -623,20 +625,22 @@
     let playerWalkAction = null;
     let playerDeformMeshes = [];
 
-    function isGlbFile(file) {
-      return !!file && /\.glb$/i.test(file.name);
-    }
-
-    function sanitizeAndPrepGlbModel(rawScene, targetHeight) {
-      const model = SkeletonUtils.clone(rawScene);
-      model.visible = true;
-
-      model.traverse((child) => {
-        child.visible = true;
-        child.frustumCulled = false;
+    function cloneModelSafely(sourceScene) {
+      const cloned = sourceScene.clone(true);
+      cloned.traverse((child) => {
         if (child.isMesh) {
+          child.visible = true;
+          child.frustumCulled = false;
           child.castShadow = true;
           child.receiveShadow = true;
+          if (child.geometry) {
+            child.geometry = child.geometry.clone();
+          }
+          if (Array.isArray(child.material)) {
+            child.material = child.material.map(m => m ? m.clone() : m);
+          } else if (child.material) {
+            child.material = child.material.clone();
+          }
           const mats = Array.isArray(child.material) ? child.material : [child.material];
           mats.forEach((mat) => {
             if (!mat) return;
@@ -653,29 +657,39 @@
           });
         }
       });
+      return cloned;
+    }
 
+    function sanitizeAndPrepGlbModel(rawScene, targetHeight) {
+      const model = cloneModelSafely(rawScene);
+      model.visible = true;
+      model.position.set(0, 0, 0);
+      model.rotation.set(0, 0, 0);
+      model.scale.set(1, 1, 1);
       model.updateMatrixWorld(true);
+
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
       box.getSize(size);
 
       const maxDim = Math.max(size.x, size.y, size.z);
-      if (maxDim > 0.0001) {
-        model.scale.multiplyScalar(targetHeight / maxDim);
+      if (Number.isFinite(maxDim) && maxDim > 0.00001) {
+        model.scale.setScalar(targetHeight / maxDim);
       } else {
         model.scale.setScalar(1);
       }
 
       model.updateMatrixWorld(true);
       const fittedBox = new THREE.Box3().setFromObject(model);
-      const center = new THREE.Vector3();
-      fittedBox.getCenter(center);
+      if (!fittedBox.isEmpty()) {
+        const center = new THREE.Vector3();
+        fittedBox.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= fittedBox.min.y;
+      }
 
-      model.position.x -= center.x;
-      model.position.z -= center.z;
-      model.position.y -= fittedBox.min.y;
       model.updateMatrixWorld(true);
-
       return model;
     }
 
@@ -684,6 +698,8 @@
       rootObj.updateMatrixWorld(true);
 
       const worldBox = new THREE.Box3().setFromObject(rootObj);
+      if (worldBox.isEmpty()) return list;
+
       const minY = worldBox.min.y;
       const height = Math.max(0.05, worldBox.max.y - worldBox.min.y);
       const center = new THREE.Vector3();
@@ -696,7 +712,6 @@
         if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
         if (child.isSkinnedMesh) return;
 
-        child.geometry = child.geometry.clone();
         const posAttr = child.geometry.attributes.position;
         posAttr.setUsage(THREE.DynamicDrawUsage);
 
@@ -836,20 +851,20 @@
 
     function pickSpreadPosition(index, minRadius = 3.5) {
       const angle = index * 2.39996 + (Math.random() - 0.5) * 0.4;
-      const dist = Math.min(20, minRadius + Math.sqrt(index + 1) * 2.4);
-      const x = THREE.MathUtils.clamp(Math.cos(angle) * dist, -21, 21);
-      const z = THREE.MathUtils.clamp(Math.sin(angle) * dist + 2.5, -20, 20);
+      const dist = Math.min(18, minRadius + Math.sqrt(index + 1) * 2.2);
+      const x = THREE.MathUtils.clamp(Math.cos(angle) * dist, -18, 18);
+      const z = THREE.MathUtils.clamp(Math.sin(angle) * dist + 3.0, -16, 16);
       return { x, z };
     }
 
     function spawnAiEntityFromGlb(gltf, name, kind, count) {
-      const targetH = kind === 'animal' ? 1.15 : 1.92;
+      const targetH = kind === 'animal' ? 1.25 : 1.95;
       let spawned = 0;
 
       for (let i = 0; i < count; i++) {
         const model = sanitizeAndPrepGlbModel(gltf.scene, targetH);
         const wrapper = new THREE.Group();
-        const pos = pickSpreadPosition(aiEntities.length + i, kind === 'animal' ? 4 : 5);
+        const pos = pickSpreadPosition(aiEntities.length + i, kind === 'animal' ? 3.5 : 4.5);
         wrapper.position.set(pos.x, 0, pos.z);
 
         const visualHolder = new THREE.Group();
@@ -894,7 +909,7 @@
       }
 
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${spawned} من (${name}.glb) بنظام الذكاء الاصطناعي.`;
+      statusBar.textContent = `تمت إضافة ${spawned} من (${name}) بنجاح وظهرت في المزرعة.`;
     }
 
     function spawnHousesFromGlb(gltf, name, count) {
@@ -904,20 +919,20 @@
         const side = idx % 2 === 0 ? -1 : 1;
         const wrapper = new THREE.Group();
         wrapper.position.set(
-          side * (10 + (idx % 3) * 3.6),
+          side * (9 + (idx % 3) * 3.5),
           0,
-          -10 - Math.floor(idx / 2) * 4.5
+          -9 - Math.floor(idx / 2) * 4.2
         );
         wrapper.add(model);
         housesGroup.add(wrapper);
       }
-      statusBar.textContent = `تمت إضافة ${count} بيت من الملف: ${name}.glb`;
+      statusBar.textContent = `تمت إضافة ${count} بيت من (${name}) بنجاح وظهر في المزرعة.`;
     }
 
     // =========================================================================
     // 6. قاعدة البيانات المحلية لملفات .glb المضافة
     // =========================================================================
-    const DB_NAME = 'farmer_glb_only_db_v1';
+    const DB_NAME = 'farmer_glb_fixed_db_v2';
     const STORE_NAME = 'glb_assets';
 
     function openAssetDB() {
@@ -989,6 +1004,14 @@
       }
     }
 
+    function parseGlbBuffer(buffer, onSuccess, onError) {
+      try {
+        gltfLoader.parse(buffer.slice(0), '', onSuccess, onError);
+      } catch (err) {
+        if (onError) onError(err);
+      }
+    }
+
     function activateControlledFarmer(farmerId) {
       const all = [...builtInFarmers, ...customFarmerChoices];
       const ch = all.find(c => c.id === farmerId) || builtInFarmers[0];
@@ -999,72 +1022,99 @@
       if (ch.kind === 'url') {
         gltfLoader.load(
           ch.url,
-          (gltf) => mountControlledFarmerGlb(gltf, `الشخصية النشطة: ${ch.name}`),
+          (gltf) => mountControlledFarmerGlb(gltf, `الفارمر ظاهر وجاهز للتحكم: ${ch.name}`),
           undefined,
-          () => { statusBar.textContent = 'تعذر تحميل farmer.glb — تأكد من وجود ملف farmer.glb أو ارفع ملف .glb آخر.'; }
+          () => {
+            statusBar.textContent = 'لم يتم العثور على farmer.glb بجانب الصفحة — اضغط «تعيين الفارمر (.glb)» لرفعه من جهازك.';
+          }
         );
       } else if (ch.kind === 'buffer' && ch.buffer) {
-        gltfLoader.parse(
-          ch.buffer.slice(0),
-          '',
-          (gltf) => mountControlledFarmerGlb(gltf, `الشخصية النشطة: ${ch.name}`),
-          () => { statusBar.textContent = `تعذر قراءة الملف ${ch.name}.`; }
+        parseGlbBuffer(
+          ch.buffer,
+          (gltf) => mountControlledFarmerGlb(gltf, `الفارمر ظاهر وجاهز للتحكم: ${ch.name}`),
+          () => { statusBar.textContent = `تعذر قراءة ملف الفارمر ${ch.name}.`; }
         );
       }
     }
 
     charSelectEl.addEventListener('change', (e) => activateControlledFarmer(e.target.value));
 
+    // تعيين ملف الفارمر مباشرة وظهوره فوراً في المشهد
+    document.getElementById('farmer-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      statusBar.textContent = `جاري تحميل الفارمر (${file.name})...`;
+      const buffer = await file.arrayBuffer();
+      const choiceId = `farmer_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const record = { id: choiceId, category: 'character_choice', name: file.name, buffer };
+      customFarmerChoices.push(record);
+      await saveAssetToDB(record);
+      activateControlledFarmer(choiceId);
+      e.target.value = '';
+    });
+
+    // إضافة شخصيات AI بصيغة GLB
     document.getElementById('ai-char-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).filter(isGlbFile);
-      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف بصيغة .glb فقط.'; e.target.value = ''; return; }
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       const count = getRequestedSpawnCount();
       for (const file of files) {
+        statusBar.textContent = `جاري إضافة شخصية AI (${file.name}) × ${count}...`;
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.glb$/i, '');
         const choiceId = `choice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const record = { id: choiceId, category: 'character_choice', name: `${cleanName}.glb`, buffer };
+        const record = { id: choiceId, category: 'character_choice', name: file.name, buffer };
         customFarmerChoices.push(record);
         await saveAssetToDB(record);
         refreshFarmerSelect(state.selectedFarmerId);
 
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnAiEntityFromGlb(gltf, cleanName, 'character', count);
-        });
+        const aiRecord = { id: `ai_spawn_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'character', name: file.name, count, buffer };
+        await saveAssetToDB(aiRecord);
+
+        parseGlbBuffer(
+          buffer,
+          (gltf) => spawnAiEntityFromGlb(gltf, file.name, 'character', count),
+          () => { statusBar.textContent = `تعذر قراءة الملف ${file.name}.`; }
+        );
       }
       e.target.value = '';
     });
 
+    // إضافة حيوانات AI بصيغة GLB
     document.getElementById('animal-file-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).filter(isGlbFile);
-      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف حيوان بصيغة .glb فقط.'; e.target.value = ''; return; }
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       const count = getRequestedSpawnCount();
       for (const file of files) {
+        statusBar.textContent = `جاري إضافة حيوان AI (${file.name}) × ${count}...`;
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.glb$/i, '');
-        const record = { id: `animal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'animal', name: cleanName, count, buffer };
+        const record = { id: `animal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'animal', name: file.name, count, buffer };
         await saveAssetToDB(record);
 
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnAiEntityFromGlb(gltf, cleanName, 'animal', count);
-        });
+        parseGlbBuffer(
+          buffer,
+          (gltf) => spawnAiEntityFromGlb(gltf, file.name, 'animal', count),
+          () => { statusBar.textContent = `تعذر قراءة الملف ${file.name}.`; }
+        );
       }
       e.target.value = '';
     });
 
+    // إضافة بيوت بصيغة GLB
     document.getElementById('house-file-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).filter(isGlbFile);
-      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف بيت بصيغة .glb فقط.'; e.target.value = ''; return; }
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       const count = getRequestedSpawnCount();
       for (const file of files) {
+        statusBar.textContent = `جاري إضافة بيت (${file.name}) × ${count}...`;
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.glb$/i, '');
-        const record = { id: `house_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'house', name: cleanName, count, buffer };
+        const record = { id: `house_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'house', name: file.name, count, buffer };
         await saveAssetToDB(record);
 
-        gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnHousesFromGlb(gltf, cleanName, count);
-        });
+        parseGlbBuffer(
+          buffer,
+          (gltf) => spawnHousesFromGlb(gltf, file.name, count),
+          () => { statusBar.textContent = `تعذر قراءة الملف ${file.name}.`; }
+        );
       }
       e.target.value = '';
     });
@@ -1078,7 +1128,7 @@
       refreshFarmerSelect('default_farmer_glb');
       activateControlledFarmer('default_farmer_glb');
       refreshAiCounter();
-      statusBar.textContent = 'تم مسح ملفات .glb المضافة.';
+      statusBar.textContent = 'تم مسح العناصر المضافة.';
     });
 
     document.getElementById('btn-reset').addEventListener('click', async () => {
@@ -1108,12 +1158,12 @@
         for (const item of savedAssets) {
           if ((item.category === 'animal' || item.category === 'character') && item.buffer) {
             const c = item.count || 1;
-            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => {
+            parseGlbBuffer(item.buffer, (gltf) => {
               spawnAiEntityFromGlb(gltf, item.name, item.category === 'animal' ? 'animal' : 'character', c);
             });
           } else if (item.category === 'house' && item.buffer) {
             const c = item.count || 1;
-            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => {
+            parseGlbBuffer(item.buffer, (gltf) => {
               spawnHousesFromGlb(gltf, item.name, c);
             });
           }
@@ -1265,7 +1315,7 @@
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    let camYaw = 0, camPitch = 0.55, camDist = 9.5;
+    let camYaw = 0, camPitch = 0.52, camDist = 8.2;
     let isMouseDragging = false, dragDist = 0, lastMouse = { x: 0, y: 0 };
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -1286,7 +1336,7 @@
     });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.008, 4.5, 24);
+      camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.008, 4.0, 24);
     }, { passive: false });
 
     const raycaster = new THREE.Raycaster();
@@ -1601,11 +1651,11 @@
       const vDist = Math.sin(camPitch) * camDist;
       const desiredCamPos = new THREE.Vector3(
         playerRoot.position.x + Math.sin(camYaw) * hDist,
-        playerRoot.position.y + 1.4 + vDist,
+        playerRoot.position.y + 1.45 + vDist,
         playerRoot.position.z + Math.cos(camYaw) * hDist
       );
       camera.position.lerp(desiredCamPos, Math.min(1, dt * 9));
-      camera.lookAt(playerRoot.position.x, playerRoot.position.y + 1.2, playerRoot.position.z);
+      camera.lookAt(playerRoot.position.x, playerRoot.position.y + 1.25, playerRoot.position.z);
 
       renderer.render(scene, camera);
     }
