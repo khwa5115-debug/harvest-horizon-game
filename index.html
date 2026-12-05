@@ -660,7 +660,7 @@
       { id: 'drought', name: 'جفاف',  growthMult: 0.70, waterDrain: 2.1, traction: 1.0 }
     ];
 
-    const SAVE_KEY = 'farm_life_save_v1';
+    const SAVE_KEY = 'farm_life_save_v2';
 
     function createInitialState() {
       return {
@@ -699,7 +699,7 @@
         animals: [],
         barnCleanliness: 100,
         ownedVehicles: [
-          { id: 'starter_tractor', fuel: 65, condition: 35, x: -6, z: 6, rotY: 0 }
+          { id: 'starter_tractor', fuel: 65, condition: 85, x: -6, z: 6, rotY: 0 }
         ],
         factories: [],
         workers: [],
@@ -1314,8 +1314,16 @@
       const leftLeg = createLeg(-1);
       const rightLeg = createLeg(1);
 
+      const groundRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.44, 24),
+        new THREE.MeshBasicMaterial({ color: 0xe8b948, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      groundRing.rotation.x = -Math.PI / 2;
+      groundRing.position.y = 0.03;
+      root.add(groundRing);
+
       root.traverse((child) => {
-        if (child.isMesh) {
+        if (child.isMesh && child !== groundRing) {
           child.castShadow = true;
           child.receiveShadow = true;
         }
@@ -2013,15 +2021,15 @@
         this.world = world;
         this.farmerRig = createRealisticStyledFarmer();
 
-        const startX = 6;
-        const startZ = 14;
+        const startX = 2;
+        const startZ = 8;
         this.player = {
           group: new THREE.Group(),
           model: this.farmerRig.root,
           pos: new THREE.Vector3(startX, this.world.getTerrainHeight(startX, startZ), startZ),
           velY: 0,
           onGround: true,
-          rotY: 0,
+          rotY: Math.PI,
           currentTool: 'hand',
           actionPulse: 0,
           inVehicle: null
@@ -2038,16 +2046,17 @@
       }
 
       resetPlayerPosition() {
-        const startX = 6;
-        const startZ = 14;
+        const startX = 2;
+        const startZ = 8;
         this.player.inVehicle = null;
         this.player.pos.set(startX, this.world.getTerrainHeight(startX, startZ), startZ);
         this.player.velY = 0;
         this.player.onGround = true;
-        this.player.rotY = 0;
+        this.player.rotY = Math.PI;
         this.player.group.visible = true;
         this.player.group.position.copy(this.player.pos);
         this.player.group.rotation.y = this.player.rotY;
+        this.farmerRig.update(0.016, 'idle', 1, 0, 0, 0, this.player.currentTool);
       }
 
       setTool(toolId) {
@@ -2518,8 +2527,8 @@
         this.keys = {};
         this.joystick = { x: 0, y: 0, active: false, pointerId: null };
         this.camYaw = 0;
-        this.camPitch = 0.38;
-        this.camDist = 6.2;
+        this.camPitch = 0.32;
+        this.camDist = 4.6;
         this.isDraggingCam = false;
         this.camPointerId = null;
         this.lastPointer = { x: 0, y: 0 };
@@ -2563,7 +2572,7 @@
         window.addEventListener('pointercancel', stopCamDrag);
 
         canvas.addEventListener('wheel', (e) => {
-          this.camDist = Math.max(3.5, Math.min(16.0, this.camDist + e.deltaY * 0.006));
+          this.camDist = Math.max(3.0, Math.min(16.0, this.camDist + e.deltaY * 0.006));
         }, { passive: true });
 
         const joyZone = document.getElementById('joystick-zone');
@@ -3171,6 +3180,29 @@
     arrivalCar.visible = false;
     scene.add(arrivalCar);
 
+    function snapCameraToPlayer() {
+      const p = entities.player;
+      const focus = p.pos.clone().add(new THREE.Vector3(0, 1.25, 0));
+      const camX = focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist;
+      const camZ = focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist;
+      const camY = Math.max(world.getTerrainHeight(camX, camZ) + 1.1, focus.y + Math.sin(ui.camPitch) * ui.camDist);
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(focus);
+    }
+
+    function enterPlayMode() {
+      mode = 'play';
+      arrivalCar.visible = false;
+      entities.resetPlayerPosition();
+      ui.camYaw = 0;
+      ui.camPitch = 0.28;
+      ui.camDist = 4.2;
+      document.getElementById('cinematic-overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      snapCameraToPlayer();
+      ui.showToast('🌾 مرحباً بك في FARM LIFE! المزارع جاهز للتحرك.');
+    }
+
     function startIntroCinematic() {
       mode = 'intro';
       cinematicTime = 0;
@@ -3181,18 +3213,6 @@
       document.getElementById('cinematic-overlay').style.display = 'block';
       document.getElementById('cinematic-text').textContent =
         'في طريق ريفي هادئ عند شروق الشمس، تصل إلى مزرعة جدك القديمة...';
-    }
-
-    function finishIntroCinematic() {
-      mode = 'play';
-      arrivalCar.visible = false;
-      entities.resetPlayerPosition();
-      ui.camYaw = 0;
-      ui.camPitch = 0.36;
-      ui.camDist = 5.6;
-      document.getElementById('cinematic-overlay').style.display = 'none';
-      document.getElementById('hud').style.display = 'block';
-      ui.showToast('🌾 مرحباً بك في FARM LIFE! ابدأ بتنظيف الساحة وإصلاح السياج.');
     }
 
     function triggerEndingCinematic() {
@@ -3224,22 +3244,14 @@
     btnContinue.addEventListener('click', () => {
       sound.init();
       sound.resume();
-      entities.resetPlayerPosition();
-      ui.camYaw = 0;
-      ui.camPitch = 0.36;
-      ui.camDist = 5.6;
       document.getElementById('start-screen').style.display = 'none';
-      document.getElementById('hud').style.display = 'block';
-      mode = 'play';
+      enterPlayMode();
     });
 
     document.getElementById('btn-skip-cinematic').addEventListener('click', () => {
-      if (mode === 'intro') finishIntroCinematic();
+      if (mode === 'intro') enterPlayMode();
       else if (mode === 'ending') {
-        mode = 'play';
-        entities.resetPlayerPosition();
-        document.getElementById('cinematic-overlay').style.display = 'none';
-        document.getElementById('hud').style.display = 'block';
+        enterPlayMode();
         ui.showToast('🔓 تم فتح نمط اللعب الحر! استمر في تطوير إمبراطوريتك الزراعية.');
       }
     });
@@ -3319,17 +3331,17 @@
           2.5 + ui.camPitch * 5.5,
           Math.cos(ui.camYaw) * (ui.camDist + 2.5)
         );
-        camera.position.lerp(camTarget.clone().add(offset), 0.14);
+        camera.position.lerp(camTarget.clone().add(offset), 0.18);
         camera.lookAt(camTarget);
         return;
       }
 
       sound.updateEngine(false, 0);
       const moveMag = Math.min(1, Math.hypot(forwardInput, rightInput));
-      if (moveMag > 0.08) {
+      if (moveMag > 0.05) {
         const moveAngle = ui.camYaw + Math.atan2(rightInput, forwardInput);
         p.rotY = moveAngle;
-        const speed = isSprinting ? 7.8 : 4.8;
+        const speed = isSprinting ? 8.2 : 5.2;
         const nx = p.pos.x + Math.sin(moveAngle) * speed * moveMag * dt;
         const nz = p.pos.z + Math.cos(moveAngle) * speed * moveMag * dt;
         if (!checkCollision(nx, nz)) {
@@ -3362,15 +3374,15 @@
         Math.sin(ui.camYaw - p.rotY),
         Math.cos(ui.camYaw - p.rotY)
       );
-      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting, relCamYaw, ui.camPitch - 0.35);
+      entities.updatePlayerVisuals(dt, moveMag > 0.05, isSprinting, relCamYaw, ui.camPitch - 0.32);
 
-      const focus = p.pos.clone().add(new THREE.Vector3(0, 1.35, 0));
+      const focus = p.pos.clone().add(new THREE.Vector3(0, 1.25, 0));
       const desiredCam = new THREE.Vector3(
         focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist,
         Math.max(groundY + 1.1, focus.y + Math.sin(ui.camPitch) * ui.camDist),
         focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist
       );
-      camera.position.lerp(desiredCam, 0.18);
+      camera.position.lerp(desiredCam, 0.22);
       camera.lookAt(focus);
     }
 
@@ -3393,15 +3405,15 @@
           camera.lookAt(arrivalCar.position.x, arrivalCar.position.y + 1.2, arrivalCar.position.z + 4);
         } else if (cinematicTime < 13.5) {
           entities.player.group.visible = true;
-          entities.player.pos.set(4, world.getTerrainHeight(4, 13), 13);
+          entities.player.pos.set(2, world.getTerrainHeight(2, 8), 8);
           entities.player.rotY = 0;
           entities.updatePlayerVisuals(dt, false, false, 0, 0);
           document.getElementById('cinematic-text').textContent =
             '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
-          camera.position.set(4, entities.player.pos.y + 2.4, 18.5);
-          camera.lookAt(4, entities.player.pos.y + 1.2, 13);
+          camera.position.set(2, entities.player.pos.y + 2.1, 12.2);
+          camera.lookAt(2, entities.player.pos.y + 1.2, 8);
         } else {
-          finishIntroCinematic();
+          enterPlayMode();
         }
       } else if (mode === 'ending') {
         cinematicTime += dt;
@@ -3412,10 +3424,7 @@
         camera.position.set(12 + Math.cos(angle) * 14, entities.player.pos.y + 5.5, 13 + Math.sin(angle) * 14);
         camera.lookAt(12, entities.player.pos.y + 2.2, 8);
         if (cinematicTime > 12) {
-          mode = 'play';
-          entities.resetPlayerPosition();
-          document.getElementById('cinematic-overlay').style.display = 'none';
-          document.getElementById('hud').style.display = 'block';
+          enterPlayMode();
         }
       } else if (mode === 'play') {
         updatePlayMovement(dt);
