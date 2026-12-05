@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>قاعة الشطرنج والدومينو المباشرة - Three.js</title>
+  <title>صالة الشطرنج والدومينو والبلياردو - Three.js</title>
   <style>
     * {
       box-sizing: border-box;
@@ -64,7 +64,7 @@
       top: 62px;
       right: 12px;
       z-index: 20;
-      width: 280px;
+      width: 275px;
       max-width: calc(100vw - 24px);
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -86,7 +86,7 @@
       padding: 6px 8px;
       border-radius: 8px;
       border: 1px solid rgba(148, 163, 184, 0.3);
-      background: rgba(2, 6, 23, 0.8);
+      background: rgba(2, 6, 23, 0.85);
       color: #f8fafc;
       font-size: 12px;
     }
@@ -145,7 +145,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.75);
       backdrop-filter: blur(4px);
     }
 
@@ -183,32 +183,49 @@
       margin-top: 4px;
     }
 
-    #domino-bar {
+    .sub-bar {
       position: fixed;
-      bottom: 74px;
+      bottom: 76px;
       right: 12px;
       left: 12px;
       z-index: 20;
       display: none;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      background: rgba(20, 46, 36, 0.92);
-      border: 1px solid rgba(16, 185, 129, 0.35);
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(10px);
       padding: 8px 12px;
       border-radius: 12px;
       font-size: 12px;
     }
 
-    #domino-bar.visible {
+    .sub-bar.visible {
       display: flex;
+    }
+
+    #domino-bar {
+      background: rgba(20, 46, 36, 0.92);
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
     #btn-draw.must-draw {
       background: #059669;
       border-color: #34d399;
       color: #ffffff;
+    }
+
+    .power-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .power-wrap input[type="range"] {
+      flex: 1;
+      accent-color: #f59e0b;
     }
 
     #switcher-bar {
@@ -228,7 +245,7 @@
     }
 
     button {
-      flex: 1 1 95px;
+      flex: 1 1 88px;
       padding: 9px 10px;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.25);
@@ -298,16 +315,26 @@
     </div>
   </div>
 
-  <div id="domino-bar">
+  <div id="domino-bar" class="sub-bar">
     <div id="domino-stats">الخصوم: 0 | الصندوق: 0</div>
     <button id="btn-draw" style="flex: 0 0 auto; padding: 7px 14px;">سحب قطعة</button>
+  </div>
+
+  <div id="pool-bar" class="sub-bar">
+    <div class="power-wrap">
+      <span>القوة:</span>
+      <input id="pool-power" type="range" min="15" max="100" value="60" />
+      <span id="pool-power-val">60%</span>
+    </div>
+    <button id="btn-pool-shoot" class="green-btn" style="flex: 0 0 auto; padding: 7px 14px;">ضرب الكرة</button>
   </div>
 
   <div id="switcher-bar">
     <button id="btn-chess" class="active-game">الشطرنج</button>
     <button id="btn-domino">الدومينو</button>
+    <button id="btn-pool">البلياردو</button>
     <button id="btn-team-mode">النظام: 2×2</button>
-    <button id="btn-invite">نسخ رابط القاعة</button>
+    <button id="btn-invite">نسخ الرابط</button>
     <button id="btn-overview">كشف المشهد</button>
     <button id="btn-reset">إعادة ضبط</button>
   </div>
@@ -328,22 +355,28 @@
     const modalTitleEl = document.getElementById('modal-title');
     const modalDescEl = document.getElementById('modal-desc');
     const modalActionsEl = document.getElementById('modal-actions');
+
     const dominoBarEl = document.getElementById('domino-bar');
     const dominoStatsEl = document.getElementById('domino-stats');
     const btnDraw = document.getElementById('btn-draw');
+
+    const poolBarEl = document.getElementById('pool-bar');
+    const poolPowerInput = document.getElementById('pool-power');
+    const poolPowerVal = document.getElementById('pool-power-val');
+    const btnPoolShoot = document.getElementById('btn-pool-shoot');
+
     const btnChess = document.getElementById('btn-chess');
     const btnDomino = document.getElementById('btn-domino');
+    const btnPool = document.getElementById('btn-pool');
     const btnTeamMode = document.getElementById('btn-team-mode');
     const btnInvite = document.getElementById('btn-invite');
     const btnOverview = document.getElementById('btn-overview');
     const btnReset = document.getElementById('btn-reset');
 
-    // هوية واسم اللاعب المحلي
     const myClientId = `P_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     let myName = localStorage.getItem('hall_player_name') || 'لاعب';
     nameInputEl.value = myName;
 
-    // رمز القاعة من الرابط
     const urlParams = new URLSearchParams(window.location.search);
     let roomCode = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!roomCode) {
@@ -354,14 +387,14 @@
     }
     roomBadgeEl.textContent = roomCode;
 
-    // 1. المشهد، الكاميرا الشاملة، والرندر
+    // 1. المشهد، الكاميرا الواضحة الشاملة، والرندر
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c111a);
-    scene.fog = new THREE.Fog(0x0c111a, 20, 52);
+    scene.background = new THREE.Color(0x0b0f17);
+    scene.fog = new THREE.Fog(0x0b0f17, 22, 54);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 240);
     const overviewCam = {
-      pos: new THREE.Vector3(0, 11.4, 12.2),
+      pos: new THREE.Vector3(0, 11.8, 12.6),
       target: new THREE.Vector3(0, 0.2, 0)
     };
     camera.position.copy(overviewCam.pos);
@@ -371,21 +404,21 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.75;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = 5.0;
-    controls.maxDistance = 22;
+    controls.maxDistance = 24;
     controls.target.copy(overviewCam.target);
 
     function resetCameraView() {
@@ -398,13 +431,13 @@
     const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x1e293b, 0.95);
     scene.add(hemiLight);
 
-    const mainLight = new THREE.DirectionalLight(0xfff4dc, 2.35);
+    const mainLight = new THREE.DirectionalLight(0xfff4dc, 2.4);
     mainLight.position.set(7, 13, 8);
     mainLight.castShadow = true;
     mainLight.shadow.mapSize.set(1024, 1024);
     mainLight.shadow.camera.near = 2;
-    mainLight.shadow.camera.far = 36;
-    const sb = 8.5;
+    mainLight.shadow.camera.far = 38;
+    const sb = 9.0;
     mainLight.shadow.camera.left = -sb;
     mainLight.shadow.camera.right = sb;
     mainLight.shadow.camera.top = sb;
@@ -417,35 +450,34 @@
     scene.add(fixedBaseGroup);
 
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(50, 50),
-      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.05 })
+      new THREE.PlaneGeometry(55, 55),
+      new THREE.MeshStandardMaterial({ color: 0x101724, roughness: 0.9, metalness: 0.05 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.y = -0.6;
     floorMesh.receiveShadow = true;
     fixedBaseGroup.add(floorMesh);
 
-    const tableTop = new THREE.Mesh(
-      new THREE.BoxGeometry(10.8, 0.36, 10.8),
+    const baseTableTop = new THREE.Mesh(
+      new THREE.BoxGeometry(11.6, 0.36, 11.6),
       new THREE.MeshPhysicalMaterial({
         color: 0x24150e,
         roughness: 0.34,
         metalness: 0.06,
-        clearcoat: 0.6,
-        clearcoatRoughness: 0.25
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.22
       })
     );
-    tableTop.position.y = -0.18;
-    tableTop.receiveShadow = true;
-    tableTop.castShadow = true;
-    fixedBaseGroup.add(tableTop);
+    baseTableTop.position.y = -0.18;
+    baseTableTop.receiveShadow = true;
+    baseTableTop.castShadow = true;
+    fixedBaseGroup.add(baseTableTop);
 
-    // 3. إدارة المتواجدين في القاعة والدعوات الاختيارية (ضد أو 2×2)
+    // 3. الحضور والدعوات الاختيارية (ضد أو 2×2)
     const hallAvatarsGroup = new THREE.Group();
     scene.add(hallAvatarsGroup);
 
     let is2v2 = true;
-    // خريطة المتصلين: clientId -> { clientId, name, team }
     const remotePlayers = new Map();
     let myTeam = 'A';
 
@@ -589,10 +621,10 @@
       hallCountEl.textContent = String(allPlayers.length);
 
       const seatPositions = [
-        { pos: [0, -0.55, 6.7], rotY: Math.PI },
-        { pos: [0, -0.55, -6.7], rotY: 0 },
-        { pos: [-6.7, -0.55, 0], rotY: Math.PI / 2 },
-        { pos: [6.7, -0.55, 0], rotY: -Math.PI / 2 }
+        { pos: [0, -0.55, 7.1], rotY: Math.PI },
+        { pos: [0, -0.55, -7.1], rotY: 0 },
+        { pos: [-7.1, -0.55, 0], rotY: Math.PI / 2 },
+        { pos: [7.1, -0.55, 0], rotY: -Math.PI / 2 }
       ];
 
       allPlayers.forEach((person, idx) => {
@@ -633,7 +665,7 @@
       statusEl.textContent = `تم حفظ اسمك: ${myName}`;
     });
 
-    // 4. لعبة الشطرنج
+    // 4. لعبة الشطرنج الواقعية
     const chessGroup = new THREE.Group();
     scene.add(chessGroup);
 
@@ -642,8 +674,8 @@
     const chessPiecesGroup = new THREE.Group();
     chessGroup.add(chessPiecesGroup);
 
-    const lightTileMat = new THREE.MeshPhysicalMaterial({ color: 0xf3e5c8, roughness: 0.38, clearcoat: 0.35 });
-    const darkTileMat = new THREE.MeshPhysicalMaterial({ color: 0x4a3020, roughness: 0.42, clearcoat: 0.35 });
+    const lightTileMat = new THREE.MeshPhysicalMaterial({ color: 0xf3e5c8, roughness: 0.36, clearcoat: 0.4 });
+    const darkTileMat = new THREE.MeshPhysicalMaterial({ color: 0x4a3020, roughness: 0.4, clearcoat: 0.4 });
     const selTileMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, roughness: 0.4 });
     const moveTileMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b, roughness: 0.4 });
     const eatTileMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.4 });
@@ -825,13 +857,13 @@
       if (broadcast) broadcastSyncMessage({ type: 'reset_chess' });
     }
 
-    // 5. لعبة الدومينو
+    // 5. لعبة الدومينو الواقعية
     const dominoGroup = new THREE.Group();
     dominoGroup.visible = false;
     scene.add(dominoGroup);
 
     const dominoPlayArea = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.08, 8.4),
+      new THREE.BoxGeometry(9.8, 0.08, 8.6),
       new THREE.MeshPhysicalMaterial({ color: 0x16382b, roughness: 0.65, clearcoat: 0.25 })
     );
     dominoPlayArea.position.y = 0.04;
@@ -1101,9 +1133,395 @@
       }
     }
 
-    // 6. المزامنة الفورية عبر الإنترنت (PeerJS)
+    // 6. لعبة البلياردو الواقعية (تحديد نقطة الإصابة باللمس، خط نحو الهدف فقط، وعصا خلف الكرة البيضاء)
+    const poolGroup = new THREE.Group();
+    poolGroup.visible = false;
+    scene.add(poolGroup);
+
+    const tableW = 9.2;
+    const tableL = 5.0;
+    const halfW = tableW / 2;
+    const halfL = tableL / 2;
+    const ballRadius = 0.21;
+    const pocketRadius = 0.44;
+    const surfaceY = 0.14;
+    const ballCenterY = surfaceY + ballRadius;
+
+    const feltMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(tableW, 0.16, tableL),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0f6e43,
+        roughness: 0.78,
+        metalness: 0.02,
+        sheen: 0.6,
+        sheenRoughness: 0.65
+      })
+    );
+    feltMesh.position.y = 0.06;
+    feltMesh.receiveShadow = true;
+    poolGroup.add(feltMesh);
+
+    const railMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2b160d,
+      roughness: 0.3,
+      metalness: 0.08,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.2
+    });
+
+    const railNorth = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.9, 0.32, 0.42), railMat);
+    railNorth.position.set(0, 0.16, -halfL - 0.21);
+    railNorth.castShadow = true;
+    railNorth.receiveShadow = true;
+
+    const railSouth = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.9, 0.32, 0.42), railMat);
+    railSouth.position.set(0, 0.16, halfL + 0.21);
+    railSouth.castShadow = true;
+    railSouth.receiveShadow = true;
+
+    const railWest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, tableL), railMat);
+    railWest.position.set(-halfW - 0.21, 0.16, 0);
+    railWest.castShadow = true;
+    railWest.receiveShadow = true;
+
+    const railEast = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, tableL), railMat);
+    railEast.position.set(halfW + 0.21, 0.16, 0);
+    railEast.castShadow = true;
+    railEast.receiveShadow = true;
+
+    poolGroup.add(railNorth, railSouth, railWest, railEast);
+
+    const pockets = [
+      new THREE.Vector3(-halfW + 0.15, surfaceY + 0.01, -halfL + 0.15),
+      new THREE.Vector3(0, surfaceY + 0.01, -halfL + 0.08),
+      new THREE.Vector3(halfW - 0.15, surfaceY + 0.01, -halfL + 0.15),
+      new THREE.Vector3(-halfW + 0.15, surfaceY + 0.01, halfL - 0.15),
+      new THREE.Vector3(0, surfaceY + 0.01, halfL - 0.08),
+      new THREE.Vector3(halfW - 0.15, surfaceY + 0.01, halfL - 0.15)
+    ];
+
+    const pocketMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.95 });
+    pockets.forEach((pk) => {
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(pocketRadius * 0.78, pocketRadius * 0.78, 0.04, 24), pocketMat);
+      hole.position.copy(pk);
+      poolGroup.add(hole);
+    });
+
+    // خط التصويب يمتد من الكرة البيضاء إلى نقطة الإصابة المحددة فقط (لا يظهر قبل تحديد نقطة إصابة)
+    const aimLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, ballCenterY, 0),
+        new THREE.Vector3(0, ballCenterY, 0)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0xfbbf24 })
+    );
+    aimLine.visible = false;
+    poolGroup.add(aimLine);
+
+    // علامة مكان الإصابة الذي يحدده اللاعب باللمس
+    const hitMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.11, 0.22, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide })
+    );
+    hitMarker.rotation.x = -Math.PI / 2;
+    hitMarker.position.y = surfaceY + 0.015;
+    hitMarker.visible = false;
+    poolGroup.add(hitMarker);
+
+    // عصا البلياردو وتوضع خلف الكرة البيضاء بامتداد الاتجاه المعاكس للتصويب
+    const cueStick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.045, 3.2, 16),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x8b4513,
+        roughness: 0.35,
+        metalness: 0.05,
+        clearcoat: 0.7
+      })
+    );
+    cueStick.rotation.x = Math.PI / 2;
+    cueStick.castShadow = true;
+    poolGroup.add(cueStick);
+
+    let hasHitTarget = false;
+    let targetHitPoint = new THREE.Vector3(-1.1, ballCenterY, 0);
+    let aimAngle = Math.PI;
+    let cueImpulseAnim = 0;
+    let poolBalls = [];
+    let poolTurnTeam = 'A';
+
+    const ballColors = [
+      0xfacc15, 0x2563eb, 0xdc2626, 0x7c3aed, 0xea580c,
+      0x16a34a, 0x991b1b, 0x111827, 0xfbbf24, 0x3b82f6
+    ];
+
+    function createPoolBallMesh(colorHex, ballObj) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(ballRadius, 24, 20),
+        new THREE.MeshPhysicalMaterial({
+          color: colorHex,
+          roughness: 0.14,
+          metalness: 0.04,
+          clearcoat: 0.95,
+          clearcoatRoughness: 0.08
+        })
+      );
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData = { game: 'pool', ball: ballObj };
+      return m;
+    }
+
+    function updateAimAndCueVisual() {
+      const cue = poolBalls.find((b) => b.isCue && !b.pocketed);
+      const anyMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
+      const canAim = activeGame === 'pool' && !!cue && !anyMoving;
+
+      aimLine.visible = canAim && hasHitTarget;
+      hitMarker.visible = canAim && hasHitTarget;
+      cueStick.visible = canAim;
+      btnPoolShoot.disabled = !canAim || !hasHitTarget;
+
+      if (!cue) return;
+
+      if (hasHitTarget) {
+        const dx = targetHitPoint.x - cue.x;
+        const dz = targetHitPoint.z - cue.z;
+        if (Math.hypot(dx, dz) > 0.01) {
+          aimAngle = Math.atan2(dz, dx);
+        }
+        hitMarker.position.set(targetHitPoint.x, surfaceY + 0.015, targetHitPoint.z);
+        aimLine.geometry.setFromPoints([
+          new THREE.Vector3(cue.x, ballCenterY, cue.z),
+          new THREE.Vector3(targetHitPoint.x, ballCenterY, targetHitPoint.z)
+        ]);
+      }
+
+      // وضع العصا خلف الكرة البيضاء (عكس اتجاه التصويب) والاندفاع للأمام عند الضرب
+      const pullback = 1.95 + (Number(poolPowerInput.value) / 100) * 0.45 - cueImpulseAnim * 0.65;
+      const dirX = Math.cos(aimAngle);
+      const dirZ = Math.sin(aimAngle);
+      const stickCenterDist = pullback + 1.6;
+
+      cueStick.position.set(
+        cue.x - dirX * stickCenterDist,
+        ballCenterY + 0.04,
+        cue.z - dirZ * stickCenterDist
+      );
+      cueStick.rotation.set(0, -aimAngle + Math.PI / 2, Math.PI / 2 - 0.04);
+    }
+
+    function initPool(broadcast = false) {
+      poolBalls.forEach((b) => {
+        if (b.mesh) poolGroup.remove(b.mesh);
+      });
+      poolBalls = [];
+
+      const cueBall = {
+        id: 0,
+        isCue: true,
+        colorHex: 0xfafaf9,
+        x: 2.35,
+        z: 0,
+        vx: 0,
+        vz: 0,
+        pocketed: false,
+        mesh: null
+      };
+      const cueMesh = createPoolBallMesh(0xfafaf9, cueBall);
+      cueBall.mesh = cueMesh;
+      cueMesh.position.set(cueBall.x, ballCenterY, cueBall.z);
+      poolGroup.add(cueMesh);
+      poolBalls.push(cueBall);
+
+      let idx = 0;
+      const startX = -1.1;
+      const spacing = ballRadius * 2.04;
+      for (let col = 0; col < 4; col++) {
+        for (let row = 0; row <= col; row++) {
+          if (idx >= ballColors.length) break;
+          const colorHex = ballColors[idx++];
+          const bx = startX - col * spacing * 0.86;
+          const bz = (row - col / 2) * spacing;
+          const bObj = {
+            id: idx,
+            isCue: false,
+            colorHex,
+            x: bx,
+            z: bz,
+            vx: 0,
+            vz: 0,
+            pocketed: false,
+            mesh: null
+          };
+          const mesh = createPoolBallMesh(colorHex, bObj);
+          bObj.mesh = mesh;
+          mesh.position.set(bObj.x, ballCenterY, bObj.z);
+          poolGroup.add(mesh);
+          poolBalls.push(bObj);
+        }
+      }
+
+      poolTurnTeam = 'A';
+      hasHitTarget = false;
+      aimAngle = Math.PI;
+      cueImpulseAnim = 0;
+      updateAimAndCueVisual();
+
+      if (activeGame === 'pool') {
+        statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • المس مكان الإصابة لتحديد المسار`;
+      }
+      if (broadcast) {
+        broadcastSyncMessage({ type: 'reset_pool' });
+      }
+    }
+
+    function shootCueBall(angle, powerPercent, hitPt, broadcast = true) {
+      const cue = poolBalls.find((b) => b.isCue);
+      if (!cue) return;
+      if (cue.pocketed) {
+        cue.pocketed = false;
+        cue.x = 2.35;
+        cue.z = 0;
+        cue.mesh.visible = true;
+      }
+      aimAngle = angle;
+      cueImpulseAnim = 1.0;
+
+      const speed = (powerPercent / 100) * 18.5;
+      cue.vx = Math.cos(angle) * speed;
+      cue.vz = Math.sin(angle) * speed;
+
+      hasHitTarget = false;
+      aimLine.visible = false;
+      hitMarker.visible = false;
+      btnPoolShoot.disabled = true;
+      statusEl.textContent = 'البلياردو • الكرات في حركة...';
+
+      if (broadcast) {
+        broadcastSyncMessage({
+          type: 'pool_shoot',
+          angle,
+          powerPercent,
+          targetX: hitPt ? hitPt.x : targetHitPoint.x,
+          targetZ: hitPt ? hitPt.z : targetHitPoint.z
+        });
+      }
+    }
+
+    poolPowerInput.addEventListener('input', () => {
+      poolPowerVal.textContent = `${poolPowerInput.value}%`;
+      updateAimAndCueVisual();
+    });
+
+    btnPoolShoot.addEventListener('click', () => {
+      if (activeGame !== 'pool' || !hasHitTarget) return;
+      shootCueBall(aimAngle, Number(poolPowerInput.value), targetHitPoint, true);
+    });
+
+    function stepPoolPhysics(dt) {
+      if (cueImpulseAnim > 0) {
+        cueImpulseAnim = Math.max(0, cueImpulseAnim - dt * 5.0);
+        updateAimAndCueVisual();
+      }
+
+      if (activeGame !== 'pool') return;
+      const wasMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
+      const friction = Math.pow(0.32, dt);
+
+      for (const b of poolBalls) {
+        if (b.pocketed) continue;
+        b.x += b.vx * dt;
+        b.z += b.vz * dt;
+        b.vx *= friction;
+        b.vz *= friction;
+
+        if (Math.hypot(b.vx, b.vz) < 0.04) {
+          b.vx = 0;
+          b.vz = 0;
+        }
+
+        for (const pk of pockets) {
+          if (Math.hypot(b.x - pk.x, b.z - pk.z) < pocketRadius) {
+            if (b.isCue) {
+              b.x = 2.35;
+              b.z = 0;
+              b.vx = 0;
+              b.vz = 0;
+            } else {
+              b.pocketed = true;
+              b.vx = 0;
+              b.vz = 0;
+              b.mesh.visible = false;
+            }
+            break;
+          }
+        }
+
+        if (b.pocketed) continue;
+
+        const maxX = halfW - ballRadius;
+        const maxZ = halfL - ballRadius;
+        if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * 0.85; }
+        if (b.x < -maxX) { b.x = -maxX; b.vx = Math.abs(b.vx) * 0.85; }
+        if (b.z > maxZ) { b.z = maxZ; b.vz = -Math.abs(b.vz) * 0.85; }
+        if (b.z < -maxZ) { b.z = -maxZ; b.vz = Math.abs(b.vz) * 0.85; }
+
+        b.mesh.position.set(b.x, ballCenterY, b.z);
+        b.mesh.rotation.z -= b.vx * dt * 3.2;
+        b.mesh.rotation.x += b.vz * dt * 3.2;
+      }
+
+      const minDist = ballRadius * 2;
+      for (let i = 0; i < poolBalls.length; i++) {
+        const a = poolBalls[i];
+        if (a.pocketed) continue;
+        for (let j = i + 1; j < poolBalls.length; j++) {
+          const b = poolBalls[j];
+          if (b.pocketed) continue;
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.0001 && dist < minDist) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            const overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap;
+            a.z -= nz * overlap;
+            b.x += nx * overlap;
+            b.z += nz * overlap;
+
+            const dvx = b.vx - a.vx;
+            const dvz = b.vz - a.vz;
+            const relNormalVel = dvx * nx + dvz * nz;
+            if (relNormalVel < 0) {
+              const impulse = -relNormalVel * 0.92;
+              a.vx -= impulse * nx;
+              a.vz -= impulse * nz;
+              b.vx += impulse * nx;
+              b.vz += impulse * nz;
+            }
+          }
+        }
+      }
+
+      const nowMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
+      if (wasMoving && !nowMoving) {
+        const remaining = poolBalls.filter((b) => !b.isCue && !b.pocketed).length;
+        if (remaining === 0) {
+          statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • فاز الفريق ${poolTurnTeam}!`;
+        } else {
+          poolTurnTeam = poolTurnTeam === 'A' ? 'B' : 'A';
+          hasHitTarget = false;
+          statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • دور الفريق ${poolTurnTeam} • حدد مكان الإصابة`;
+        }
+        updateAimAndCueVisual();
+      } else if (!nowMoving) {
+        updateAimAndCueVisual();
+      }
+    }
+
+    // 7. المزامنة الفورية عبر الإنترنت (PeerJS)
     let activeGame = 'chess';
-    // peerClientId -> { conn, player }
     const connectionsByClient = new Map();
 
     function broadcastSyncMessage(payload) {
@@ -1209,6 +1627,11 @@
           dominoTurn = 'player';
           dominoGameOver = false;
           layoutDominoes();
+        } else if (msg.type === 'pool_shoot') {
+          targetHitPoint.set(msg.targetX || 0, ballCenterY, msg.targetZ || 0);
+          shootCueBall(msg.angle, msg.powerPercent, targetHitPoint, false);
+        } else if (msg.type === 'reset_pool') {
+          initPool(false);
         }
       });
 
@@ -1250,24 +1673,32 @@
       });
     }
 
-    // 7. التبديل والأزرار والروابط
+    // 8. التبديل والأزرار والروابط
     function switchGame(gameName, broadcast = true) {
       activeGame = gameName;
       chessGroup.visible = gameName === 'chess';
       dominoGroup.visible = gameName === 'domino';
+      poolGroup.visible = gameName === 'pool';
+
       dominoBarEl.classList.toggle('visible', gameName === 'domino');
+      poolBarEl.classList.toggle('visible', gameName === 'pool');
 
       btnChess.classList.toggle('active-game', gameName === 'chess');
       btnDomino.classList.toggle('active-game', gameName === 'domino');
+      btnPool.classList.toggle('active-game', gameName === 'pool');
 
       if (gameName === 'chess') {
         statusEl.textContent = `الشطرنج (${is2v2 ? '2×2' : '1×1'}) • دور ${chessTurn === 'w' ? 'الفريق أ' : 'الفريق ب'}`;
-      } else {
+      } else if (gameName === 'domino') {
         layoutDominoes();
         if (!dominoGameOver) {
           statusEl.textContent = `الدومينو (${is2v2 ? '2×2' : '1×1'}) • [${leftEnd} | ${rightEnd}]`;
         }
+      } else if (gameName === 'pool') {
+        updateAimAndCueVisual();
+        statusEl.textContent = `البلياردو (${is2v2 ? '2×2' : '1×1'}) • المس مكان الإصابة لتحديد المسار`;
       }
+
       resetCameraView();
       if (broadcast) {
         broadcastSyncMessage({ type: 'switch_game', gameName, is2v2 });
@@ -1276,6 +1707,7 @@
 
     btnChess.addEventListener('click', () => switchGame('chess', true));
     btnDomino.addEventListener('click', () => switchGame('domino', true));
+    btnPool.addEventListener('click', () => switchGame('pool', true));
     btnOverview.addEventListener('click', resetCameraView);
 
     btnTeamMode.addEventListener('click', () => {
@@ -1297,13 +1729,15 @@
 
     btnReset.addEventListener('click', () => {
       if (activeGame === 'chess') initChess(true);
-      else initDomino(true);
+      else if (activeGame === 'domino') initDomino(true);
+      else if (activeGame === 'pool') initPool(true);
       resetCameraView();
     });
 
-    // 8. التفاعل باللمس / النقر
+    // 9. التفاعل باللمس / النقر
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const poolPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -ballCenterY);
     let downXY = { x: 0, y: 0 };
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -1385,6 +1819,34 @@
           layoutDominoes();
           statusEl.textContent = `الدومينو • اضغط ثانية لإنزال [${d.a}|${d.b}]`;
         }
+      } else if (activeGame === 'pool') {
+        const cue = poolBalls.find((b) => b.isCue && !b.pocketed);
+        const anyMoving = poolBalls.some((b) => !b.pocketed && Math.hypot(b.vx, b.vz) > 0.04);
+        if (!cue || anyMoving) return;
+
+        const ballMeshes = poolBalls.filter((b) => !b.isCue && !b.pocketed).map((b) => b.mesh);
+        const ballHits = raycaster.intersectObjects(ballMeshes, false);
+
+        if (ballHits.length > 0) {
+          const hitBall = ballHits[0].object.userData.ball;
+          if (hitBall) {
+            targetHitPoint.set(hitBall.x, ballCenterY, hitBall.z);
+            hasHitTarget = true;
+            updateAimAndCueVisual();
+            statusEl.textContent = `البلياردو • تم تحديد الكرة (${hitBall.id}) مكان إصابة`;
+            return;
+          }
+        }
+
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(poolPlane, hitPoint)) {
+          const clampedX = Math.max(-halfW + ballRadius, Math.min(halfW - ballRadius, hitPoint.x));
+          const clampedZ = Math.max(-halfL + ballRadius, Math.min(halfL - ballRadius, hitPoint.z));
+          targetHitPoint.set(clampedX, ballCenterY, clampedZ);
+          hasHitTarget = true;
+          updateAimAndCueVisual();
+          statusEl.textContent = 'البلياردو • تم تحديد نقطة الإصابة، اضبط القوة واضرب';
+        }
       }
     });
 
@@ -1397,11 +1859,16 @@
     refreshHallUIAnd3D();
     initChess(false);
     initDomino(false);
+    initPool(false);
     switchGame('chess', false);
     initOnlineRoom();
 
+    const clock = new THREE.Clock();
+
     function animate() {
       requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      stepPoolPhysics(dt);
       controls.update();
       renderer.render(scene, camera);
     }
