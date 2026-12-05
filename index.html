@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — حركة مستقلة للسترة واليدين والقدمين</title>
+  <title>لعبة المزرع — حركة الحيوانات بالأقدام فقط وذكاء اصطناعي واقعي</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -212,7 +212,7 @@
         <input type="file" id="house-input" accept=".glb,.gltf" multiple />
       </div>
 
-      <div id="status-bar">حركة مستقلة للسترة واليدين والقدمين، مع تباعد تلقائي للعناصر.</div>
+      <div id="status-bar">حركة الحيوانات بالأقدام فقط مع ذكاء اصطناعي واقعي للتنقل والأكل والشرب.</div>
     </div>
 
     <div class="card controls-box">
@@ -222,9 +222,9 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>السترة:</b> حركة هادئة ومستقلة لا تتبع تأرجح اليدين<br />
-        • <b>اليدان:</b> حركة مستقلة وواضحة حول الكتف<br />
-        • <b>الحيوانات (.glb):</b> ذكاء اصطناعي تلقائي (حركة، أكل، وشرب)
+        • <b>الحيوانات AI:</b> مشي بالأقدام فقط + سلوك واقعي للأكل والشرب<br />
+        • <b>الفارمر:</b> حركة موزونة لليدين والقدمين مع ثبات الملابس<br />
+        • <b>تعدد العناصر:</b> توزيع متباعد تلقائي لمنع التداخل
       </div>
     </div>
   </div>
@@ -394,7 +394,7 @@
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_independent_parts_v1';
+    const STORAGE_KEY = 'farmer_animal_feet_ai_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -526,7 +526,7 @@
     });
 
     // =========================================================================
-    // 5. حركة مستقلة لكل جزء: السترة، اليدان، والقدمين
+    // 5. حركة الفارمر وحركة الحيوانات بالأقدام فقط مع ذكاء اصطناعي واقعي
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -587,17 +587,11 @@
       const center = new THREE.Vector3();
       worldBox.getCenter(center);
       const halfWidth = Math.max(0.05, (worldBox.max.x - worldBox.min.x) * 0.5);
-      const halfDepth = Math.max(0.05, (worldBox.max.z - worldBox.min.z) * 0.5);
 
       const tmpVec = new THREE.Vector3();
 
       rootObj.traverse((child) => {
         if (!child.isMesh || !child.geometry || !child.geometry.attributes.position) return;
-
-        const partBox = new THREE.Box3().setFromObject(child);
-        const partWidth = partBox.max.x - partBox.min.x;
-        const partHeight = partBox.max.y - partBox.min.y;
-        const isNarrowArmMesh = partWidth < (worldBox.max.x - worldBox.min.x) * 0.42 && partHeight < height * 0.62;
 
         child.geometry = child.geometry.clone();
         const posAttr = child.geometry.attributes.position;
@@ -607,27 +601,25 @@
         const origPos = new Float32Array(posAttr.array);
         const relYArr = new Float32Array(count);
         const relXArr = new Float32Array(count);
-        const relZArr = new Float32Array(count);
-        // 0 = سترة/جسم (حركة مستقلة هادئة)، 1 = يد (حركة مستقلة واضحة)
-        const handWeightArr = new Float32Array(count);
+        const partRoleArr = new Int8Array(count);
+        const partWeightArr = new Float32Array(count);
 
         for (let i = 0; i < count; i++) {
           tmpVec.fromBufferAttribute(posAttr, i).applyMatrix4(child.matrixWorld);
           const ry = (tmpVec.y - minY) / height;
           const rx = (tmpVec.x - center.x) / halfWidth;
-          const rz = (tmpVec.z - center.z) / halfDepth;
           relYArr[i] = ry;
           relXArr[i] = rx;
-          relZArr[i] = rz;
 
-          const inHandZone = ry >= 0.24 && ry <= 0.82;
-          if (isNarrowArmMesh && inHandZone) {
-            handWeightArr[i] = 1.0;
-          } else if (inHandZone && Math.abs(rx) > 0.46) {
-            // فصل حاد للذراع/اليد بعيداً عن السترة (يبدأ بعد 0.46 من عرض الجسم)
-            handWeightArr[i] = Math.min(1.0, (Math.abs(rx) - 0.46) / 0.22);
+          if (ry < 0.45 && Math.abs(rx) > 0.06) {
+            partRoleArr[i] = rx >= 0 ? 2 : -2;
+            partWeightArr[i] = Math.min(1.0, (0.45 - ry) / 0.32);
+          } else if (ry >= 0.28 && ry <= 0.80 && Math.abs(rx) > 0.52) {
+            partRoleArr[i] = rx >= 0 ? 1 : -1;
+            partWeightArr[i] = Math.min(1.0, (Math.abs(rx) - 0.52) / 0.24);
           } else {
-            handWeightArr[i] = 0.0;
+            partRoleArr[i] = 0;
+            partWeightArr[i] = 0.0;
           }
         }
 
@@ -637,8 +629,8 @@
           origPos,
           relYArr,
           relXArr,
-          relZArr,
-          handWeightArr,
+          partRoleArr,
+          partWeightArr,
           invMatrix: new THREE.Matrix4().copy(child.matrixWorld).invert(),
           matWorld: new THREE.Matrix4().copy(child.matrixWorld),
           minY,
@@ -649,6 +641,61 @@
       });
 
       return list;
+    }
+
+    // حركة مشي للحيوانات بالأقدام فقط وبواقعية تامة
+    function applyAnimalFeetOnlyWalk(meshList, phase, blend, actionMode) {
+      if (!meshList || !meshList.length) return;
+
+      const sinP = Math.sin(phase);
+      const cosP = Math.cos(phase);
+      const footSwing = 0.36 * blend;
+
+      for (const item of meshList) {
+        const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerZ } = item;
+        const arr = posAttr.array;
+        const count = posAttr.count;
+        const hipPivotY = minY + height * 0.42;
+
+        for (let i = 0; i < count; i++) {
+          const idx = i * 3;
+          defTmpVec.set(origPos[idx], origPos[idx + 1], origPos[idx + 2]).applyMatrix4(matWorld);
+
+          const ry = relYArr[i];
+          const rx = relXArr[i];
+
+          // أثناء الأكل أو الشرب: خفض هادئ وموزون للرأس/الرقبة فقط
+          if ((actionMode === 'eating' || actionMode === 'drinking') && ry > 0.52) {
+            const headFactor = Math.min(1, (ry - 0.52) / 0.48);
+            const dip = Math.abs(Math.sin(phase * 1.1)) * 0.06 * headFactor;
+            defTmpVec.y -= dip;
+            defTmpVec.z += dip * 0.55;
+          }
+          // أثناء المشي: تحريك الأقدام/القوائم السفلية فقط (ry < 0.42)
+          else if (blend > 0.002 && ry < 0.42) {
+            const sign = rx >= 0 ? 1 : -1;
+            const footWeight = Math.min(1, (0.42 - ry) / 0.32);
+            const angle = sinP * footSwing * sign * footWeight;
+            const stepLift = Math.max(0, cosP * sign) * 0.045 * blend * footWeight;
+
+            const dy = defTmpVec.y - hipPivotY;
+            const dz = defTmpVec.z - centerZ;
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+
+            defTmpVec.y = hipPivotY + dy * cosA - dz * sinA + stepLift;
+            defTmpVec.z = centerZ + dy * sinA + dz * cosA;
+          }
+
+          defTmpVec.applyMatrix4(invMatrix);
+          arr[idx] = defTmpVec.x;
+          arr[idx + 1] = defTmpVec.y;
+          arr[idx + 2] = defTmpVec.z;
+        }
+
+        posAttr.needsUpdate = true;
+        item.mesh.geometry.computeVertexNormals();
+      }
     }
 
     function setupCharacterAnim(gltf) {
@@ -756,11 +803,11 @@
           targetPos: null,
           targetPlot: null,
           actionTimer: 1.5 + Math.random() * 2.0,
-          speed: 1.85 + Math.random() * 0.65
+          speed: 1.75 + Math.random() * 0.55
         });
       }
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${count} حيوان (${name}) بتباعد وتغذية/شرب تلقائي.`;
+      statusBar.textContent = `تمت إضافة ${count} حيوان (${name}) بحركة أقدام فقط وذكاء اصطناعي.`;
     }
 
     function spawnSpacedHouses(gltf, name, count) {
@@ -775,7 +822,7 @@
       statusBar.textContent = `تمت إضافة ${count} بيت (${name}) بمسافات متباعدة.`;
     }
 
-    const DB_NAME = 'farmer_independent_parts_db_v1';
+    const DB_NAME = 'farmer_animal_feet_ai_db_v1';
     const STORE_NAME = 'assets';
 
     function openCharDB() {
@@ -1150,80 +1197,61 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: حركة مستقلة للسترة واليدين والقدمين + ذكاء الحيوانات
+    // 8. حلقة اللعبة الرئيسية: حركة الفارمر + ذكاء الحيوانات وأقدامها فقط
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
-    let turnLean = 0;
     let manualFacingYaw = 0;
     let hasManualAim = false;
     const clock = new THREE.Clock();
     const defTmpVec = new THREE.Vector3();
 
-    function applyProceduralVertexWalkToList(meshList, phase, blend, isRunning, turnTilt, actionMode = 'move') {
+    function applyFarmerWalkToList(meshList, phase, blend, isRunning) {
       if (!meshList || !meshList.length) return;
 
       const sinP = Math.sin(phase);
       const cosP = Math.cos(phase);
-      // حركة مستقلة لليدين تختلف عن حركة السترة
-      const handPhase = phase + 0.35;
-      const sinHand = Math.sin(handPhase);
-      // حركة مستقلة للسترة (تنفس هادئ خاص بالسترة فقط)
-      const jacketBreath = Math.sin(phase * 0.5) * 0.005 * blend;
-
-      const maxLegAngle = (isRunning ? 0.62 : 0.45) * blend;
-      const maxHandAngle = (isRunning ? 0.85 : 0.62) * blend;
+      const legSwing = (isRunning ? 0.42 : 0.30) * blend;
+      const armSwing = (isRunning ? 0.48 : 0.34) * blend;
 
       for (const item of meshList) {
-        const { posAttr, origPos, relYArr, relXArr, handWeightArr, invMatrix, matWorld, minY, height, centerZ } = item;
+        const { posAttr, origPos, partRoleArr, partWeightArr, invMatrix, matWorld, minY, height, centerZ } = item;
         const arr = posAttr.array;
         const count = posAttr.count;
-        const hipWorldY = minY + height * 0.48;
-        const shoulderWorldY = minY + height * 0.76;
+        const hipPivotY = minY + height * 0.45;
+        const shoulderPivotY = minY + height * 0.75;
 
         for (let i = 0; i < count; i++) {
           const idx = i * 3;
           defTmpVec.set(origPos[idx], origPos[idx + 1], origPos[idx + 2]).applyMatrix4(matWorld);
 
-          const ry = relYArr[i];
-          const rx = relXArr[i];
-          const handW = handWeightArr ? handWeightArr[i] : 0;
+          const role = partRoleArr ? partRoleArr[i] : 0;
+          const weight = partWeightArr ? partWeightArr[i] : 0;
 
-          if (actionMode === 'eating' || actionMode === 'drinking') {
-            const bendWeight = Math.max(0, (ry - 0.35) / 0.65);
-            const nod = Math.abs(Math.sin(phase * 1.4)) * 0.14 * bendWeight;
-            defTmpVec.z += nod;
-            defTmpVec.y -= nod * 0.65;
-          } else if (blend > 0.002) {
-            if (handW > 0.02) {
-              // حركة اليدين المستقلة حول الكتف
-              const armSide = rx >= 0 ? -1 : 1;
-              const angle = sinHand * maxHandAngle * armSide * handW;
+          if (blend > 0.002 && role !== 0 && weight > 0.001) {
+            if (role === 2 || role === -2) {
+              const sign = role === 2 ? 1 : -1;
+              const angle = sinP * legSwing * sign * weight;
+              const lift = Math.max(0, cosP * sign) * 0.05 * blend * weight;
 
-              const dy = defTmpVec.y - shoulderWorldY;
+              const dy = defTmpVec.y - hipPivotY;
               const dz = defTmpVec.z - centerZ;
               const cosA = Math.cos(angle);
               const sinA = Math.sin(angle);
 
-              defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
+              defTmpVec.y = hipPivotY + dy * cosA - dz * sinA + lift;
               defTmpVec.z = centerZ + dy * sinA + dz * cosA;
-            } else if (ry < 0.48) {
-              // حركة القدمين المستقلة حول الورك
-              const legSide = rx >= 0 ? 1 : -1;
-              const legWeight = Math.min(1, (0.48 - ry) / 0.35);
-              const angle = sinP * maxLegAngle * legSide * legWeight;
-              const lift = Math.max(0, cosP * legSide) * 0.085 * blend * legWeight;
+            } else if (role === 1 || role === -1) {
+              const sign = role === 1 ? -1 : 1;
+              const angle = sinP * armSwing * sign * weight;
 
-              const dy = defTmpVec.y - hipWorldY;
+              const dy = defTmpVec.y - shoulderPivotY;
               const dz = defTmpVec.z - centerZ;
               const cosA = Math.cos(angle);
               const sinA = Math.sin(angle);
 
-              defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
+              defTmpVec.y = shoulderPivotY + dy * cosA - dz * sinA;
               defTmpVec.z = centerZ + dy * sinA + dz * cosA;
-            } else {
-              // حركة السترة المستقلة عن اليدين والقدمين
-              defTmpVec.y += jacketBreath;
             }
           }
 
@@ -1238,42 +1266,38 @@
       }
     }
 
-    function updateFullBodyGait(dt, moveAmount, isRunning, isAirborne, turnRate) {
-      const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.2) : 0;
-      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 13));
+    function updateFullBodyGait(dt, moveAmount, isRunning, isAirborne) {
+      const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.15) : 0;
+      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 12));
 
       if (mixer) {
         if (walkAction) {
           walkAction.paused = moveAmount <= 0.04;
-          walkAction.timeScale = isRunning ? 1.65 : (0.75 + moveAmount * 0.65);
+          walkAction.timeScale = isRunning ? 1.55 : (0.75 + moveAmount * 0.55);
         }
         mixer.update(dt);
       }
 
-      const cadence = isRunning ? 14.0 : (8.5 + moveAmount * 3.8);
+      const cadence = isRunning ? 12.5 : (8.0 + moveAmount * 3.0);
       if (moveAmount > 0.04 && !isAirborne) {
         gaitCycle += dt * cadence;
-      } else {
-        gaitCycle += dt * 1.6;
       }
 
       const sinG = Math.sin(gaitCycle);
       const absSin = Math.abs(sinG);
-      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.05, -0.05, 0.05);
-      turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 10));
 
       if (!mixer) {
-        applyProceduralVertexWalkToList(deformableMeshes, gaitCycle, walkBlend, isRunning, turnLean, 'move');
+        applyFarmerWalkToList(deformableMeshes, gaitCycle, walkBlend, isRunning);
       }
 
       if (landingSquash > 0.001) {
         landingSquash = Math.max(0, landingSquash - dt * 5.5);
       }
-      const squashFactor = 1 - landingSquash * 0.06;
-      const stretchFactor = 1 + landingSquash * 0.04;
+      const squashFactor = 1 - landingSquash * 0.04;
+      const stretchFactor = 1 + landingSquash * 0.03;
 
-      playerVisual.position.y = absSin * 0.01 * walkBlend;
-      playerVisual.rotation.z = turnLean * 0.2;
+      playerVisual.position.y = absSin * 0.008 * walkBlend;
+      playerVisual.rotation.z = 0;
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
@@ -1297,7 +1321,7 @@
         if (ai.aiMode === 'eating') {
           ai.actionTimer -= dt;
           ai.hunger = Math.min(100, ai.hunger + dt * 28);
-          ai.phase += dt * 7.5;
+          ai.phase += dt * 6.5;
           if (ai.actionTimer <= 0 || ai.hunger >= 95) {
             if (ai.targetPlot && ai.targetPlot.data.state === 'ready') {
               ai.targetPlot.data.state = 'empty';
@@ -1308,15 +1332,15 @@
             }
             ai.targetPlot = null;
             ai.aiMode = 'roam';
-            ai.actionTimer = 1.4 + Math.random() * 2.0;
+            ai.actionTimer = 1.5 + Math.random() * 2.0;
           }
         } else if (ai.aiMode === 'drinking') {
           ai.actionTimer -= dt;
           ai.thirst = Math.min(100, ai.thirst + dt * 32);
-          ai.phase += dt * 7.5;
+          ai.phase += dt * 6.5;
           if (ai.actionTimer <= 0 || ai.thirst >= 95) {
             ai.aiMode = 'roam';
-            ai.actionTimer = 1.4 + Math.random() * 2.0;
+            ai.actionTimer = 1.5 + Math.random() * 2.0;
           }
         } else {
           if (ai.thirst < 32) {
@@ -1335,11 +1359,11 @@
             ai.aiMode = 'roam';
             ai.actionTimer -= dt;
             if (ai.actionTimer <= 0) {
-              ai.actionTimer = 1.5 + Math.random() * 2.2;
+              ai.actionTimer = 1.6 + Math.random() * 2.2;
               if (Math.abs(pos.x) > 12.5 || Math.abs(pos.z) > 12.5) {
                 ai.desiredYaw = Math.atan2(-pos.x, -pos.z) + (Math.random() - 0.5) * 0.5;
               } else {
-                ai.desiredYaw += (Math.random() - 0.5) * 2.4;
+                ai.desiredYaw += (Math.random() - 0.5) * 2.2;
               }
             }
           }
@@ -1365,15 +1389,15 @@
         let diff = ai.desiredYaw - ai.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        const turnStep = diff * Math.min(1, dt * 6.5);
+        const turnStep = diff * Math.min(1, dt * 6.0);
         ai.yaw += turnStep;
         ai.wrapper.rotation.y = ai.yaw;
 
         const isMoving = ai.aiMode === 'roam' || ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water';
-        ai.walkBlend = THREE.MathUtils.lerp(ai.walkBlend, isMoving ? 1 : 0, Math.min(1, dt * 11));
+        ai.walkBlend = THREE.MathUtils.lerp(ai.walkBlend, isMoving ? 1 : 0, Math.min(1, dt * 10));
 
         if (isMoving) {
-          const spd = (ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water') ? ai.speed * 1.15 : ai.speed;
+          const spd = (ai.aiMode === 'seek_food' || ai.aiMode === 'seek_water') ? ai.speed * 1.1 : ai.speed;
           let nx = pos.x + Math.sin(ai.yaw) * spd * dt;
           let nz = pos.z + Math.cos(ai.yaw) * spd * dt;
 
@@ -1395,7 +1419,7 @@
             pos.x = nx;
             pos.z = nz;
           }
-          ai.phase += dt * 9.5;
+          ai.phase += dt * 8.5;
         }
 
         if (ai.mixer) {
@@ -1405,19 +1429,13 @@
           }
           ai.mixer.update(dt);
         } else {
-          applyProceduralVertexWalkToList(ai.meshes, ai.phase, ai.walkBlend, false, turnStep * 2, ai.aiMode);
+          applyAnimalFeetOnlyWalk(ai.meshes, ai.phase, ai.walkBlend, ai.aiMode);
         }
 
-        const s = Math.sin(ai.phase);
-        if (ai.aiMode === 'eating' || ai.aiMode === 'drinking') {
-          ai.visualHolder.position.y = -0.04 * Math.abs(Math.sin(ai.phase * 1.4));
-          ai.visualHolder.rotation.x = 0.16 * Math.abs(Math.sin(ai.phase * 1.4));
-          ai.visualHolder.rotation.z = 0;
-        } else {
-          ai.visualHolder.position.y = Math.abs(s) * 0.03 * ai.walkBlend;
-          ai.visualHolder.rotation.x = 0;
-          ai.visualHolder.rotation.z = -s * 0.025 * ai.walkBlend;
-        }
+        // حركة جسم الحيوان تبقى ثابتة ومتزنة أثناء المشي بالأقدام فقط
+        ai.visualHolder.position.y = 0;
+        ai.visualHolder.rotation.x = 0;
+        ai.visualHolder.rotation.z = 0;
       }
     }
 
@@ -1495,7 +1513,6 @@
       while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
       const turnStep = angleDiff * Math.min(1, dt * 12);
       playerVisual.rotation.y += turnStep;
-      const turnRate = dt > 0 ? turnStep / dt : 0;
 
       if (jumpRequested && grounded) {
         velY = 7.2;
@@ -1513,7 +1530,7 @@
       }
       wasGrounded = grounded;
 
-      updateFullBodyGait(dt, moveMag, isRunning, !grounded, turnRate);
+      updateFullBodyGait(dt, moveMag, isRunning, !grounded);
       updateAnimalsAI(dt);
 
       nearbyPlot = findNearbyPlot();
