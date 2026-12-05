@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع — شخصية وعناصر واقعية بدون مجسمات</title>
+  <title>لعبة المزارع — تحكم دائري للمشي والاتجاه</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -33,17 +33,17 @@
       max-width: 400px; line-height: 1.45;
     }
 
-    .media-bar {
+    .char-bar {
       margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     }
-    .media-label { font-size: 11.5px; color: #a8dadc; font-weight: 700; }
-    select.media-select {
+    .char-label { font-size: 11.5px; color: #a8dadc; font-weight: 700; }
+    select.char-select {
       background: rgba(255, 255, 255, 0.12);
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
-      max-width: 195px;
+      max-width: 200px;
     }
-    select.media-select option { background: #142027; color: #fff; }
+    select.char-select option { background: #142027; color: #fff; }
 
     .controls-box {
       font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 320px;
@@ -105,29 +105,68 @@
       font-size: 11px; color: #a8dadc;
     }
 
-    .mobile-pad {
-      position: fixed; bottom: 82px; right: 12px;
-      display: none; grid-template-columns: repeat(3, 44px); gap: 5px;
-      z-index: 20;
+    /* =======================================================================
+       عناصر التحكم الدائرية المزدوجة: عصا للمشي وعصا للاتجاه
+       ======================================================================= */
+    .joystick-zone {
+      position: fixed; bottom: 86px;
+      width: 124px; height: 124px;
+      border-radius: 50%;
+      background: rgba(15, 23, 30, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px);
+      z-index: 25;
+      touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.3);
     }
-    .mobile-actions {
-      position: fixed; bottom: 82px; left: 12px;
-      display: none; flex-direction: column; gap: 6px;
-      z-index: 20;
+    #move-joystick {
+      left: 16px;
+      border-color: rgba(122, 229, 130, 0.45);
     }
-    .pad-btn {
-      background: rgba(12, 19, 24, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #fff; border-radius: 10px; height: 42px; min-width: 44px;
-      font-size: 14px; font-weight: 700; display: flex;
-      align-items: center; justify-content: center;
+    #aim-joystick {
+      right: 16px;
+      border-color: rgba(255, 159, 67, 0.55);
     }
-    .pad-btn:active { background: rgba(122, 229, 130, 0.35); }
-    @media (hover: none) and (pointer: coarse) {
-      .mobile-pad { display: grid; }
-      .mobile-actions { display: flex; }
-      .prompt-banner { bottom: 220px; }
+    .joystick-knob {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      position: relative;
+      pointer-events: none;
+      transform: translate(0px, 0px);
+      transition: transform 0.05s linear;
     }
+    #move-knob {
+      background: radial-gradient(circle at 32% 30%, #b7f5c2, #38b000);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 12px rgba(56, 176, 0, 0.45);
+    }
+    #aim-knob {
+      background: radial-gradient(circle at 32% 30%, #ffb36b, #e85d04);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 12px rgba(232, 93, 4, 0.5);
+    }
+    .joystick-tag {
+      position: absolute; bottom: -22px;
+      font-size: 11px; font-weight: 700; color: #e2e8f0;
+      background: rgba(12, 19, 24, 0.75);
+      padding: 2px 8px; border-radius: 999px;
+      pointer-events: none; white-space: nowrap;
+    }
+
+    .action-cluster {
+      position: fixed; bottom: 222px; right: 18px;
+      display: flex; flex-direction: column; gap: 7px; z-index: 25;
+    }
+    .circle-action-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(15, 23, 30, 0.82);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #fff; font-size: 11.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .circle-action-btn:active { background: rgba(122, 229, 130, 0.35); }
 
     input[type="file"] { display: none; }
   </style>
@@ -135,7 +174,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
       }
     }
   </script>
@@ -151,48 +191,48 @@
         <div class="stat-plots">الجاهز: <span id="hud-ready">0</span></div>
       </div>
 
-      <div class="media-bar">
-        <span class="media-label">الشخصية:</span>
-        <select id="character-select" class="media-select" title="اختر شخصية"></select>
-        <label class="btn btn-primary" for="upload-chars-input">+ شخصيات</label>
-        <input type="file" id="upload-chars-input" accept=".png,.jpg,.jpeg,.webp" multiple />
-
-        <span class="media-label">عنصر المحصول:</span>
-        <label class="btn" for="upload-crop-input">+ صورة محصول</label>
-        <input type="file" id="upload-crop-input" accept=".png,.jpg,.jpeg,.webp" />
+      <div class="char-bar">
+        <span class="char-label">الشخصية:</span>
+        <select id="character-select" class="char-select" title="اختر شخصية"></select>
+        <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
+        <input type="file" id="multi-char-input" accept=".glb,.gltf,.png,.jpg,.jpeg,.webp" multiple />
       </div>
 
-      <div id="status-bar">جاهز — أضف صور شخصيتك وعناصرك الواقعية أو استخدم الملفات المحلية.</div>
+      <div id="status-bar">تحكم دائري مزدوج جاهز: عصا للمشي وعصا للاتجاه.</div>
     </div>
 
     <div class="card controls-box">
       <div class="btn-row" style="margin-top: 0;">
         <button class="btn" id="btn-toggle-help">إخفاء/إظهار التعليمات</button>
-        <button class="btn" id="btn-delete-char">حذف الشخصية</button>
+        <button class="btn" id="btn-delete-char">حذف المضافة</button>
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • التحرك: <b>W A S D</b> أو <b>الأسهم</b> أو أزرار اللمس<br />
-        • الجري: <b>Shift</b> | القفز: <b>Space</b> أو زر «قفز»<br />
-        • الأدوات: <b>1</b> زراعة (5) • <b>2</b> ري • <b>3</b> حصاد (+15)<br />
-        • التفاعل: <b>E</b> أو <b>نقر</b> أو زر «تفاعل» | الكاميرا: سحب + عجلة
+        • <b>عصا المشي (يسار):</b> تحريك الشخصية وسرعة المشي/الجري<br />
+        • <b>عصا الاتجاه (يمين):</b> توجيه دوران الشخصية والكاميرا<br />
+        • الكيبورد: <b>WASD / الأسهم</b> للمشي، <b>Q / E</b> أو سحب الماوس للاتجاه، <b>Space</b> للقفز
       </div>
     </div>
   </div>
 
-  <div class="prompt-banner" id="prompt-banner">اضغط E للتفاعل</div>
+  <div class="prompt-banner" id="prompt-banner">اضغط للتفاعل</div>
 
-  <div class="mobile-pad">
-    <div></div>
-    <button class="pad-btn" data-key="KeyW">▲</button>
-    <div></div>
-    <button class="pad-btn" data-key="KeyA">◀</button>
-    <button class="pad-btn" data-key="KeyS">▼</button>
-    <button class="pad-btn" data-key="KeyD">▶</button>
+  <!-- عصا المشي الدائرية -->
+  <div id="move-joystick" class="joystick-zone" aria-label="عصا المشي">
+    <div id="move-knob" class="joystick-knob"></div>
+    <span class="joystick-tag">مشي</span>
   </div>
-  <div class="mobile-actions">
-    <button class="pad-btn" id="mobile-action-btn">تفاعل</button>
-    <button class="pad-btn" data-key="Space">قفز</button>
+
+  <!-- عصا الاتجاه الدائرية -->
+  <div id="aim-joystick" class="joystick-zone" aria-label="عصا الاتجاه">
+    <div id="aim-knob" class="joystick-knob"></div>
+    <span class="joystick-tag">اتجاه</span>
+  </div>
+
+  <!-- أزرار سريعة للتفاعل والقفز -->
+  <div class="action-cluster">
+    <button class="circle-action-btn" id="btn-interact">تفاعل</button>
+    <button class="circle-action-btn" id="btn-jump">قفز</button>
   </div>
 
   <div class="hotbar">
@@ -209,9 +249,10 @@
 
   <script type="module">
     import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     // =========================================================================
-    // 1. إعداد المشهد والكاميرا والعارض
+    // 1. إعداد المشهد، الإضاءة، والظلال
     // =========================================================================
     document.getElementById('btn-toggle-help').addEventListener('click', () => {
       document.getElementById('controls-body').classList.toggle('collapsed');
@@ -220,35 +261,70 @@
     const canvas = document.getElementById('game-canvas');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9ac7dd);
-    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.0085);
+    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.009);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
 
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.85);
+    sunLight.position.set(18, 28, 16);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 90;
+    const shadowBound = 24;
+    sunLight.shadow.camera.left = -shadowBound;
+    sunLight.shadow.camera.right = shadowBound;
+    sunLight.shadow.camera.top = shadowBound;
+    sunLight.shadow.camera.bottom = -shadowBound;
+    scene.add(sunLight);
+
     // =========================================================================
-    // 2. أرضية المزرعة (لوحة أرضية مستوية بدون مجسمات بارزة)
+    // 2. أرضية المزرعة والسياج
     // =========================================================================
     const groundMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(110, 110),
-      new THREE.MeshBasicMaterial({ color: 0x67944b })
+      new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.9, metalness: 0.02 })
     );
     groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.receiveShadow = true;
     scene.add(groundMesh);
+
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x7a4e3a, roughness: 0.85 });
+    const postGeo = new THREE.BoxGeometry(0.26, 1.1, 0.26);
+    for (let i = -14; i <= 14; i += 4) {
+      const pNorth = new THREE.Mesh(postGeo, fenceMat);
+      pNorth.position.set(i, 0.55, -14);
+      pNorth.castShadow = true;
+      pNorth.receiveShadow = true;
+      scene.add(pNorth);
+
+      const pSouth = new THREE.Mesh(postGeo, fenceMat);
+      pSouth.position.set(i, 0.55, 14);
+      pSouth.castShadow = true;
+      pSouth.receiveShadow = true;
+      scene.add(pSouth);
+    }
 
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_realistic_2d_assets_v1';
+    const STORAGE_KEY = 'farmer_dual_joystick_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
-      selectedCharacterId: 'local_character_png',
+      selectedCharacterId: 'default_farmer_glb',
       plots: {}
     };
 
@@ -262,7 +338,7 @@
           harvested: typeof parsed.harvested === 'number' ? parsed.harvested : 0,
           selectedCharacterId: typeof parsed.selectedCharacterId === 'string'
             ? parsed.selectedCharacterId
-            : 'local_character_png',
+            : 'default_farmer_glb',
           plots: parsed.plots && typeof parsed.plots === 'object' ? parsed.plots : {}
         };
       } catch {
@@ -288,37 +364,13 @@
     }
 
     // =========================================================================
-    // 4. نظام الرقع والعناصر الواقعية (صور 2D وليست مجسمات)
+    // 4. نظام الرقع الزراعية ونمو المحاصيل
     // =========================================================================
-    const texLoader = new THREE.TextureLoader();
-
-    function createFallbackCropTexture(isReady) {
-      const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 128, 128);
-      ctx.fillStyle = isReady ? '#f4a226' : '#52b788';
-      ctx.beginPath();
-      ctx.ellipse(64, 72, 28, 38, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#2d6a4f';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(64, 112);
-      ctx.lineTo(64, 68);
-      ctx.stroke();
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    let customCropTexture = null;
-    const defaultYoungCropTex = createFallbackCropTexture(false);
-    const defaultReadyCropTex = createFallbackCropTexture(true);
-
     const plots = [];
-    const plotPlaneGeo = new THREE.PlaneGeometry(2.1, 2.1);
-    const cropPlaneGeo = new THREE.PlaneGeometry(1.15, 1.15);
+    const plotGeo = new THREE.BoxGeometry(2.1, 0.16, 2.1);
+    const cropGeo = new THREE.ConeGeometry(0.35, 0.92, 8);
+    const youngMat = new THREE.MeshStandardMaterial({ color: 0x74c69d, roughness: 0.58 });
+    const readyMat = new THREE.MeshStandardMaterial({ color: 0xf4a226, roughness: 0.42 });
 
     function updatePlotVisual(plot) {
       const { state: pState, progress } = plot.data;
@@ -326,25 +378,25 @@
         plot.mesh.material.color.setHex(0x8c6243);
         plot.crop.visible = false;
       } else if (pState === 'planted') {
-        plot.mesh.material.color.setHex(0x634128);
+        plot.mesh.material.color.setHex(0x5c3a21);
         plot.crop.visible = true;
-        plot.crop.material.map = customCropTexture || defaultYoungCropTex;
-        plot.crop.material.needsUpdate = true;
-        const s = Math.max(0.35, progress);
-        plot.crop.scale.set(s, s, 1);
+        plot.crop.material = youngMat;
+        const s = Math.max(0.25, progress);
+        plot.crop.scale.set(s, s, s);
+        plot.crop.position.y = 0.08 + 0.46 * s;
       } else if (pState === 'watered') {
-        plot.mesh.material.color.setHex(0x462b17);
+        plot.mesh.material.color.setHex(0x3b2312);
         plot.crop.visible = true;
-        plot.crop.material.map = customCropTexture || defaultYoungCropTex;
-        plot.crop.material.needsUpdate = true;
-        const s = Math.max(0.5, progress);
-        plot.crop.scale.set(s, s, 1);
+        plot.crop.material = youngMat;
+        const s = Math.max(0.35, progress);
+        plot.crop.scale.set(s, s, s);
+        plot.crop.position.y = 0.08 + 0.46 * s;
       } else if (pState === 'ready') {
-        plot.mesh.material.color.setHex(0x54341d);
+        plot.mesh.material.color.setHex(0x4a2c16);
         plot.crop.visible = true;
-        plot.crop.material.map = customCropTexture || defaultReadyCropTex;
-        plot.crop.material.needsUpdate = true;
-        plot.crop.scale.set(1.1, 1.1, 1);
+        plot.crop.material = readyMat;
+        plot.crop.scale.set(1.15, 1.25, 1.15);
+        plot.crop.position.y = 0.08 + 0.57;
       }
     }
 
@@ -356,24 +408,16 @@
       for (let c = 0; c < cols; c++) {
         const key = `${r}_${c}`;
         const mesh = new THREE.Mesh(
-          plotPlaneGeo,
-          new THREE.MeshBasicMaterial({ color: 0x8c6243 })
+          plotGeo,
+          new THREE.MeshStandardMaterial({ color: 0x8c6243, roughness: 0.92 })
         );
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set(startX + c * spacing, 0.02, startZ + r * spacing);
+        mesh.position.set(startX + c * spacing, 0.08, startZ + r * spacing);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         scene.add(mesh);
 
-        const crop = new THREE.Mesh(
-          cropPlaneGeo,
-          new THREE.MeshBasicMaterial({
-            map: defaultYoungCropTex,
-            transparent: true,
-            alphaTest: 0.15,
-            side: THREE.DoubleSide
-          })
-        );
-        crop.position.set(0, 0, 0.55);
-        crop.rotation.x = Math.PI / 2;
+        const crop = new THREE.Mesh(cropGeo, youngMat);
+        crop.castShadow = true;
         crop.visible = false;
         mesh.add(crop);
 
@@ -388,28 +432,6 @@
 
     refreshHUD();
 
-    // تحميل صورة عنصر المحصول المحلية إن وجدت (crop.png)
-    texLoader.load('./crop.png', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      customCropTexture = tex;
-      plots.forEach(updatePlotVisual);
-    });
-
-    // رفع صورة عنصر محصول مخصص من الجهاز
-    document.getElementById('upload-crop-input').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      texLoader.load(url, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        customCropTexture = tex;
-        plots.forEach(updatePlotVisual);
-        statusBar.textContent = `تم تطبيق عنصر المحصول الواقعي: ${file.name}`;
-        URL.revokeObjectURL(url);
-      });
-      e.target.value = '';
-    });
-
     document.getElementById('btn-reset').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
       state = structuredClone(defaultState);
@@ -419,12 +441,12 @@
         updatePlotVisual(p);
       });
       refreshHUD();
-      activateCharacter('local_character_png');
+      activateCharacter('default_farmer_glb');
       statusBar.textContent = 'تمت إعادة ضبط بيانات المزرعة.';
     });
 
     // =========================================================================
-    // 5. إضافة الشخصية الواقعية (صورة 2D) + دعم شخصيات إضافية
+    // 5. تحميل الشخصيات وحركة المشي الواقعية
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -433,51 +455,86 @@
     const playerVisual = new THREE.Group();
     playerRoot.add(playerVisual);
 
-    function createSoftShadow() {
-      const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
-      const ctx = c.getContext('2d');
-      const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
-      grad.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 128);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.1, 1.1),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
-      );
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.position.y = 0.015;
-      return mesh;
-    }
-    playerRoot.add(createSoftShadow());
+    let mixer = null;
+    let walkAction = null;
+    let limbRig = { leftLeg: null, rightLeg: null, leftArm: null, rightArm: null, torso: null };
 
-    function buildCharacterSpritePlane(tex, height = 2.05) {
-      const img = tex.image;
-      const aspect = img && img.width && img.height ? img.width / img.height : 0.67;
-      const mat = new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        alphaTest: 0.15,
-        side: THREE.DoubleSide
+    function collectLimbRig(rootObj) {
+      const rig = { leftLeg: null, rightLeg: null, leftArm: null, rightArm: null, torso: null };
+      rootObj.traverse((obj) => {
+        const n = (obj.name || '').toLowerCase();
+        if (!rig.leftLeg && (n.includes('leg_l') || n.includes('leftleg') || n.includes('thigh.l') || n.includes('upleg_l'))) rig.leftLeg = obj;
+        if (!rig.rightLeg && (n.includes('leg_r') || n.includes('rightleg') || n.includes('thigh.r') || n.includes('upleg_r'))) rig.rightLeg = obj;
+        if (!rig.leftArm && (n.includes('arm_l') || n.includes('leftarm') || n.includes('upperarm.l') || n.includes('arm.l'))) rig.leftArm = obj;
+        if (!rig.rightArm && (n.includes('arm_r') || n.includes('rightarm') || n.includes('upperarm.r') || n.includes('arm.r'))) rig.rightArm = obj;
+        if (!rig.torso && (n.includes('spine') || n.includes('torso') || n.includes('chest') || n.includes('body'))) rig.torso = obj;
       });
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect, height), mat);
-      plane.position.y = height / 2;
-      plane.userData.isBillboard = true;
-      return plane;
+      return rig;
     }
 
-    function mountCharacterPlane(plane) {
+    function applyTextureColorSpacesAndShadows(rootObj) {
+      rootObj.traverse((child) => {
+        if (!child.isMesh) return;
+        child.castShadow = true;
+        child.receiveShadow = true;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((mat) => {
+          if (!mat) return;
+          if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+          if (mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+          if (mat.normalMap) mat.normalMap.colorSpace = THREE.NoColorSpace;
+          if (mat.roughnessMap) mat.roughnessMap.colorSpace = THREE.NoColorSpace;
+          if (mat.metalnessMap) mat.metalnessMap.colorSpace = THREE.NoColorSpace;
+          if (mat.aoMap) mat.aoMap.colorSpace = THREE.NoColorSpace;
+          mat.needsUpdate = true;
+        });
+      });
+    }
+
+    function placeModelOnGround(obj, targetHeight = 1.95) {
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      if (size.y > 0.0001) obj.scale.multiplyScalar(targetHeight / size.y);
+      const scaledBox = new THREE.Box3().setFromObject(obj);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      obj.position.x -= center.x;
+      obj.position.z -= center.z;
+      obj.position.y -= scaledBox.min.y;
+    }
+
+    function setupAnimationsForGltf(gltf) {
+      mixer = null;
+      walkAction = null;
+      limbRig = collectLimbRig(gltf.scene);
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(gltf.scene);
+        const walkClip = gltf.animations.find(a => /walk|run|move/i.test(a.name)) || gltf.animations[0];
+        if (walkClip) {
+          walkAction = mixer.clipAction(walkClip);
+          walkAction.play();
+          walkAction.paused = true;
+        }
+      }
+    }
+
+    function mountGltfCharacter(gltf, labelText) {
       while (playerVisual.children.length > 0) {
         playerVisual.remove(playerVisual.children[0]);
       }
-      playerVisual.add(plane);
+      applyTextureColorSpacesAndShadows(gltf.scene);
+      placeModelOnGround(gltf.scene, 1.95);
+      playerVisual.add(gltf.scene);
+      playerVisual.rotation.set(0, 0, 0);
+      playerVisual.position.set(0, 0, 0);
+      playerVisual.scale.set(1, 1, 1);
+      setupAnimationsForGltf(gltf);
+      statusBar.textContent = labelText;
     }
 
-    // قاعدة بيانات IndexedDB لحفظ صور الشخصيات المضافة من الجهاز
-    const DB_NAME = 'farmer_2d_chars_db_v1';
+    const DB_NAME = 'farmer_dual_joy_chars_db_v1';
     const STORE_NAME = 'characters';
 
     function openCharDB() {
@@ -525,9 +582,10 @@
     }
 
     const builtInCharacters = [
-      { id: 'local_character_png', name: 'شخصيتي الواقعية (character.png)', builtIn: true, kind: 'url', url: './character.png' }
+      { id: 'default_farmer_glb', name: 'farmer', builtIn: true, kind: 'url', url: './farmer.glb' }
     ];
     let customCharacters = [];
+    const gltfLoader = new GLTFLoader();
     const charSelectEl = document.getElementById('character-select');
 
     function refreshCharacterSelect(selectedId) {
@@ -550,85 +608,55 @@
       refreshCharacterSelect(ch.id);
 
       if (ch.kind === 'url') {
-        texLoader.load(
+        gltfLoader.load(
           ch.url,
-          (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace;
-            mountCharacterPlane(buildCharacterSpritePlane(tex, 2.05));
-            statusBar.textContent = `تم تحميل الشخصية الواقعية: ${ch.name}`;
-          },
+          (gltf) => mountGltfCharacter(gltf, `الشخصية النشطة: ${ch.name}`),
           undefined,
-          () => {
-            statusBar.textContent = 'ضع ملف صورة الشخصية باسم character.png أو ارفعه عبر زر (+ شخصيات).';
-          }
+          () => { statusBar.textContent = 'تعذر العثور على farmer.glb — يمكنك رفع ملفات .glb/.gltf.'; }
         );
       } else if (ch.kind === 'buffer' && ch.buffer) {
-        const blob = new Blob([ch.buffer], { type: ch.mime || 'image/png' });
-        const url = URL.createObjectURL(blob);
-        texLoader.load(
-          url,
-          (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace;
-            mountCharacterPlane(buildCharacterSpritePlane(tex, 2.05));
-            statusBar.textContent = `الشخصية النشطة: ${ch.name}`;
-            URL.revokeObjectURL(url);
-          },
-          undefined,
-          () => {
-            URL.revokeObjectURL(url);
-            statusBar.textContent = `تعذر تحميل صورة الشخصية ${ch.name}.`;
-          }
+        gltfLoader.parse(
+          ch.buffer.slice(0),
+          '',
+          (gltf) => mountGltfCharacter(gltf, `الشخصية النشطة: ${ch.name}`),
+          () => { statusBar.textContent = `تعذر قراءة الملف ${ch.name}.`; }
         );
       }
     }
 
-    charSelectEl.addEventListener('change', (e) => {
-      activateCharacter(e.target.value);
-    });
+    charSelectEl.addEventListener('change', (e) => activateCharacter(e.target.value));
 
-    document.getElementById('upload-chars-input').addEventListener('change', async (e) => {
+    document.getElementById('multi-char-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-
       let lastId = null;
       for (const file of files) {
         const buffer = await file.arrayBuffer();
         const id = `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const cleanName = file.name.replace(/\.(png|jpg|jpeg|webp)$/i, '');
-        const record = { id, name: cleanName, kind: 'buffer', mime: file.type || 'image/png', buffer };
+        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const record = { id, name: cleanName, kind: 'buffer', buffer };
         customCharacters.push(record);
         await saveCharToDB(record);
         lastId = id;
       }
-
-      if (lastId) {
-        activateCharacter(lastId);
-        statusBar.textContent = files.length === 1
-          ? `تمت إضافة الشخصية "${customCharacters[customCharacters.length - 1].name}".`
-          : `تمت إضافة ${files.length} شخصيات.`;
-      }
+      if (lastId) activateCharacter(lastId);
       e.target.value = '';
     });
 
     document.getElementById('btn-delete-char').addEventListener('click', async () => {
       const curId = charSelectEl.value;
-      const exists = customCharacters.some(c => c.id === curId);
-      if (!exists) {
+      if (!customCharacters.some(c => c.id === curId)) {
         statusBar.textContent = 'يمكن حذف الشخصيات المضافة فقط.';
         return;
       }
       customCharacters = customCharacters.filter(c => c.id !== curId);
       await deleteCharFromDB(curId);
-      activateCharacter('local_character_png');
+      activateCharacter('default_farmer_glb');
       statusBar.textContent = 'تم حذف الشخصية المضافة.';
     });
 
     (async () => {
-      try {
-        customCharacters = await getAllCharsFromDB();
-      } catch {
-        customCharacters = [];
-      }
+      try { customCharacters = await getAllCharsFromDB(); } catch { customCharacters = []; }
       refreshCharacterSelect(state.selectedCharacterId);
       activateCharacter(state.selectedCharacterId);
     })();
@@ -681,8 +709,85 @@
     }
 
     // =========================================================================
-    // 7. التحكم باللاعب والكاميرا والنقر واللمس
+    // 7. نظام التحكم الدائري المزدوج (عصا للمشي + عصا للاتجاه) + الكيبورد
     // =========================================================================
+    const moveJoy = { active: false, pointerId: null, x: 0, y: 0, power: 0 };
+    const aimJoy  = { active: false, pointerId: null, x: 0, y: 0, power: 0 };
+
+    function attachCircularJoystick(zoneEl, knobEl, stateObj) {
+      const maxRadius = 36;
+
+      function updateKnob(clientX, clientY) {
+        const rect = zoneEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        knobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+
+        const normDist = Math.min(1, dist / maxRadius);
+        if (normDist < 0.08) {
+          stateObj.x = 0;
+          stateObj.y = 0;
+          stateObj.power = 0;
+        } else {
+          stateObj.x = dx / maxRadius;
+          stateObj.y = dy / maxRadius;
+          stateObj.power = normDist;
+        }
+      }
+
+      function resetKnob() {
+        stateObj.active = false;
+        stateObj.pointerId = null;
+        stateObj.x = 0;
+        stateObj.y = 0;
+        stateObj.power = 0;
+        knobEl.style.transform = 'translate(0px, 0px)';
+      }
+
+      zoneEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        zoneEl.setPointerCapture(e.pointerId);
+        stateObj.active = true;
+        stateObj.pointerId = e.pointerId;
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      zoneEl.addEventListener('pointermove', (e) => {
+        if (!stateObj.active || e.pointerId !== stateObj.pointerId) return;
+        e.preventDefault();
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      const endHandler = (e) => {
+        if (!stateObj.active || e.pointerId !== stateObj.pointerId) return;
+        e.preventDefault();
+        resetKnob();
+      };
+      zoneEl.addEventListener('pointerup', endHandler);
+      zoneEl.addEventListener('pointercancel', endHandler);
+    }
+
+    attachCircularJoystick(document.getElementById('move-joystick'), document.getElementById('move-knob'), moveJoy);
+    attachCircularJoystick(document.getElementById('aim-joystick'), document.getElementById('aim-knob'), aimJoy);
+
+    let jumpRequested = false;
+    document.getElementById('btn-jump').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      jumpRequested = true;
+    });
+    document.getElementById('btn-interact').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (nearbyPlot) applyToolToPlot(nearbyPlot);
+    });
+
     const keys = {};
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
@@ -690,39 +795,26 @@
       if (e.code === 'Digit2') selectTool('water');
       if (e.code === 'Digit3') selectTool('harvest');
       if (e.code === 'KeyE' && nearbyPlot) applyToolToPlot(nearbyPlot);
+      if (e.code === 'Space') jumpRequested = true;
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    document.querySelectorAll('.pad-btn[data-key]').forEach((btn) => {
-      const code = btn.dataset.key;
-      const press = (ev) => { ev.preventDefault(); keys[code] = true; };
-      const release = (ev) => { ev.preventDefault(); keys[code] = false; };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointerleave', release);
-      btn.addEventListener('pointercancel', release);
-    });
-    document.getElementById('mobile-action-btn').addEventListener('pointerdown', (ev) => {
-      ev.preventDefault();
-      if (nearbyPlot) applyToolToPlot(nearbyPlot);
-    });
-
     let camYaw = 0, camPitch = 0.55, camDist = 9.5;
-    let isDragging = false, dragDist = 0, lastPointer = { x: 0, y: 0 };
+    let isMouseDragging = false, dragDist = 0, lastMouse = { x: 0, y: 0 };
 
     canvas.addEventListener('pointerdown', (e) => {
-      if (e.button === 0 || e.pointerType === 'touch') {
-        isDragging = true;
+      if (e.pointerType === 'mouse' && e.button === 0) {
+        isMouseDragging = true;
         dragDist = 0;
-        lastPointer = { x: e.clientX, y: e.clientY };
+        lastMouse = { x: e.clientX, y: e.clientY };
       }
     });
-    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointerup', () => { isMouseDragging = false; });
     window.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastPointer.x, dy = e.clientY - lastPointer.y;
+      if (!isMouseDragging) return;
+      const dx = e.clientX - lastMouse.x, dy = e.clientY - lastMouse.y;
       dragDist += Math.hypot(dx, dy);
-      lastPointer = { x: e.clientX, y: e.clientY };
+      lastMouse = { x: e.clientX, y: e.clientY };
       camYaw -= dx * 0.006;
       camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.005, 0.18, 1.25);
     });
@@ -749,11 +841,56 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية
+    // 8. حلقة اللعبة الرئيسية وحركة المشي والتحكم بالاتجاه
     // =========================================================================
-    let velY = 0, grounded = true;
-    let facingSignX = 1;
+    let velY = 0, grounded = true, wasGrounded = true;
+    let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
+    let manualFacingYaw = 0;
+    let hasManualAim = false;
     const clock = new THREE.Clock();
+
+    function updateWalkAnimation(dt, moveAmount, isRunning, isAirborne) {
+      const targetBlend = (!isAirborne && moveAmount > 0.05) ? Math.min(1, moveAmount * 1.15) : 0;
+      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 12));
+
+      if (mixer) {
+        if (walkAction) {
+          walkAction.paused = moveAmount <= 0.05;
+          walkAction.timeScale = isRunning ? 1.55 : (0.7 + moveAmount * 0.6);
+        }
+        mixer.update(dt);
+      }
+
+      if (moveAmount > 0.05 && !isAirborne) {
+        gaitCycle += dt * (isRunning ? 13.5 : (7.5 + moveAmount * 3.5));
+      } else {
+        gaitCycle += dt * 1.8;
+      }
+
+      const swing = Math.sin(gaitCycle) * walkBlend;
+      const doubleStep = Math.abs(Math.sin(gaitCycle)) * walkBlend;
+      const leanForward = walkBlend * (isRunning ? 0.14 : 0.07);
+
+      if (limbRig.leftLeg) limbRig.leftLeg.rotation.x = swing * 0.65;
+      if (limbRig.rightLeg) limbRig.rightLeg.rotation.x = -swing * 0.65;
+      if (limbRig.leftArm) limbRig.leftArm.rotation.x = -swing * 0.52;
+      if (limbRig.rightArm) limbRig.rightArm.rotation.x = swing * 0.52;
+      if (limbRig.torso) {
+        limbRig.torso.rotation.x = leanForward;
+        limbRig.torso.rotation.y = -swing * 0.08;
+      }
+
+      if (landingSquash > 0.001) {
+        landingSquash = Math.max(0, landingSquash - dt * 5.5);
+      }
+      const squashFactor = 1 - landingSquash * 0.08;
+      const stretchFactor = 1 + landingSquash * 0.06;
+
+      playerVisual.position.y = doubleStep * 0.055;
+      playerVisual.rotation.x = leanForward * 0.65;
+      playerVisual.rotation.z = -swing * 0.04;
+      playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
+    }
 
     function gameLoop() {
       requestAnimationFrame(gameLoop);
@@ -772,53 +909,93 @@
       }
       if (growthUpdated) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); refreshHUD(); }
 
-      let forward = 0, right = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
-      if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
-      if (keys['KeyD'] || keys['ArrowRight']) right += 1;
-      if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
-
-      const mag = Math.hypot(forward, right);
-      if (mag > 0) {
-        forward /= mag; right /= mag;
-        const fwdVec = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
-        const rightVec = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
-        const moveDir = new THREE.Vector3().addScaledVector(fwdVec, forward).addScaledVector(rightVec, right).normalize();
-        const moveSpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 9.5 : 5.5;
-        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * moveSpeed * dt, -13, 13);
-        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * moveSpeed * dt, -13, 13);
-
-        if (Math.abs(moveDir.x) > 0.08) {
-          facingSignX = moveDir.x > 0 ? 1 : -1;
-        }
-
-        playerVisual.position.y = Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.06;
-        playerVisual.rotation.z = Math.sin(clock.elapsedTime * 11) * 0.035;
-      } else {
-        playerVisual.position.y *= 0.85;
-        playerVisual.rotation.z *= 0.85;
+      // 1) تحكم عصا الاتجاه (تدوير الكاميرا وتحديد اتجاه النظر)
+      if (aimJoy.power > 0.08) {
+        hasManualAim = true;
+        camYaw -= aimJoy.x * 2.4 * dt;
+        camPitch = THREE.MathUtils.clamp(camPitch + aimJoy.y * 1.35 * dt, 0.18, 1.25);
+        manualFacingYaw = Math.atan2(aimJoy.x, aimJoy.y);
+      } else if (keys['KeyQ']) {
+        hasManualAim = true;
+        camYaw += 1.8 * dt;
+        manualFacingYaw = camYaw;
+      } else if (keys['KeyR']) {
+        hasManualAim = false;
       }
 
-      playerVisual.children.forEach((child) => {
-        if (child.userData.isBillboard) {
-          child.lookAt(camera.position.x, child.getWorldPosition(new THREE.Vector3()).y, camera.position.z);
-          child.scale.x = facingSignX;
-        }
-      });
+      // 2) تحكم عصا المشي (أو الكيبورد)
+      let moveX = moveJoy.x;
+      let moveForward = -moveJoy.y;
 
-      if (keys['Space'] && grounded) { velY = 7.2; grounded = false; }
+      let kbFwd = 0, kbRight = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) kbFwd += 1;
+      if (keys['KeyS'] || keys['ArrowDown']) kbFwd -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) kbRight += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) kbRight -= 1;
+
+      if (Math.hypot(kbFwd, kbRight) > 0) {
+        const km = Math.hypot(kbFwd, kbRight);
+        moveForward = kbFwd / km;
+        moveX = kbRight / km;
+      }
+
+      const moveMag = Math.min(1, Math.hypot(moveX, moveForward));
+      const isRunning = moveMag > 0.85 && (keys['ShiftLeft'] || keys['ShiftRight']);
+
+      let moveYaw = null;
+      if (moveMag > 0.05) {
+        const fwdVec = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+        const rightVec = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(fwdVec, moveForward)
+          .addScaledVector(rightVec, moveX)
+          .normalize();
+
+        const baseSpeed = isRunning ? 9.5 : 5.5;
+        const speed = baseSpeed * moveMag;
+        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -13, 13);
+        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -13, 13);
+
+        moveYaw = Math.atan2(moveDir.x, moveDir.z);
+      }
+
+      // تحديد اتجاه دوران الشخصية: إما نحو الاتجاه المختار بعصا الاتجاه أو نحو اتجاه المشي
+      const desiredYaw = (aimJoy.power > 0.08 || hasManualAim)
+        ? (aimJoy.power > 0.08 ? camYaw + manualFacingYaw : (moveYaw ?? playerVisual.rotation.y))
+        : (moveYaw ?? playerVisual.rotation.y);
+
+      let angleDiff = desiredYaw - playerVisual.rotation.y;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      playerVisual.rotation.y += angleDiff * Math.min(1, dt * 12);
+
+      // القفز والجاذبية
+      if (jumpRequested && grounded) {
+        velY = 7.2;
+        grounded = false;
+      }
+      jumpRequested = false;
+
       velY -= 18 * dt;
       playerRoot.position.y += velY * dt;
-      if (playerRoot.position.y <= 0) { playerRoot.position.y = 0; velY = 0; grounded = true; }
+      if (playerRoot.position.y <= 0) {
+        if (!wasGrounded && velY < -3) landingSquash = Math.min(1, Math.abs(velY) / 9);
+        playerRoot.position.y = 0;
+        velY = 0;
+        grounded = true;
+      }
+      wasGrounded = grounded;
+
+      updateWalkAnimation(dt, moveMag, isRunning, !grounded);
 
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
         promptBanner.style.display = 'block';
         const s = nearbyPlot.data.state;
-        if (s === 'empty') promptBanner.textContent = 'تربة فارغة — اضغط E للزراعة (5 عملات)';
-        else if (s === 'planted') promptBanner.textContent = 'مزروع — اضغط E للري أو انتظر النمو';
+        if (s === 'empty') promptBanner.textContent = 'تربة فارغة — اضغط «تفاعل» للزراعة (5 عملات)';
+        else if (s === 'planted') promptBanner.textContent = 'مزروع — اضغط «تفاعل» للري أو انتظر النمو';
         else if (s === 'watered') promptBanner.textContent = 'مروي وينمو بسرعة — انتظر النضج';
-        else if (s === 'ready') promptBanner.textContent = 'المحصول ناضج! اضغط E للحصاد (+15 عملة)';
+        else if (s === 'ready') promptBanner.textContent = 'المحصول ناضج! اضغط «تفاعل» للحصاد (+15 عملة)';
       } else {
         promptBanner.style.display = 'none';
       }
