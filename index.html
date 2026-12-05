@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — تحكم بالفارمر + ذكاء اصطناعي (أكل، شرب، حركة)</title>
+  <title>لعبة المزرع — شخصية وجميع الإضافات بصيغة GLB</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -31,7 +31,7 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 540px; line-height: 1.45;
+      max-width: 560px; line-height: 1.45;
     }
 
     .asset-bar {
@@ -48,7 +48,7 @@
     input.spawn-count { width: 58px; text-align: center; }
 
     .controls-box {
-      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 335px;
+      font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 340px;
     }
     .controls-body.collapsed { display: none; }
     .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
@@ -227,34 +227,34 @@
         <span class="asset-label">العدد:</span>
         <input type="number" id="spawn-count" class="spawn-count" min="1" max="50" value="1" title="عدد النسخ عند الإضافة" />
 
-        <span class="asset-label">الفارمر:</span>
-        <select id="character-select" class="asset-select" title="اختر شخصية الفارمر"></select>
+        <span class="asset-label">الفارمر (.glb):</span>
+        <select id="character-select" class="asset-select" title="اختر ملف GLB للفارمر"></select>
 
-        <label class="btn btn-primary" for="ai-char-input">+ شخصية AI</label>
-        <input type="file" id="ai-char-input" accept=".glb,.gltf" multiple />
+        <label class="btn btn-primary" for="ai-char-input">+ شخصية .glb</label>
+        <input type="file" id="ai-char-input" accept=".glb,model/gltf-binary" multiple />
 
-        <label class="btn btn-world" for="animal-file-input">+ حيوان AI</label>
-        <input type="file" id="animal-file-input" accept=".glb,.gltf" multiple />
+        <label class="btn btn-world" for="animal-file-input">+ حيوان .glb</label>
+        <input type="file" id="animal-file-input" accept=".glb,model/gltf-binary" multiple />
 
-        <label class="btn btn-world" for="house-file-input">+ بيت GLB</label>
-        <input type="file" id="house-file-input" accept=".glb,.gltf" multiple />
+        <label class="btn btn-world" for="house-file-input">+ بيت .glb</label>
+        <input type="file" id="house-file-input" accept=".glb,model/gltf-binary" multiple />
 
         <button class="btn btn-shop" id="btn-open-shop">🛒 المتجر</button>
       </div>
 
-      <div id="status-bar">أنت تتحكم بالفارمر فقط، والبقية يأكلون ويشربون ويتحركون تلقائياً بالذكاء الاصطناعي.</div>
+      <div id="status-bar">الشخصية والجميع من ملفات .glb — أنت تتحكم بالفارمر، والبقية بالذكاء الاصطناعي.</div>
     </div>
 
     <div class="card controls-box">
       <div class="btn-row" style="margin-top: 0;">
         <button class="btn" id="btn-toggle-help">إخفاء/إظهار التعليمات</button>
-        <button class="btn" id="btn-clear-ai">مسح AI المضافة</button>
+        <button class="btn" id="btn-clear-ai">مسح .glb المضافة</button>
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>أنت:</b> تتحكم بالفارمر فقط (عصا المشي + الاتجاه / WASD)<br />
-        • <b>الذكاء الاصطناعي (AI):</b> يتحرك في المزرعة، يذهب للأكل، ويتجه لحوض الماء للشرب<br />
-        • يمكنك إضافة <b>عدد كبير</b> من نفس الملف بتغيير رقم <b>العدد</b>
+        • <b>أنت:</b> تتحكم بالفارمر (<b>farmer.glb</b> أو أي <b>.glb</b> تختاره)<br />
+        • <b>الذكاء الاصطناعي (AI):</b> يتحرك في المزرعة، يأكل، ويشرب من حوض الماء<br />
+        • جميع الإضافات تقبل ملفات <b>.glb</b> فقط ويمكن تكرارها بأي عدد
       </div>
     </div>
   </div>
@@ -352,10 +352,10 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.15);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4f772d, 1.2);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.9);
+    const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.0);
     sunLight.position.set(18, 28, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
@@ -395,7 +395,6 @@
       scene.add(pSouth);
     }
 
-    // حوض ماء للشرب يقصده الذكاء الاصطناعي عند العطش
     const waterTroughGroup = new THREE.Group();
     waterTroughGroup.position.set(11.5, 0, 8.5);
     const troughRim = new THREE.Mesh(
@@ -431,7 +430,7 @@
     // =========================================================================
     // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_ai_eat_drink_game_v1';
+    const STORAGE_KEY = 'farmer_glb_only_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -541,7 +540,7 @@
     });
 
     // =========================================================================
-    // 4. نظام الرقع الزراعية ونمو المحاصيل (مصدر غذاء للذكاء الاصطناعي)
+    // 4. نظام الرقع الزراعية ونمو المحاصيل
     // =========================================================================
     const plots = [];
     const plotGeo = new THREE.BoxGeometry(2.1, 0.16, 2.1);
@@ -611,7 +610,7 @@
     refreshShopUI();
 
     // =========================================================================
-    // 5. تحميل وتثبيت المجسمات وضمان ظهورها وحركتها الهادئة
+    // 5. تحميل وتثبيت ملفات .glb وضمان ظهور الشخصية وحركتها
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -624,7 +623,11 @@
     let playerWalkAction = null;
     let playerDeformMeshes = [];
 
-    function sanitizeAndPrepModel(rawScene, targetHeight) {
+    function isGlbFile(file) {
+      return !!file && /\.glb$/i.test(file.name);
+    }
+
+    function sanitizeAndPrepGlbModel(rawScene, targetHeight) {
       const model = SkeletonUtils.clone(rawScene);
       model.visible = true;
 
@@ -751,7 +754,6 @@
           const rx = relXArr[i];
 
           if (actionMode === 'eat' || actionMode === 'drink') {
-            // انحناء الرأس والجذع واليدين نحو الطعام أو الماء
             const bendWeight = Math.max(0, (ry - 0.35) / 0.65);
             const nod = Math.abs(Math.sin(phase * 1.4)) * 0.14 * bendWeight;
             defTmpVec.z += nod;
@@ -802,12 +804,12 @@
       }
     }
 
-    function mountControlledFarmer(gltf, labelText) {
+    function mountControlledFarmerGlb(gltf, labelText) {
       while (playerVisual.children.length > 0) {
         playerVisual.remove(playerVisual.children[0]);
       }
 
-      const cleanModel = sanitizeAndPrepModel(gltf.scene, 1.95);
+      const cleanModel = sanitizeAndPrepGlbModel(gltf.scene, 1.95);
       playerVisual.add(cleanModel);
       playerVisual.rotation.set(0, 0, 0);
       playerVisual.position.set(0, 0, 0);
@@ -840,12 +842,12 @@
       return { x, z };
     }
 
-    function spawnAiEntityFromGltf(gltf, name, kind, count) {
+    function spawnAiEntityFromGlb(gltf, name, kind, count) {
       const targetH = kind === 'animal' ? 1.15 : 1.92;
       let spawned = 0;
 
       for (let i = 0; i < count; i++) {
-        const model = sanitizeAndPrepModel(gltf.scene, targetH);
+        const model = sanitizeAndPrepGlbModel(gltf.scene, targetH);
         const wrapper = new THREE.Group();
         const pos = pickSpreadPosition(aiEntities.length + i, kind === 'animal' ? 4 : 5);
         wrapper.position.set(pos.x, 0, pos.z);
@@ -880,9 +882,9 @@
           phase: Math.random() * Math.PI * 2,
           yaw: initialYaw,
           desiredYaw: initialYaw,
-          hunger: 35 + Math.random() * 45, // 0 = جائع جداً، 100 = شبعان
-          thirst: 35 + Math.random() * 45, // 0 = عطشان جداً، 100 = مرتوٍ
-          aiMode: 'roam', // 'roam' | 'seek_food' | 'eating' | 'seek_water' | 'drinking'
+          hunger: 35 + Math.random() * 45,
+          thirst: 35 + Math.random() * 45,
+          aiMode: 'roam',
           targetPos: null,
           targetPlot: null,
           actionTimer: 1.5 + Math.random() * 2.5,
@@ -892,12 +894,12 @@
       }
 
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${spawned} من (${name}) يأكلون ويشربون ويتحركون بالذكاء الاصطناعي.`;
+      statusBar.textContent = `تمت إضافة ${spawned} من (${name}.glb) بنظام الذكاء الاصطناعي.`;
     }
 
-    function spawnHousesFromGltf(gltf, name, count) {
+    function spawnHousesFromGlb(gltf, name, count) {
       for (let i = 0; i < count; i++) {
-        const model = sanitizeAndPrepModel(gltf.scene, 4.5);
+        const model = sanitizeAndPrepGlbModel(gltf.scene, 4.5);
         const idx = housesGroup.children.length;
         const side = idx % 2 === 0 ? -1 : 1;
         const wrapper = new THREE.Group();
@@ -909,14 +911,14 @@
         wrapper.add(model);
         housesGroup.add(wrapper);
       }
-      statusBar.textContent = `تمت إضافة ${count} بيت من الملف: ${name}`;
+      statusBar.textContent = `تمت إضافة ${count} بيت من الملف: ${name}.glb`;
     }
 
     // =========================================================================
-    // 6. قاعدة البيانات المحلية للشخصيات والحيوانات والبيوت المضافة
+    // 6. قاعدة البيانات المحلية لملفات .glb المضافة
     // =========================================================================
-    const DB_NAME = 'farmer_ai_eat_drink_db_v1';
-    const STORE_NAME = 'assets';
+    const DB_NAME = 'farmer_glb_only_db_v1';
+    const STORE_NAME = 'glb_assets';
 
     function openAssetDB() {
       return new Promise((resolve, reject) => {
@@ -963,7 +965,7 @@
     }
 
     const builtInFarmers = [
-      { id: 'default_farmer_glb', name: 'farmer', builtIn: true, kind: 'url', url: './farmer.glb' }
+      { id: 'default_farmer_glb', name: 'farmer.glb', builtIn: true, kind: 'url', url: './farmer.glb' }
     ];
     let customFarmerChoices = [];
     const gltfLoader = new GLTFLoader();
@@ -997,15 +999,15 @@
       if (ch.kind === 'url') {
         gltfLoader.load(
           ch.url,
-          (gltf) => mountControlledFarmer(gltf, `أنت تتحكم بالفارمر: ${ch.name}`),
+          (gltf) => mountControlledFarmerGlb(gltf, `الشخصية النشطة: ${ch.name}`),
           undefined,
-          () => { statusBar.textContent = 'تعذر العثور على farmer.glb — ارفع ملف شخصية أو اختر من القائمة.'; }
+          () => { statusBar.textContent = 'تعذر تحميل farmer.glb — تأكد من وجود ملف farmer.glb أو ارفع ملف .glb آخر.'; }
         );
       } else if (ch.kind === 'buffer' && ch.buffer) {
         gltfLoader.parse(
           ch.buffer.slice(0),
           '',
-          (gltf) => mountControlledFarmer(gltf, `أنت تتحكم بالفارمر: ${ch.name}`),
+          (gltf) => mountControlledFarmerGlb(gltf, `الشخصية النشطة: ${ch.name}`),
           () => { statusBar.textContent = `تعذر قراءة الملف ${ch.name}.`; }
         );
       }
@@ -1014,51 +1016,54 @@
     charSelectEl.addEventListener('change', (e) => activateControlledFarmer(e.target.value));
 
     document.getElementById('ai-char-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
+      const files = Array.from(e.target.files || []).filter(isGlbFile);
+      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف بصيغة .glb فقط.'; e.target.value = ''; return; }
       const count = getRequestedSpawnCount();
       for (const file of files) {
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const cleanName = file.name.replace(/\.glb$/i, '');
         const choiceId = `choice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const record = { id: choiceId, category: 'character_choice', name: cleanName, buffer };
+        const record = { id: choiceId, category: 'character_choice', name: `${cleanName}.glb`, buffer };
         customFarmerChoices.push(record);
         await saveAssetToDB(record);
         refreshFarmerSelect(state.selectedFarmerId);
 
         gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnAiEntityFromGltf(gltf, cleanName, 'character', count);
+          spawnAiEntityFromGlb(gltf, cleanName, 'character', count);
         });
       }
       e.target.value = '';
     });
 
     document.getElementById('animal-file-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
+      const files = Array.from(e.target.files || []).filter(isGlbFile);
+      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف حيوان بصيغة .glb فقط.'; e.target.value = ''; return; }
       const count = getRequestedSpawnCount();
       for (const file of files) {
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const cleanName = file.name.replace(/\.glb$/i, '');
         const record = { id: `animal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'animal', name: cleanName, count, buffer };
         await saveAssetToDB(record);
 
         gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnAiEntityFromGltf(gltf, cleanName, 'animal', count);
+          spawnAiEntityFromGlb(gltf, cleanName, 'animal', count);
         });
       }
       e.target.value = '';
     });
 
     document.getElementById('house-file-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
+      const files = Array.from(e.target.files || []).filter(isGlbFile);
+      if (!files.length) { statusBar.textContent = 'يرجى اختيار ملف بيت بصيغة .glb فقط.'; e.target.value = ''; return; }
       const count = getRequestedSpawnCount();
       for (const file of files) {
         const buffer = await file.arrayBuffer();
-        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const cleanName = file.name.replace(/\.glb$/i, '');
         const record = { id: `house_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'house', name: cleanName, count, buffer };
         await saveAssetToDB(record);
 
         gltfLoader.parse(buffer.slice(0), '', (gltf) => {
-          spawnHousesFromGltf(gltf, cleanName, count);
+          spawnHousesFromGlb(gltf, cleanName, count);
         });
       }
       e.target.value = '';
@@ -1073,7 +1078,7 @@
       refreshFarmerSelect('default_farmer_glb');
       activateControlledFarmer('default_farmer_glb');
       refreshAiCounter();
-      statusBar.textContent = 'تم مسح الشخصيات والحيوانات والبيوت المضافة.';
+      statusBar.textContent = 'تم مسح ملفات .glb المضافة.';
     });
 
     document.getElementById('btn-reset').addEventListener('click', async () => {
@@ -1104,12 +1109,12 @@
           if ((item.category === 'animal' || item.category === 'character') && item.buffer) {
             const c = item.count || 1;
             gltfLoader.parse(item.buffer.slice(0), '', (gltf) => {
-              spawnAiEntityFromGltf(gltf, item.name, item.category === 'animal' ? 'animal' : 'character', c);
+              spawnAiEntityFromGlb(gltf, item.name, item.category === 'animal' ? 'animal' : 'character', c);
             });
           } else if (item.category === 'house' && item.buffer) {
             const c = item.count || 1;
             gltfLoader.parse(item.buffer.slice(0), '', (gltf) => {
-              spawnHousesFromGltf(gltf, item.name, c);
+              spawnHousesFromGlb(gltf, item.name, c);
             });
           }
         }
@@ -1393,7 +1398,6 @@
             ai.actionTimer = 1.5 + Math.random() * 2.0;
           }
         } else {
-          // اتخاذ قرار الذكاء الاصطناعي: العطش ثم الجوع ثم التجول
           if (ai.thirst < 32) {
             ai.aiMode = 'seek_water';
             ai.targetPos = drinkingSpot;
