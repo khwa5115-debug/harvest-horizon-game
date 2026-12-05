@@ -7,8 +7,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
       }
     }
   </script>
@@ -51,14 +51,14 @@
     }
 
     .start-card {
-      max-width: 540px;
+      max-width: 520px;
       width: 100%;
       background: rgba(22, 32, 24, 0.92);
       border: 1px solid rgba(196, 164, 96, 0.45);
       border-radius: 18px;
       padding: 28px;
       text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
     }
 
     .start-card h1 {
@@ -88,19 +88,16 @@
       flex-wrap: wrap;
     }
 
-    button, .file-label-btn {
+    button {
       cursor: pointer;
       border: none;
       border-radius: 10px;
       font-family: inherit;
       font-weight: 600;
       transition: transform 0.12s, background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    button:active, .file-label-btn:active {
+    button:active {
       transform: scale(0.96);
     }
 
@@ -116,7 +113,7 @@
       color: #fff;
       padding: 12px 20px;
       font-size: 0.95rem;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255,255,255,0.2);
     }
 
     #cinematic-overlay {
@@ -159,7 +156,7 @@
     }
 
     #btn-skip-cinematic {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255,255,255,0.14);
       color: #e8b948;
       padding: 6px 14px;
       font-size: 0.85rem;
@@ -178,7 +175,7 @@
     .stat-pill {
       background: rgba(18, 24, 20, 0.82);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255,255,255,0.14);
       padding: 7px 13px;
       border-radius: 10px;
       font-size: 0.88rem;
@@ -194,7 +191,7 @@
       position: fixed;
       top: 12px;
       right: 12px;
-      width: min(310px, 48vw);
+      width: min(300px, 46vw);
       background: rgba(18, 24, 20, 0.84);
       backdrop-filter: blur(8px);
       border-right: 4px solid #e8b948;
@@ -223,15 +220,9 @@
       line-height: 1.4;
     }
 
-    #farmer-status-tag {
-      margin-top: 5px;
-      font-size: 0.74rem;
-      color: #9be08a;
-    }
-
     .quest-progress-bar {
       height: 5px;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255,255,255,0.12);
       border-radius: 4px;
       margin-top: 7px;
       overflow: hidden;
@@ -253,7 +244,7 @@
       border-radius: 50%;
       border: 3px solid rgba(212, 184, 114, 0.65);
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
       z-index: 20;
       background: #1a261c;
     }
@@ -264,7 +255,7 @@
       left: 50%;
       transform: translateX(-50%);
       font-size: 0.68rem;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0,0,0,0.65);
       padding: 1px 6px;
       border-radius: 6px;
       color: #ddd;
@@ -280,14 +271,14 @@
       background: rgba(18, 24, 20, 0.86);
       padding: 6px;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255,255,255,0.15);
       z-index: 20;
       max-width: 94vw;
       overflow-x: auto;
     }
 
     .tool-btn {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255,255,255,0.08);
       color: #e4ece6;
       padding: 7px 10px;
       font-size: 0.8rem;
@@ -313,7 +304,7 @@
     .dock-btn {
       background: rgba(22, 30, 24, 0.86);
       color: #f0f4f1;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255,255,255,0.15);
       padding: 8px 12px;
       font-size: 0.82rem;
       text-align: right;
@@ -330,13 +321,13 @@
       font-size: 0.95rem;
       font-weight: 800;
       border-radius: 999px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
       z-index: 22;
     }
 
     #toast-container {
       position: fixed;
-      top: 135px;
+      top: 120px;
       right: 12px;
       display: flex;
       flex-direction: column;
@@ -390,11 +381,11 @@
       align-items: center;
       padding: 14px 18px;
       background: #111913;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
     }
 
     #btn-close-modal {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255,255,255,0.12);
       color: #fff;
       width: 32px;
       height: 32px;
@@ -414,8 +405,8 @@
     }
 
     .card-item {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -463,70 +454,53 @@
       .minimap-wrapper {
         width: 104px;
         height: 104px;
-        bottom: 175px;
+        bottom: 155px;
       }
       .tool-belt {
         bottom: 8px;
-      }
-      #dpad-zone {
-        position: fixed;
-        bottom: 178px;
-        right: 16px;
-        display: grid;
-        grid-template-columns: repeat(3, 42px);
-        gap: 4px;
-        z-index: 25;
-      }
-      .dpad-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 10px;
-        background: rgba(20, 80, 30, 0.85);
-        color: #fff;
-        font-size: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.25);
       }
       #joystick-zone {
         position: fixed;
         bottom: 62px;
         right: 16px;
-        width: 102px;
-        height: 102px;
+        width: 110px;
+        height: 110px;
         z-index: 25;
       }
       #joystick-base {
         width: 100%;
         height: 100%;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.12);
-        border: 2px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255,255,255,0.12);
+        border: 2px solid rgba(255,255,255,0.25);
         position: relative;
       }
       #joystick-stick {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
         background: rgba(232, 185, 72, 0.85);
         position: absolute;
-        top: 29px;
-        left: 29px;
+        top: 31px;
+        left: 31px;
       }
       .mobile-action-pad {
         position: fixed;
         bottom: 64px;
         left: 14px;
         display: grid;
-        grid-template-columns: repeat(2, 58px);
-        gap: 7px;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
         z-index: 25;
       }
       .mob-btn {
-        height: 42px;
+        width: 58px;
+        height: 44px;
         border-radius: 12px;
-        background: rgba(22, 32, 24, 0.88);
+        background: rgba(22, 32, 24, 0.85);
         color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        font-size: 0.76rem;
+        border: 1px solid rgba(255,255,255,0.22);
+        font-size: 0.78rem;
       }
       .mob-btn.primary { background: #5d8f3b; }
       .mob-btn.accent { background: #c7901e; color: #111; }
@@ -535,8 +509,6 @@
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
-
-  <input id="glb-file-input" type="file" accept=".glb,.gltf" style="display:none;" />
 
   <div id="cinematic-overlay">
     <div class="cinematic-bars top"></div>
@@ -550,7 +522,7 @@
   <div id="start-screen">
     <div class="start-card">
       <h1>FARM LIFE</h1>
-      <p class="subtitle">محاكي الزراعة والعالم المفتوح • شخصية المزارع ثلاثية الأبعاد</p>
+      <p class="subtitle">محاكي الزراعة والعالم المفتوح</p>
       <p class="story-intro">
         وصلت للتو إلى مزرعة جدك القديمة بعد أن ورثتها. الأرض مهجورة والسياج متهالك والجرار معطل...
         ابدأ من الصفر، أعد بناء المزرعة، وحوّلها إلى أكبر مشروع زراعي في المنطقة.
@@ -558,7 +530,6 @@
       <div class="start-actions">
         <button id="btn-new-game" class="primary-btn">بدء رحلة جديدة</button>
         <button id="btn-continue-game" class="secondary-btn" style="display:none;">استكمال اللعب المحفوظ</button>
-        <label for="glb-file-input" class="file-label-btn secondary-btn">📂 تحميل farmer(1).glb</label>
       </div>
     </div>
   </div>
@@ -580,7 +551,6 @@
       </div>
       <div id="quest-title">تنظيف أرض المزرعة وإصلاح السياج</div>
       <div id="quest-desc">اقترب من السياج المتهالك واضغط تفاعل للإصلاح.</div>
-      <div id="farmer-status-tag">جاري تحميل farmer(1).glb...</div>
       <div class="quest-progress-bar"><div id="quest-progress-fill"></div></div>
     </div>
 
@@ -612,22 +582,12 @@
     <div id="toast-container"></div>
 
     <div id="mobile-controls">
-      <div id="dpad-zone">
-        <div></div>
-        <button id="dpad-forward" class="dpad-btn">▲</button>
-        <div></div>
-        <button id="dpad-left" class="dpad-btn">◀</button>
-        <button id="dpad-back" class="dpad-btn">▼</button>
-        <button id="dpad-right" class="dpad-btn">▶</button>
-      </div>
       <div id="joystick-zone">
         <div id="joystick-base"><div id="joystick-stick"></div></div>
       </div>
       <div class="mobile-action-pad">
         <button id="mob-sprint" class="mob-btn">ركض</button>
         <button id="mob-jump" class="mob-btn">قفز</button>
-        <button id="mob-crouch" class="mob-btn">انحناء</button>
-        <button id="mob-carry" class="mob-btn">حمل</button>
         <button id="mob-use" class="mob-btn accent">أداة</button>
         <button id="mob-interact" class="mob-btn primary">تفاعل</button>
       </div>
@@ -647,61 +607,57 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    // =========================================================================
-    // بيانات المحاصيل والحيوانات والمركبات والمصانع والعمال والمواسم والطقس
-    // =========================================================================
     const CROPS = {
-      wheat:      { id: 'wheat',      name: 'القمح',    seedCost: 20, basePrice: 65,  growTime: 36, color: 0xd9a74a, height: 1.05 },
-      barley:     { id: 'barley',     name: 'الشعير',   seedCost: 18, basePrice: 58,  growTime: 32, color: 0xc8b26b, height: 0.95 },
-      corn:       { id: 'corn',       name: 'الذرة',    seedCost: 30, basePrice: 95,  growTime: 44, color: 0x6ba832, height: 1.65 },
-      tomato:     { id: 'tomato',     name: 'الطماطم',  seedCost: 35, basePrice: 110, growTime: 40, color: 0xc93b2b, height: 0.90 },
-      potato:     { id: 'potato',     name: 'البطاطا',  seedCost: 25, basePrice: 80,  growTime: 35, color: 0x578c36, height: 0.55 },
-      cucumber:   { id: 'cucumber',   name: 'الخيار',   seedCost: 28, basePrice: 88,  growTime: 34, color: 0x3b7a2a, height: 0.65 },
-      watermelon: { id: 'watermelon', name: 'البطيخ',   seedCost: 45, basePrice: 145, growTime: 50, color: 0x2f6b29, height: 0.50 },
-      cotton:     { id: 'cotton',     name: 'القطن',    seedCost: 40, basePrice: 130, growTime: 48, color: 0xf0eee9, height: 0.95 }
+      wheat:     { id: 'wheat',     name: 'القمح',    seedCost: 20,  basePrice: 65,  growTime: 36, color: 0xd9a74a, height: 1.05 },
+      barley:    { id: 'barley',    name: 'الشعير',   seedCost: 18,  basePrice: 58,  growTime: 32, color: 0xc8b26b, height: 0.95 },
+      corn:      { id: 'corn',      name: 'الذرة',    seedCost: 30,  basePrice: 95,  growTime: 44, color: 0x6ba832, height: 1.65 },
+      tomato:    { id: 'tomato',    name: 'الطماطم',  seedCost: 35,  basePrice: 110, growTime: 40, color: 0xc93b2b, height: 0.90 },
+      potato:    { id: 'potato',    name: 'البطاطا',  seedCost: 25,  basePrice: 80,  growTime: 35, color: 0x578c36, height: 0.55 },
+      cucumber:  { id: 'cucumber',  name: 'الخيار',   seedCost: 28,  basePrice: 88,  growTime: 34, color: 0x3b7a2a, height: 0.65 },
+      watermelon:{ id: 'watermelon',name: 'البطيخ',   seedCost: 45,  basePrice: 145, growTime: 50, color: 0x2f6b29, height: 0.50 },
+      cotton:    { id: 'cotton',    name: 'القطن',    seedCost: 40,  basePrice: 130, growTime: 48, color: 0xf0eee9, height: 0.95 }
     };
 
     const ANIMALS = {
-      cow:     { id: 'cow',     name: 'بقرة حلوب', cost: 450, product: 'milk',   productName: 'حليب طازج', price: 45, interval: 28, color: 0xf2f2f2, scale: 1.15 },
-      sheep:   { id: 'sheep',   name: 'خروف',      cost: 280, product: 'wool',   productName: 'صوف خام',   price: 38, interval: 32, color: 0xe6e1d3, scale: 0.78 },
-      chicken: { id: 'chicken', name: 'دجاجة',     cost: 90,  product: 'egg',    productName: 'بيض بلدي',  price: 18, interval: 20, color: 0xb86b35, scale: 0.42 },
-      goat:    { id: 'goat',    name: 'ماعز',      cost: 240, product: 'milk',   productName: 'حليب طازج', price: 45, interval: 26, color: 0x8c7b6b, scale: 0.72 },
-      horse:   { id: 'horse',   name: 'حصان عربي', cost: 950, product: 'manure', productName: 'سماد عضوي', price: 30, interval: 35, color: 0x5c341d, scale: 1.25 }
+      cow:     { id: 'cow',     name: 'بقرة حلوب', cost: 450,  product: 'milk', productName: 'حليب طازج', price: 45, interval: 28, color: 0xf2f2f2, scale: 1.15 },
+      sheep:   { id: 'sheep',   name: 'خروف',      cost: 280,  product: 'wool', productName: 'صوف خام',   price: 38, interval: 32, color: 0xe6e1d3, scale: 0.78 },
+      chicken: { id: 'chicken', name: 'دجاجة',     cost: 90,   product: 'egg',  productName: 'بيض بلدي',  price: 18, interval: 20, color: 0xb86b35, scale: 0.42 },
+      goat:    { id: 'goat',    name: 'ماعز',      cost: 240,  product: 'milk', productName: 'حليب طازج', price: 45, interval: 26, color: 0x8c7b6b, scale: 0.72 },
+      horse:   { id: 'horse',   name: 'حصان عربي', cost: 950,  product: 'manure', productName: 'سماد عضوي', price: 30, interval: 35, color: 0x5c341d, scale: 1.25 }
     };
 
     const VEHICLES_CATALOG = [
-      { id: 'starter_tractor', name: 'جرار الجد المستعمل',  type: 'tractor',   tier: 1, cost: 0,    maxSpeed: 13, fuelRate: 0.18, color: 0xd9a126, workWidth: 3.2 },
-      { id: 'pickup_truck',    name: 'سيارة نقل ريفية',    type: 'car',       tier: 1, cost: 900,  maxSpeed: 22, fuelRate: 0.14, color: 0x3b5978, workWidth: 0 },
-      { id: 'mid_tractor',     name: 'جرار متوسط 140 حصان', type: 'tractor',   tier: 2, cost: 2400, maxSpeed: 17, fuelRate: 0.22, color: 0xb82925, workWidth: 5.0 },
-      { id: 'water_tanker',    name: 'جرار بصهريج ري',      type: 'tanker',    tier: 2, cost: 3100, maxSpeed: 15, fuelRate: 0.24, color: 0x2673a8, workWidth: 6.5 },
-      { id: 'heavy_harvester', name: 'حصادة عملاقة',        type: 'harvester', tier: 3, cost: 5200, maxSpeed: 14, fuelRate: 0.30, color: 0x2f7d32, workWidth: 7.5 },
-      { id: 'cargo_truck',     name: 'شاحنة نقل محاصيل',    type: 'truck',     tier: 3, cost: 4600, maxSpeed: 20, fuelRate: 0.26, color: 0xdedede, workWidth: 0 }
+      { id: 'starter_tractor', name: 'جرار الجد المستعمل', type: 'tractor', tier: 1, cost: 0,    maxSpeed: 13, fuelRate: 0.18, color: 0xd9a126, workWidth: 3.2 },
+      { id: 'pickup_truck',    name: 'سيارة نقل ريفية',   type: 'car',     tier: 1, cost: 900,  maxSpeed: 22, fuelRate: 0.14, color: 0x3b5978, workWidth: 0 },
+      { id: 'mid_tractor',     name: 'جرار متوسط 140 حصان',type: 'tractor', tier: 2, cost: 2400, maxSpeed: 17, fuelRate: 0.22, color: 0xb82925, workWidth: 5.0 },
+      { id: 'water_tanker',    name: 'جرار بصهريج ري',     type: 'tanker',  tier: 2, cost: 3100, maxSpeed: 15, fuelRate: 0.24, color: 0x2673a8, workWidth: 6.5 },
+      { id: 'heavy_harvester', name: 'حصادة عملاقة',       type: 'harvester',tier: 3,cost: 5200, maxSpeed: 14, fuelRate: 0.30, color: 0x2f7d32, workWidth: 7.5 },
+      { id: 'cargo_truck',     name: 'شاحنة نقل محاصيل',   type: 'truck',   tier: 3, cost: 4600, maxSpeed: 20, fuelRate: 0.26, color: 0xdedede, workWidth: 0 }
     ];
 
     const FACTORIES_CATALOG = [
-      { id: 'mill',       name: 'مطحنة الحبوب',       cost: 1600, input: 'wheat',  inputQty: 3, output: 'flour',      outputName: 'طحين فاخر',    sellPrice: 280, cycleTime: 22 },
-      { id: 'dairy',      name: 'مصنع الألبان',       cost: 2200, input: 'milk',   inputQty: 3, output: 'cheese',     outputName: 'جبن ولبن',     sellPrice: 230, cycleTime: 20 },
-      { id: 'cannery',    name: 'معمل معجون الطماطم', cost: 1900, input: 'tomato', inputQty: 3, output: 'paste',      outputName: 'معجون طماطم',  sellPrice: 440, cycleTime: 24 },
-      { id: 'feed_plant', name: 'مصنع الأعلاف',       cost: 1500, input: 'corn',   inputQty: 2, output: 'feed',       outputName: 'علف مركز',     sellPrice: 240, cycleTime: 18 },
-      { id: 'textile',    name: 'مشغل المنسوجات',     cost: 2100, input: 'wool',   inputQty: 3, output: 'wool_cloth', outputName: 'منتجات صوفية', sellPrice: 210, cycleTime: 25 }
+      { id: 'mill',       name: 'مطحنة الحبوب',      cost: 1600, input: 'wheat',  inputQty: 3, output: 'flour',      outputName: 'طحين فاخر',   sellPrice: 280, cycleTime: 22 },
+      { id: 'dairy',      name: 'مصنع الألبان',      cost: 2200, input: 'milk',   inputQty: 3, output: 'cheese',     outputName: 'جبن ولبن',    sellPrice: 230, cycleTime: 20 },
+      { id: 'cannery',    name: 'معمل معجون الطماطم',cost: 1900, input: 'tomato', inputQty: 3, output: 'paste',      outputName: 'معجون طماطم', sellPrice: 440, cycleTime: 24 },
+      { id: 'feed_plant', name: 'مصنع الأعلاف',      cost: 1500, input: 'corn',   inputQty: 2, output: 'feed',       outputName: 'علف مركز',    sellPrice: 240, cycleTime: 18 },
+      { id: 'textile',    name: 'مشغل المنسوجات',    cost: 2100, input: 'wool',   inputQty: 3, output: 'wool_cloth', outputName: 'منتجات صوفية',sellPrice: 210, cycleTime: 25 }
     ];
 
     const WORKERS_CATALOG = [
-      { id: 'driver',    name: 'سائق جرارات',       wage: 120, desc: 'يحرث ويبذر الحقول الجاهزة تلقائياً.' },
-      { id: 'harvester', name: 'عامل حصاد',         wage: 150, desc: 'يحصد المحاصيل الناضجة وينقلها للمخزن.' },
-      { id: 'caretaker', name: 'عامل رعاية حيوانات', wage: 110, desc: 'يطعم الحيوانات وينظف الحظائر ويجمع الإنتاج.' },
-      { id: 'warehouse', name: 'عامل مخازن',        wage: 100, desc: 'ينظم المخزون ويزيد كفاءة المصانع.' },
-      { id: 'trucker',   name: 'سائق شاحنات',       wage: 140, desc: 'يبيع الفائض تلقائياً عند ارتفاع أسعار السوق.' }
+      { id: 'driver',   name: 'سائق جرارات',      wage: 120, desc: 'يحرث ويبذر الحقول الجاهزة تلقائياً.' },
+      { id: 'harvester',name: 'عامل حصاد',        wage: 150, desc: 'يحصد المحاصيل الناضجة وينقلها للمخزن.' },
+      { id: 'caretaker',name: 'عامل رعاية حيوانات',wage: 110, desc: 'يطعم الحيوانات وينظف الحظائر ويجمع الإنتاج.' },
+      { id: 'warehouse',name: 'عامل مخازن',       wage: 100, desc: 'ينظم المخزون ويزيد كفاءة المصانع.' },
+      { id: 'trucker',  name: 'سائق شاحنات',      wage: 140, desc: 'يبيع الفائض تلقائياً عند ارتفاع أسعار السوق.' }
     ];
 
     const SEASONS = ['الربيع', 'الصيف', 'الخريف', 'الشتاء'];
     const WEATHERS = [
-      { id: 'sunny',   name: 'مشمس', growthMult: 1.15, waterDrain: 1.0, traction: 1.0 },
-      { id: 'rain',    name: 'ممطر', growthMult: 1.25, waterDrain: 0.0, traction: 0.78 },
-      { id: 'storm',   name: 'عاصف', growthMult: 0.85, waterDrain: 0.2, traction: 0.68 },
-      { id: 'drought', name: 'جفاف', growthMult: 0.70, waterDrain: 2.1, traction: 1.0 }
+      { id: 'sunny',   name: 'مشمس',  growthMult: 1.15, waterDrain: 1.0, traction: 1.0 },
+      { id: 'rain',    name: 'ممطر',  growthMult: 1.25, waterDrain: 0.0, traction: 0.78 },
+      { id: 'storm',   name: 'عاصف',  growthMult: 0.85, waterDrain: 0.2, traction: 0.68 },
+      { id: 'drought', name: 'جفاف',  growthMult: 0.70, waterDrain: 2.1, traction: 1.0 }
     ];
 
     const SAVE_KEY = 'farm_life_save_v1';
@@ -731,9 +687,9 @@
         },
         fields: [
           { id: 0, name: 'الحقل الشمالي (الأساسي)', unlocked: true,  buyCost: 0,    x: -18, z: -18, width: 16, depth: 16, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
-          { id: 1, name: 'الحقل الشرقي',             unlocked: false, buyCost: 1400, x: 18,  z: -18, width: 18, depth: 18, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
-          { id: 2, name: 'الحقل الغربي',             unlocked: false, buyCost: 2600, x: -42, z: -18, width: 20, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
-          { id: 3, name: 'سهل الوادي الكبير',        unlocked: false, buyCost: 4200, x: 18,  z: -44, width: 22, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false }
+          { id: 1, name: 'الحقل الشرقي',            unlocked: false, buyCost: 1400, x: 18,  z: -18, width: 18, depth: 18, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
+          { id: 2, name: 'الحقل الغربي',            unlocked: false, buyCost: 2600, x: -42, z: -18, width: 20, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false },
+          { id: 3, name: 'سهل الوادي الكبير',       unlocked: false, buyCost: 4200, x: 18,  z: -44, width: 22, depth: 20, soilState: 'unplowed', cropId: null, growth: 0, water: 30, fertilized: false, pests: false }
         ],
         inventory: {
           seeds: { wheat: 5, barley: 2, corn: 2, tomato: 2, potato: 2, cucumber: 1, watermelon: 1, cotton: 1 },
@@ -790,9 +746,6 @@
       }
     }
 
-    // =========================================================================
-    // محرك الصوت الإجرائي (Web Audio API)
-    // =========================================================================
     class SoundEngine {
       constructor() {
         this.ctx = null;
@@ -901,9 +854,6 @@
 
     const sound = new SoundEngine();
 
-    // =========================================================================
-    // عالم المزرعة والقرية والتضاريس والأشجار والعشب والطقس
-    // =========================================================================
     class FarmWorld {
       constructor(scene) {
         this.scene = scene;
@@ -928,21 +878,21 @@
 
       getTerrainHeight(x, z) {
         const distFromCenter = Math.hypot(x, z);
-        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 28, 96);
-        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.2;
-        const wave2 = Math.sin((x + z) * 0.11) * 0.45;
+        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 26, 95);
+        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.4;
+        const wave2 = Math.sin((x + z) * 0.11) * 0.55;
         const riverDist = Math.abs(z - 42);
         const riverCarve = riverDist < 12 ? -1.4 * (1 - riverDist / 12) : 0;
         return (wave1 + wave2) * flatMask + riverCarve;
       }
 
       setupLightingAndSky() {
-        this.scene.background = new THREE.Color(0x87ceeb);
-        this.scene.fog = new THREE.FogExp2(0xc4d4c7, 0.0068);
-        this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x536b35, 1.5);
+        this.scene.background = new THREE.Color(0xcbd5c8);
+        this.scene.fog = new THREE.FogExp2(0xc7d1c3, 0.0085);
+        this.hemiLight = new THREE.HemisphereLight(0xf7f5e8, 0x46542b, 1.15);
         this.scene.add(this.hemiLight);
 
-        this.sunLight = new THREE.DirectionalLight(0xfff2d6, 2.75);
+        this.sunLight = new THREE.DirectionalLight(0xfff1d0, 2.5);
         this.sunLight.position.set(45, 55, 50);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(2048, 2048);
@@ -975,37 +925,19 @@
         return tex;
       }
 
-      createRealisticGrassTuftGeometry() {
-        const blades = [];
-        const bladeCount = 5;
-        for (let i = 0; i < bladeCount; i++) {
-          const angle = (i / bladeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-          const dist = 0.04 + Math.random() * 0.08;
-          const lean = 0.16 + Math.random() * 0.24;
-          const h = 0.45 + Math.random() * 0.45;
-          const geo = new THREE.ConeGeometry(0.032, h, 3);
-          geo.translate(0, h / 2, 0);
-          geo.rotateZ(lean);
-          geo.rotateY(angle);
-          geo.translate(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
-          blades.push(geo);
-        }
-        return blades;
-      }
-
       buildTerrainAndRiver() {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#4b8735';
+        ctx.fillStyle = '#6b6d3b';
         ctx.fillRect(0, 0, 512, 512);
 
-        for (let i = 0; i < 7000; i++) {
+        for (let i = 0; i < 6000; i++) {
           const px = Math.random() * 512;
           const py = Math.random() * 512;
-          const r = 1 + Math.random() * 4;
-          const tones = ['#44782f', '#58943e', '#699c43', '#3b6928'];
+          const r = 1 + Math.random() * 3.5;
+          const tones = ['#57592d', '#7c7e44', '#4a4725', '#88854b'];
           ctx.fillStyle = tones[i % tones.length];
           ctx.beginPath();
           ctx.arc(px, py, r, 0, Math.PI * 2);
@@ -1014,7 +946,7 @@
 
         const groundTex = new THREE.CanvasTexture(canvas);
         groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-        groundTex.repeat.set(42, 42);
+        groundTex.repeat.set(36, 36);
         groundTex.colorSpace = THREE.SRGBColorSpace;
 
         const groundGeo = new THREE.PlaneGeometry(340, 340, 128, 128);
@@ -1031,14 +963,14 @@
           groundGeo,
           new THREE.MeshStandardMaterial({
             map: groundTex,
-            roughness: 0.92,
+            roughness: 0.94,
             metalness: 0.02
           })
         );
         ground.receiveShadow = true;
         this.scene.add(ground);
 
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x73634e, roughness: 0.95 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x6b604e, roughness: 0.95 });
         const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(7, 150), roadMat);
         mainRoad.rotation.x = -Math.PI / 2;
         mainRoad.position.set(0, 0.05, 55);
@@ -1073,9 +1005,9 @@
 
       buildFarmCompound() {
         const houseGroup = new THREE.Group();
-        houseGroup.position.set(12, this.getTerrainHeight(12, 8), 8);
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xd4cab8, roughness: 0.85 });
-        const roofMat = new THREE.MeshStandardMaterial({ color: 0x873425, roughness: 0.7 });
+        houseGroup.position.set(12, 0, 8);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.85 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a2e22, roughness: 0.7 });
 
         const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 7), wallMat);
         body.position.y = 2.1;
@@ -1095,8 +1027,8 @@
         this.interactables.push({ id: 'house', type: 'house', label: 'منزل المزرعة', x: 12, z: 12.8, radius: 3.5 });
 
         const barnGroup = new THREE.Group();
-        barnGroup.position.set(-14, this.getTerrainHeight(-14, 14), 14);
-        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x943127, roughness: 0.8 });
+        barnGroup.position.set(-14, 0, 14);
+        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.8 });
         const barnBack = new THREE.Mesh(new THREE.BoxGeometry(12, 4.6, 0.5), barnWallMat);
         barnBack.position.set(0, 2.3, 4.5);
         barnBack.castShadow = true;
@@ -1125,7 +1057,6 @@
         this.interactables.push({ id: 'barn', type: 'barn', label: 'الحظيرة ومخزن الحبوب', x: -14, z: 10, radius: 4.5 });
 
         const fenceGroup = new THREE.Group();
-        fenceGroup.position.y = this.getTerrainHeight(12, 2);
         const fenceMat = new THREE.MeshStandardMaterial({ color: 0x6b4b32, roughness: 0.85 });
         for (let i = -8; i <= 8; i += 2) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.18), fenceMat);
@@ -1142,10 +1073,8 @@
         const debrisGroup = new THREE.Group();
         const debrisMat = new THREE.MeshStandardMaterial({ color: 0x4d4338, roughness: 0.95 });
         for (let i = 0; i < 8; i++) {
-          const dx = -2 + (i % 4) * 2.5;
-          const dz = 2 + Math.floor(i / 4) * 3;
           const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65), debrisMat);
-          rock.position.set(dx, this.getTerrainHeight(dx, dz) + 0.35, dz);
+          rock.position.set(-2 + (i % 4) * 2.5, 0.4, 2 + Math.floor(i / 4) * 3);
           rock.castShadow = true;
           debrisGroup.add(rock);
         }
@@ -1170,7 +1099,7 @@
         const soilTex = this.createProceduralTexture('#4a3523', '#332215', 8);
         gameState.fields.forEach((field) => {
           const group = new THREE.Group();
-          group.position.set(field.x, this.getTerrainHeight(field.x, field.z) + 0.04, field.z);
+          group.position.set(field.x, 0.04, field.z);
 
           const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, color: 0x6b5642, roughness: 0.95 });
           const soilMesh = new THREE.Mesh(new THREE.PlaneGeometry(field.width, field.depth), soilMat);
@@ -1256,21 +1185,20 @@
 
       buildVillage() {
         const buildings = [
-          { id: 'seed_shop',     label: 'متجر البذور والأسمدة',       x: -14, z: 75,  w: 9,  d: 8, color: 0x4b7a47 },
-          { id: 'crop_market',   label: 'سوق المحاصيل المركزي',      x: 14,  z: 75,  w: 11, d: 9, color: 0xb57b2b },
-          { id: 'machinery',     label: 'متجر الآلات وورشة التصليح',  x: -16, z: 96,  w: 12, d: 9, color: 0x8f3329 },
-          { id: 'fuel_station',  label: 'محطة الوقود والبنك',         x: 15,  z: 96,  w: 10, d: 8, color: 0x2d5a7a },
-          { id: 'animal_market', label: 'سوق الحيوانات والأعلاف',     x: -14, z: 116, w: 11, d: 8, color: 0x735638 },
-          { id: 'dairy_silo',    label: 'مصنع الألبان ومستودع الحبوب', x: 15,  z: 116, w: 12, d: 9, color: 0xcfd4d9 }
+          { id: 'seed_shop',     label: 'متجر البذور والأسمدة',      x: -14, z: 75,  w: 9,  d: 8, color: 0x4b7a47 },
+          { id: 'crop_market',   label: 'سوق المحاصيل المركزي',     x: 14,  z: 75,  w: 11, d: 9, color: 0xb57b2b },
+          { id: 'machinery',     label: 'متجر الآلات وورشة التصليح', x: -16, z: 96,  w: 12, d: 9, color: 0x8f3329 },
+          { id: 'fuel_station',  label: 'محطة الوقود والبنك',        x: 15,  z: 96,  w: 10, d: 8, color: 0x2d5a7a },
+          { id: 'animal_market', label: 'سوق الحيوانات والأعلاف',    x: -14, z: 116, w: 11, d: 8, color: 0x735638 },
+          { id: 'dairy_silo',    label: 'مصنع الألبان ومستودع الحبوب',x: 15,  z: 116, w: 12, d: 9, color: 0xcfd4d9 }
         ];
 
         buildings.forEach((b) => {
-          const by = this.getTerrainHeight(b.x, b.z);
           const mesh = new THREE.Mesh(
             new THREE.BoxGeometry(b.w, 5.2, b.d),
             new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.75 })
           );
-          mesh.position.set(b.x, by + 2.6, b.z);
+          mesh.position.set(b.x, 2.6, b.z);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           this.scene.add(mesh);
@@ -1279,7 +1207,7 @@
             new THREE.BoxGeometry(b.w + 0.8, 0.5, b.d + 0.8),
             new THREE.MeshStandardMaterial({ color: 0x2b2d2f, roughness: 0.6 })
           );
-          roof.position.set(b.x, by + 5.4, b.z);
+          roof.position.set(b.x, 5.4, b.z);
           this.scene.add(roof);
 
           this.addBoxCollider(b.x, b.z, b.w + 0.4, b.d + 0.4, b.label);
@@ -1309,7 +1237,7 @@
         const tier3Geo = new THREE.ConeGeometry(1.35, 3.2, 7);
         tier3Geo.translate(0, 10.2, 0);
 
-        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3d6328, roughness: 0.82 });
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3b5927, roughness: 0.84 });
 
         const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
         const tiers1 = new THREE.InstancedMesh(tier1Geo, foliageMat, treeCount);
@@ -1345,54 +1273,29 @@
         trunks.count = tiers1.count = tiers2.count = tiers3.count = placed;
         this.scene.add(trunks, tiers1, tiers2, tiers3);
 
-        const tuftCount = 4200;
-        const tuftBlades = this.createRealisticGrassTuftGeometry();
-        const grassColors = [
-          new THREE.Color(0x6c8f35),
-          new THREE.Color(0x7ea33e),
-          new THREE.Color(0x577529),
-          new THREE.Color(0x8da845)
-        ];
+        const grassCount = 7500;
+        const bladeGeo = new THREE.ConeGeometry(0.065, 0.72, 3);
+        bladeGeo.translate(0, 0.36, 0);
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7c8f3b, roughness: 0.86 });
+        const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
+        grassInst.receiveShadow = true;
 
-        const tuftMeshes = tuftBlades.map((geo) => {
-          const inst = new THREE.InstancedMesh(
-            geo,
-            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }),
-            tuftCount
-          );
-          inst.receiveShadow = true;
-          this.scene.add(inst);
-          return inst;
-        });
-
-        let gPlaced = 0;
-        for (let attempt = 0; attempt < tuftCount * 2 && gPlaced < tuftCount; attempt++) {
-          const gx = (Math.random() - 0.5) * 145;
-          const gz = (Math.random() - 0.5) * 145;
-          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) continue;
-
+        const grassColors = [new THREE.Color(0x768a38), new THREE.Color(0x8d9942), new THREE.Color(0x5d732b)];
+        for (let i = 0; i < grassCount; i++) {
+          const gx = (Math.random() - 0.5) * 140;
+          const gz = (Math.random() - 0.5) * 140;
+          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) { i--; continue; }
           const gy = this.getTerrainHeight(gx, gz);
-          const scaleXZ = 0.85 + Math.random() * 0.75;
-          const scaleY = 0.65 + Math.random() * 1.1;
-          const rotY = Math.random() * Math.PI * 2;
-          const col = grassColors[gPlaced % grassColors.length];
-
-          dummy.position.set(gx, gy - 0.02, gz);
-          dummy.scale.set(scaleXZ, scaleY, scaleXZ);
-          dummy.rotation.set((Math.random() - 0.5) * 0.14, rotY, (Math.random() - 0.5) * 0.14);
+          const hScale = 0.55 + Math.random() * 1.15;
+          dummy.position.set(gx, gy - 0.04, gz);
+          dummy.scale.set(0.8 + Math.random() * 0.6, hScale, 0.8 + Math.random() * 0.6);
+          dummy.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.25);
           dummy.updateMatrix();
-
-          tuftMeshes.forEach((inst) => {
-            inst.setMatrixAt(gPlaced, dummy.matrix);
-            inst.setColorAt(gPlaced, col);
-          });
-          gPlaced++;
+          grassInst.setMatrixAt(i, dummy.matrix);
+          grassInst.setColorAt(i, grassColors[i % grassColors.length]);
         }
-
-        tuftMeshes.forEach((inst) => {
-          inst.count = gPlaced;
-          if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-        });
+        if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+        this.scene.add(grassInst);
 
         const rockCount = 65;
         const rockGeo = new THREE.DodecahedronGeometry(0.9, 1);
@@ -1413,23 +1316,18 @@
         }
         this.scene.add(rocks);
 
-        const flowerCount = 550;
+        const flowerCount = 450;
         const flowerGeo = new THREE.DodecahedronGeometry(0.11, 0);
-        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
+        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xb8b5e8, roughness: 0.6 });
         const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
-        const flowerColors = [
-          new THREE.Color(0xf7f5eb),
-          new THREE.Color(0xe85a4f),
-          new THREE.Color(0xf5cb5c),
-          new THREE.Color(0xb8b5e8)
-        ];
+        const flowerColors = [new THREE.Color(0xb8b5e8), new THREE.Color(0xe8df9b), new THREE.Color(0xd996b5)];
 
         for (let i = 0; i < flowerCount; i++) {
-          const fx = (Math.random() - 0.5) * 115;
-          const fz = (Math.random() - 0.5) * 115;
+          const fx = (Math.random() - 0.5) * 110;
+          const fz = (Math.random() - 0.5) * 110;
           const fy = this.getTerrainHeight(fx, fz);
-          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.3, fz);
-          dummy.scale.setScalar(0.75 + Math.random() * 0.75);
+          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.35, fz);
+          dummy.scale.setScalar(0.7 + Math.random() * 0.8);
           dummy.rotation.set(0, Math.random() * Math.PI, 0);
           dummy.updateMatrix();
           flowers.setMatrixAt(i, dummy.matrix);
@@ -1477,7 +1375,7 @@
         const isGoldenHour = (t >= 5.5 && t <= 8.0) || (t >= 17.0 && t <= 19.2);
 
         const skyColor = new THREE.Color(0x0c1424).lerp(
-          new THREE.Color(isGoldenHour ? 0xe0a96d : 0x87ceeb),
+          new THREE.Color(isGoldenHour ? 0xe0a96d : 0xc7d1c3),
           dayFactor
         );
         if (gameState.weatherId === 'rain' || gameState.weatherId === 'storm') {
@@ -1486,9 +1384,9 @@
         this.scene.background.copy(skyColor);
         this.scene.fog.color.copy(skyColor);
 
-        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.75);
-        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff2d6);
-        this.hemiLight.intensity = 0.35 + dayFactor * 1.15;
+        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.4);
+        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff1d0);
+        this.hemiLight.intensity = 0.35 + dayFactor * 0.8;
 
         const isRaining = gameState.weatherId === 'rain' || gameState.weatherId === 'storm';
         this.rainSystem.visible = isRaining;
@@ -1512,59 +1410,40 @@
       }
     }
 
-    // =========================================================================
-    // إدارة شخصية المزارع farmer(1).glb والمركبات والحيوانات والحركات
-    // =========================================================================
     class EntityManager {
-      constructor(scene, world) {
+      constructor(scene) {
         this.scene = scene;
-        this.world = world;
-        this.loader = new GLTFLoader();
-
-        const startX = 6;
-        const startZ = 14;
         this.player = {
           group: new THREE.Group(),
-          modelGroup: new THREE.Group(),
           model: null,
           mixer: null,
-          animations: {},
-          activeAction: null,
-          currentAnimName: 'idle',
+          actions: {},
           hasRig: false,
           hasAnimations: false,
-          pos: new THREE.Vector3(startX, this.world.getTerrainHeight(startX, startZ), startZ),
+          pos: new THREE.Vector3(6, 0, 14),
           velY: 0,
           onGround: true,
           rotY: Math.PI,
           currentTool: 'hand',
           toolMesh: null,
-          wateringCanMesh: null,
-          cropBundleMesh: null,
-          crouching: false,
-          carrying: false,
-          actionTimer: 0,
-          forcedAnim: null,
           inVehicle: null,
           walkCycle: 0
         };
 
-        this.player.group.add(this.player.modelGroup);
         this.vehicles = [];
         this.animalMeshes = new Map();
         this.scene.add(this.player.group);
-
-        this.createHeldProps();
-        this.loadFarmerModel('farmer(1).glb');
+        this.createHeldToolMesh();
+        this.loadFarmerModel();
         this.syncVehicles();
         this.syncAnimals();
       }
 
-      createHeldProps() {
+      createHeldToolMesh() {
         const toolGroup = new THREE.Group();
         const handle = new THREE.Mesh(
           new THREE.CylinderGeometry(0.03, 0.03, 1.1, 6),
-          new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.8 })
+          new THREE.MeshStandardMaterial({ color: 0x6b4423 })
         );
         handle.rotation.x = Math.PI / 3;
         const head = new THREE.Mesh(
@@ -1575,163 +1454,56 @@
         toolGroup.add(handle, head);
         toolGroup.position.set(0.38, 1.05, 0.25);
         toolGroup.visible = false;
-        this.player.modelGroup.add(toolGroup);
+        this.player.group.add(toolGroup);
         this.player.toolMesh = toolGroup;
-
-        const canGroup = new THREE.Group();
-        const canBody = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.16, 0.28, 12),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.25 })
-        );
-        const spout = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.025, 0.045, 0.32, 8),
-          new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.4, metalness: 0.25 })
-        );
-        spout.position.set(0, 0.04, 0.2);
-        spout.rotation.x = Math.PI / 3;
-        canGroup.add(canBody, spout);
-        canGroup.position.set(0.36, 1.05, 0.28);
-        canGroup.visible = false;
-        this.player.modelGroup.add(canGroup);
-        this.player.wateringCanMesh = canGroup;
-
-        const bundleGroup = new THREE.Group();
-        const box = new THREE.Mesh(
-          new THREE.BoxGeometry(0.46, 0.28, 0.36),
-          new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.85 })
-        );
-        const top = new THREE.Mesh(
-          new THREE.BoxGeometry(0.38, 0.14, 0.28),
-          new THREE.MeshStandardMaterial({ color: 0xe0a82e, roughness: 0.7 })
-        );
-        top.position.set(0, 0.19, 0);
-        bundleGroup.add(box, top);
-        bundleGroup.position.set(0, 1.08, 0.34);
-        bundleGroup.visible = false;
-        this.player.modelGroup.add(bundleGroup);
-        this.player.cropBundleMesh = bundleGroup;
       }
 
-      updateStatusLabel(text) {
-        const el = document.getElementById('farmer-status-tag');
-        if (el) el.textContent = text;
-      }
+      loadFarmerModel() {
+        const loader = new GLTFLoader();
+        loader.load(
+          './assets/models/farmer.glb',
+          (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const scale = size.y > 0.01 ? 1.8 / size.y : 1;
+            model.scale.setScalar(scale);
 
-      applyLoadedGltf(gltf, sourceLabel = 'farmer(1).glb') {
-        if (this.player.model) {
-          this.player.modelGroup.remove(this.player.model);
-          this.player.model = null;
-        }
-        this.player.mixer = null;
-        this.player.animations = {};
-        this.player.activeAction = null;
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            model.position.y = -scaledBox.min.y;
 
-        const farmer = gltf.scene || gltf.scenes?.[0];
-        if (!farmer) {
-          this.buildFallbackFarmer();
-          this.updateStatusLabel('تعذر قراءة مشاهد GLB، تم تفعيل نموذج بديل مؤقت');
-          return;
-        }
+            let boneCount = 0;
+            let skinnedCount = 0;
+            model.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+              if (child.isBone) boneCount++;
+              if (child.isSkinnedMesh) skinnedCount++;
+            });
 
-        let boneCount = 0;
-        let skinnedCount = 0;
-        farmer.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-            if (obj.material) {
-              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-              mats.forEach((m) => {
-                if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-                m.needsUpdate = true;
+            this.player.hasRig = boneCount > 0 || skinnedCount > 0;
+            this.player.hasAnimations = Array.isArray(gltf.animations) && gltf.animations.length > 0;
+            this.player.model = model;
+            this.player.group.add(model);
+
+            if (this.player.hasAnimations) {
+              this.player.mixer = new THREE.AnimationMixer(model);
+              gltf.animations.forEach((clip) => {
+                this.player.actions[clip.name.toLowerCase()] = this.player.mixer.clipAction(clip);
               });
-            }
-          }
-          if (obj.isBone) boneCount++;
-          if (obj.isSkinnedMesh) skinnedCount++;
-        });
-
-        farmer.scale.set(1, 1, 1);
-        farmer.position.set(0, 0, 0);
-        farmer.rotation.set(0, 0, 0);
-        farmer.updateMatrixWorld(true);
-
-        const box = new THREE.Box3().setFromObject(farmer);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        const targetHeight = 1.8;
-        const scale = size.y > 0.01 ? targetHeight / size.y : 1;
-        farmer.scale.setScalar(scale);
-
-        farmer.updateMatrixWorld(true);
-        const scaledBox = new THREE.Box3().setFromObject(farmer);
-        const centerX = (scaledBox.min.x + scaledBox.max.x) * 0.5;
-        const centerZ = (scaledBox.min.z + scaledBox.max.z) * 0.5;
-        farmer.position.set(-centerX, -scaledBox.min.y, -centerZ);
-
-        this.player.hasRig = boneCount > 0 || skinnedCount > 0;
-        this.player.hasAnimations = Array.isArray(gltf.animations) && gltf.animations.length > 0;
-        this.player.model = farmer;
-        this.player.modelGroup.add(farmer);
-
-        if (this.player.hasAnimations) {
-          this.player.mixer = new THREE.AnimationMixer(farmer);
-          gltf.animations.forEach((clip, idx) => {
-            const clipName = (clip.name || `anim_${idx}`).toLowerCase();
-            this.player.animations[clipName] = this.player.mixer.clipAction(clip);
-          });
-        }
-
-        this.playAnimation('idle');
-        this.updateStatusLabel(`الشخصية: ${sourceLabel} (جاهزة • حركات مدمجة: ${gltf.animations?.length || 0})`);
-      }
-
-      loadFarmerModel(url = 'farmer(1).glb') {
-      loadFarmerModel(url = './farmer(1).glb') {
-        this.loader.load(
-          url,
-          (gltf) => {
-            this.applyLoadedGltf(gltf, url);
-          },
-          undefined,
-          (error) => {
-            console.warn('تعذر تحميل المسار، جاري تجربة المسار البديل:', url, error);
-            if (url === './farmer(1).glb') {
-              this.loadFarmerModel('farmer(1).glb');
-            } else if (url === 'farmer(1).glb') {
-              this.loadFarmerModel('./assets/models/farmer.glb');
             } else {
-              this.buildFallbackFarmer();
-              this.updateStatusLabel('لم يُعثر على farmer(1).glb؛ استخدم زر "تحميل farmer(1).glb"');
+              console.warn('[FARMER.GLB] لا توجد حركات مدمجة في النموذج؛ يُستخدم تحريك مؤقت حتى توفر نموذج Rigged متحرك.');
             }
-          }
-        );
-      }
-
-      loadFarmerFromFile(file) {
-        if (!file) return;
-        const objectUrl = URL.createObjectURL(file);
-        this.loader.load(
-          objectUrl,
-          (gltf) => {
-            this.applyLoadedGltf(gltf, file.name);
-            URL.revokeObjectURL(objectUrl);
           },
           undefined,
-          () => {
-            URL.revokeObjectURL(objectUrl);
-            this.updateStatusLabel('تعذر قراءة ملف GLB/GLTF المختار');
-          }
+          () => this.buildFallbackFarmer()
         );
       }
 
       buildFallbackFarmer() {
-        // إزالة أي نموذج سابق قبل إنشاء البديل المؤقت
-        if (this.player.model) {
-          this.player.modelGroup.remove(this.player.model);
-          this.player.model = null;
-        }
         const g = new THREE.Group();
         const body = new THREE.Mesh(
           new THREE.CapsuleGeometry(0.28, 0.85, 6, 12),
@@ -1739,7 +1511,6 @@
         );
         body.position.y = 0.9;
         body.castShadow = true;
-        body.receiveShadow = true;
 
         const head = new THREE.Mesh(
           new THREE.SphereGeometry(0.22, 12, 12),
@@ -1747,51 +1518,22 @@
         );
         head.position.y = 1.62;
         head.castShadow = true;
-        head.receiveShadow = true;
 
         const hat = new THREE.Mesh(
           new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14),
           new THREE.MeshStandardMaterial({ color: 0xc99c49, roughness: 0.8 })
         );
         hat.position.y = 1.8;
-        hat.castShadow = true;
         g.add(body, head, hat);
 
         this.player.model = g;
-        this.player.modelGroup.add(g);
-      }
-
-      playAnimation(name) {
-        const lower = (name || 'idle').toLowerCase();
-        this.player.currentAnimName = lower;
-
-        const keys = Object.keys(this.player.animations);
-        if (keys.length === 0) return;
-
-        const matchedKey = keys.find((k) => k === lower) || keys.find((k) => k.includes(lower));
-        const nextAction = matchedKey ? this.player.animations[matchedKey] : null;
-        if (!nextAction || this.player.activeAction === nextAction) return;
-
-        if (this.player.activeAction) {
-          this.player.activeAction.fadeOut(0.2);
-        }
-        this.player.activeAction = nextAction;
-        this.player.activeAction.reset().fadeIn(0.2).play();
-      }
-
-      triggerActionAnim(animName, duration = 1.1) {
-        this.player.forcedAnim = animName;
-        this.player.actionTimer = duration;
-        this.playAnimation(animName);
+        this.player.group.add(g);
       }
 
       setTool(toolId) {
         this.player.currentTool = toolId;
         if (this.player.toolMesh) {
-          this.player.toolMesh.visible = toolId !== 'hand' && toolId !== 'water' && !this.player.inVehicle;
-        }
-        if (this.player.wateringCanMesh) {
-          this.player.wateringCanMesh.visible = toolId === 'water' && !this.player.inVehicle;
+          this.player.toolMesh.visible = toolId !== 'hand' && !this.player.inVehicle;
         }
       }
 
@@ -1802,9 +1544,7 @@
         gameState.ownedVehicles.forEach((savedV, idx) => {
           const spec = VEHICLES_CATALOG.find((c) => c.id === savedV.id) || VEHICLES_CATALOG[0];
           const group = new THREE.Group();
-          const vx = savedV.x ?? -6 - idx * 4.5;
-          const vz = savedV.z ?? 6;
-          group.position.set(vx, this.world.getTerrainHeight(vx, vz), vz);
+          group.position.set(savedV.x ?? -6 - idx * 4.5, 0, savedV.z ?? 6);
           group.rotation.y = savedV.rotY ?? 0;
 
           const bodyLen = spec.type === 'truck' || spec.type === 'harvester' ? 4.4 : 3.2;
@@ -1890,7 +1630,7 @@
 
           const x = -14 + (Math.random() - 0.5) * 9;
           const z = 14 + (Math.random() - 0.5) * 6;
-          group.position.set(x, this.world.getTerrainHeight(x, z), z);
+          group.position.set(x, 0, z);
           this.scene.add(group);
 
           this.animalMeshes.set(animal.uid, { group, targetX: x, targetZ: z, timer: Math.random() * 4 });
@@ -1909,148 +1649,45 @@
           const dz = obj.targetZ - obj.group.position.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 0.25) {
-            const nx = obj.group.position.x + (dx / dist) * 0.9 * dt;
-            const nz = obj.group.position.z + (dz / dist) * 0.9 * dt;
-            obj.group.position.set(nx, this.world.getTerrainHeight(nx, nz), nz);
+            obj.group.position.x += (dx / dist) * 0.9 * dt;
+            obj.group.position.z += (dz / dist) * 0.9 * dt;
             obj.group.rotation.y = Math.atan2(dx, dz);
           }
         });
       }
 
-      updatePlayerVisuals(dt, isMoving, isSprinting, isTurning = false) {
-        const p = this.player;
-        if (p.inVehicle) {
-          p.group.visible = false;
-          this.playAnimation('drive');
+      updatePlayerVisuals(dt, isMoving, isSprinting) {
+        if (this.player.inVehicle) {
+          this.player.group.visible = false;
           return;
         }
-        p.group.visible = true;
-        p.group.position.copy(p.pos);
-        p.group.rotation.y = p.rotY;
+        this.player.group.visible = true;
+        this.player.group.position.copy(this.player.pos);
+        this.player.group.rotation.y = this.player.rotY;
 
-        if (p.actionTimer > 0) {
-          p.actionTimer -= dt;
-          if (p.actionTimer <= 0) {
-            p.forcedAnim = null;
+        if (this.player.mixer) {
+          this.player.mixer.update(dt);
+        } else if (this.player.model) {
+          if (isMoving) {
+            this.player.walkCycle += dt * (isSprinting ? 14 : 9);
+            this.player.model.position.y = Math.abs(Math.sin(this.player.walkCycle)) * 0.08;
+            this.player.model.rotation.z = Math.sin(this.player.walkCycle) * 0.05;
+          } else {
+            this.player.model.position.y = 0;
+            this.player.model.rotation.z = 0;
           }
-        }
-
-        let desiredAnim = 'idle';
-        if (p.forcedAnim) {
-          desiredAnim = p.forcedAnim;
-        } else if (!p.onGround) {
-          desiredAnim = 'jump';
-        } else if (isTurning && !isMoving) {
-          desiredAnim = 'turn';
-        } else if (isMoving) {
-          if (p.crouching) desiredAnim = 'crouch';
-          else if (p.carrying) desiredAnim = 'carry';
-          else if (isSprinting) desiredAnim = 'run';
-          else desiredAnim = 'walk';
-        } else if (p.carrying) {
-          desiredAnim = 'carry';
-        } else if (p.crouching) {
-          desiredAnim = 'crouch';
-        }
-
-        this.playAnimation(desiredAnim);
-
-        if (p.cropBundleMesh) {
-          p.cropBundleMesh.visible = p.carrying;
-        }
-        if (p.toolMesh) {
-          p.toolMesh.visible = !p.carrying && p.currentTool !== 'hand' && p.currentTool !== 'water';
-        }
-        if (p.wateringCanMesh) {
-          p.wateringCanMesh.visible = !p.carrying && p.currentTool === 'water';
-        }
-
-        if (p.mixer) {
-          p.mixer.update(dt);
-        }
-
-        // تحريك إجرائي على مستوى الهيكل العظمي/العقد أو المجموعة لجميع الحالات
-        const targetCrouchY = p.crouching ? -0.26 : 0;
-        const targetTiltX =
-          desiredAnim === 'plant' || desiredAnim === 'harvest'
-            ? 0.22
-            : desiredAnim === 'run'
-            ? 0.08
-            : 0;
-
-        p.modelGroup.position.y = THREE.MathUtils.lerp(p.modelGroup.position.y, targetCrouchY, dt * 12);
-        p.modelGroup.rotation.x = THREE.MathUtils.lerp(p.modelGroup.rotation.x, targetTiltX, dt * 10);
-
-        if (desiredAnim === 'walk' || desiredAnim === 'run' || desiredAnim === 'carry' || desiredAnim === 'crouch') {
-          const speedMult = desiredAnim === 'run' ? 14 : desiredAnim === 'crouch' ? 6.5 : 9;
-          p.walkCycle += dt * speedMult;
-          const bobAmp = desiredAnim === 'run' ? 0.08 : desiredAnim === 'crouch' ? 0.02 : 0.045;
-          p.modelGroup.position.y += Math.abs(Math.sin(p.walkCycle)) * bobAmp;
-          p.modelGroup.rotation.z = Math.sin(p.walkCycle) * (desiredAnim === 'run' ? 0.05 : 0.03);
-        } else if (desiredAnim === 'turn') {
-          p.walkCycle += dt * 6;
-          p.modelGroup.position.y += Math.sin(p.walkCycle) * 0.015;
-          p.modelGroup.rotation.z = Math.sin(p.walkCycle) * 0.025;
-        } else if (desiredAnim === 'jump') {
-          p.modelGroup.position.y += p.velY > 0 ? 0.05 : -0.03;
-          p.modelGroup.rotation.z = 0;
-        } else if (desiredAnim === 'plant' || desiredAnim === 'harvest') {
-          p.walkCycle += dt * 11;
-          p.modelGroup.rotation.x = 0.22 + Math.sin(p.walkCycle) * 0.14;
-          if (p.toolMesh) p.toolMesh.rotation.x = Math.sin(p.walkCycle) * 0.55;
-        } else if (desiredAnim === 'water') {
-          p.walkCycle += dt * 7;
-          p.modelGroup.rotation.x = 0.14 + Math.sin(p.walkCycle) * 0.1;
-          if (p.wateringCanMesh) p.wateringCanMesh.rotation.x = 0.5 + Math.sin(p.walkCycle) * 0.12;
-        } else {
-          // idle: تنفس هادئ
-          p.walkCycle += dt * 2.2;
-          p.modelGroup.position.y += Math.sin(p.walkCycle) * 0.014;
-          p.modelGroup.rotation.z = Math.sin(p.walkCycle * 0.6) * 0.015;
-        }
-
-        // تحريك العقد الفرعية / العظام إن وُجدت دون حركات مدمجة كافية
-        if (p.hasRig && p.model && !p.hasAnimations) {
-          p.model.traverse((node) => {
-            if (!node.isBone && !node.name) return;
-            const n = node.name.toLowerCase();
-            if (n.includes('leg') || n.includes('thigh') || n.includes('foot')) {
-              const sign = n.includes('left') || n.includes('_l') ? 1 : -1;
-              const swing =
-                desiredAnim === 'walk' || desiredAnim === 'run' || desiredAnim === 'carry' || desiredAnim === 'crouch'
-                  ? Math.sin(p.walkCycle) * (desiredAnim === 'run' ? 0.65 : 0.4) * sign
-                  : 0;
-              node.rotation.x = THREE.MathUtils.lerp(node.rotation.x, swing, dt * 12);
-            } else if (n.includes('arm') || n.includes('shoulder')) {
-              const sign = n.includes('left') || n.includes('_l') ? 1 : -1;
-              let armRotX = 0;
-              if (desiredAnim === 'carry') armRotX = -0.75;
-              else if (desiredAnim === 'plant' || desiredAnim === 'harvest' || desiredAnim === 'water') {
-                armRotX = -0.55 + Math.sin(p.walkCycle) * 0.35 * sign;
-              } else if (desiredAnim === 'walk' || desiredAnim === 'run') {
-                armRotX = -Math.sin(p.walkCycle) * 0.45 * sign;
-              }
-              node.rotation.x = THREE.MathUtils.lerp(node.rotation.x, armRotX, dt * 12);
-            } else if (n.includes('spine') || n.includes('chest') || n.includes('torso')) {
-              const crouchPitch = desiredAnim === 'crouch' ? 0.28 : 0;
-              node.rotation.x = THREE.MathUtils.lerp(node.rotation.x, crouchPitch, dt * 10);
-            }
-          });
         }
       }
     }
 
-    // =========================================================================
-    // المهام واللعب والإنتاج والطقس والحفظ التلقائي
-    // =========================================================================
     const QUESTS = [
-      { id: 'clear_debris',     title: 'تنظيف ساحة المزرعة',               desc: 'اقترب من الأنقاض أمام المنزل واضغط تفاعل لتنظيفها (+250$).', target: { x: 2, z: 3.5 },    reward: 250,  check: () => gameState.repairs.debrisCleared },
-      { id: 'repair_fence',     title: 'إصلاح سياج المزرعة',               desc: 'اختر أداة الإصلاح وتفاعل مع السياج المتهالك (+300$).',      target: { x: 12, z: 2 },     reward: 300,  check: () => gameState.repairs.fenceRepaired },
-      { id: 'repair_house_barn',title: 'ترميم المنزل والحظيرة',              desc: 'أصلح المنزل والحظيرة لتصبح جاهزة للعمل (+500$).',           target: { x: 12, z: 12.8 },  reward: 500,  check: () => gameState.repairs.houseRepaired && gameState.repairs.barnRepaired },
-      { id: 'repair_tractor',   title: 'إصلاح جرار الجد',                 desc: 'اقترب من الجرار الأصفر وأصلحه قبل ركوبه (+400$).',          target: { x: -6, z: 6 },     reward: 400,  check: () => gameState.repairs.tractorRepaired },
-      { id: 'first_harvest',    title: 'أول موسم حصاد',                   desc: 'احرث الحقل الشمالي، ازرع القمح، اسقه، ثم احصده (+650$).',  target: { x: -18, z: -18 },  reward: 650,  check: () => gameState.inventory.crops.wheat >= 1 },
-      { id: 'buy_animal',       title: 'بدء تربية الحيوانات',              desc: 'اذهب إلى سوق الحيوانات في القرية واشترِ أول بقرة أو خروف (+500$).', target: { x: -10, z: 116 }, reward: 500, check: () => gameState.animals.length >= 1 },
-      { id: 'grand_challenge',  title: 'التحدي الكبير لأفضل مشروع زراعي',  desc: 'امتلك 3 أبقار، مصنع ألبان، عاملين، وأنتج 12 وحدة قمح.',   target: { x: 10, z: 116 },   reward: 5000, check: () => {
+      { id: 'clear_debris', title: 'تنظيف ساحة المزرعة', desc: 'اقترب من الأنقاض أمام المنزل واضغط تفاعل لتنظيفها (+250$).', target: { x: 2, z: 3.5 }, reward: 250, check: () => gameState.repairs.debrisCleared },
+      { id: 'repair_fence', title: 'إصلاح سياج المزرعة', desc: 'اختر أداة الإصلاح وتفاعل مع السياج المتهالك (+300$).', target: { x: 12, z: 2 }, reward: 300, check: () => gameState.repairs.fenceRepaired },
+      { id: 'repair_house_barn', title: 'ترميم المنزل والحظيرة', desc: 'أصلح المنزل والحظيرة لتصبح جاهزة للعمل (+500$).', target: { x: 12, z: 12.8 }, reward: 500, check: () => gameState.repairs.houseRepaired && gameState.repairs.barnRepaired },
+      { id: 'repair_tractor', title: 'إصلاح جرار الجد', desc: 'اقترب من الجرار الأصفر وأصلحه قبل ركوبه (+400$).', target: { x: -6, z: 6 }, reward: 400, check: () => gameState.repairs.tractorRepaired },
+      { id: 'first_harvest', title: 'أول موسم حصاد', desc: 'احرث الحقل الشمالي، ازرع القمح، اسقه، ثم احصده (+650$).', target: { x: -18, z: -18 }, reward: 650, check: () => gameState.inventory.crops.wheat >= 1 },
+      { id: 'buy_animal', title: 'بدء تربية الحيوانات', desc: 'اذهب إلى سوق الحيوانات في القرية واشترِ أول بقرة أو خروف (+500$).', target: { x: -10, z: 116 }, reward: 500, check: () => gameState.animals.length >= 1 },
+      { id: 'grand_challenge', title: 'التحدي الكبير لأفضل مشروع زراعي', desc: 'امتلك 3 أبقار، مصنع ألبان، عاملين، وأنتج 12 وحدة قمح.', target: { x: 10, z: 116 }, reward: 5000, check: () => {
         const cows = gameState.animals.filter((a) => a.type === 'cow').length;
         const hasDairy = gameState.factories.some((f) => f.id === 'dairy');
         return cows >= 3 && hasDairy && gameState.workers.length >= 2 && gameState.inventory.crops.wheat >= 12;
@@ -2108,7 +1745,6 @@
       useToolAt(x, z, tool) {
         sound.playTool(tool);
         if (tool === 'repair') {
-          this.entities.triggerActionAnim('harvest', 0.9);
           const near = this.world.interactables.find((it) => Math.hypot(x - it.x, z - it.z) <= it.radius + 1.5);
           if (near) {
             if (near.type === 'debris' && !gameState.repairs.debrisCleared) {
@@ -2152,7 +1788,6 @@
         }
 
         if (tool === 'plow') {
-          this.entities.triggerActionAnim('plant', 0.95);
           field.soilState = 'plowed';
           this.world.updateFieldsVisuals();
           this.ui.showToast(`🚜 تم حراثة وتسوية ${field.name}`);
@@ -2161,31 +1796,26 @@
           if (field.cropId) return this.ui.showToast('🌱 الحقل مزروع بالفعل.');
           const availSeed = Object.keys(gameState.inventory.seeds).find((k) => gameState.inventory.seeds[k] > 0);
           if (!availSeed) return this.ui.showToast('⚠️ لا تملك بذوراً! اشترِ بذوراً من متجر القرية.');
-          this.entities.triggerActionAnim('plant', 1.15);
           gameState.inventory.seeds[availSeed]--;
           field.cropId = availSeed;
           field.growth = 8;
           this.world.updateFieldsVisuals();
           this.ui.showToast(`🌱 تمت زراعة ${CROPS[availSeed].name}`);
         } else if (tool === 'water') {
-          this.entities.triggerActionAnim('water', 1.2);
           field.water = 100;
           this.world.updateFieldsVisuals();
           this.ui.showToast('💧 تم ري الحقل بالماء.');
         } else if (tool === 'fertilize') {
           if (gameState.inventory.goods.manure <= 0) return this.ui.showToast('⚠️ لا يوجد سماد في المخزون.');
-          this.entities.triggerActionAnim('plant', 1.0);
           gameState.inventory.goods.manure--;
           field.fertilized = true;
           this.ui.showToast('🧪 تم تسميد التربة لتسريع النمو!');
         } else if (tool === 'pesticide') {
-          this.entities.triggerActionAnim('water', 0.95);
           field.pests = false;
           this.world.updateFieldsVisuals();
           this.ui.showToast('🛡 تمت مكافحة الآفات بنجاح.');
         } else if (tool === 'harvest') {
           if (!field.cropId || field.growth < 95) return this.ui.showToast('⏳ المحصول لم ينضج بعد للحصاد.');
-          this.entities.triggerActionAnim('harvest', 1.15);
           const cropId = field.cropId;
           const yieldAmount = field.fertilized ? 6 : 4;
           gameState.inventory.crops[cropId] = (gameState.inventory.crops[cropId] || 0) + yieldAmount;
@@ -2202,9 +1832,7 @@
       interact(player) {
         if (player.inVehicle) {
           const v = player.inVehicle;
-          const nx = v.group.position.x + 2.4;
-          const nz = v.group.position.z;
-          player.pos.set(nx, this.world.getTerrainHeight(nx, nz), nz);
+          player.pos.set(v.group.position.x + 2.4, 0, v.group.position.z);
           player.inVehicle = null;
           sound.updateEngine(false, 0);
           this.ui.showToast('نزلت من المركبة.');
@@ -2355,16 +1983,12 @@
       }
     }
 
-    // =========================================================================
-    // واجهة المستخدم والتحكم باللوحة واللمس والخريطة المصغرة والنوافذ
-    // =========================================================================
     class UIController {
       constructor(world, entities, gameplay) {
         this.world = world;
         this.entities = entities;
         this.gameplay = gameplay;
         this.keys = {};
-        this.dpad = { forward: false, back: false, left: false, right: false };
         this.joystick = { x: 0, y: 0, active: false };
         this.camYaw = 0;
         this.camPitch = 0.35;
@@ -2381,43 +2005,10 @@
           this.keys[e.code] = true;
           if (e.code === 'KeyE') this.gameplay.interact(this.entities.player);
           if (e.code === 'KeyF') this.triggerActiveTool();
-          if (e.code === 'KeyQ') {
-            this.setTool('water');
-            this.triggerActiveTool();
-          }
-          if (e.code === 'KeyC' && !e.repeat) {
-            this.entities.player.crouching = !this.entities.player.crouching;
-            this.showToast(this.entities.player.crouching ? '🧎 وضع الانحناء مفعّل' : '🧍 وضع الوقوف');
-          }
-          if (e.code === 'KeyG' && !e.repeat) {
-            this.entities.player.carrying = !this.entities.player.carrying;
-            this.showToast(this.entities.player.carrying ? '🧺 حمل المحاصيل مفعّل' : 'تم إنزال المحاصيل');
-          }
         });
         window.addEventListener('keyup', (e) => {
           this.keys[e.code] = false;
         });
-
-        const bindDpadBtn = (id, dir) => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          btn.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.dpad[dir] = true;
-            btn.setPointerCapture(e.pointerId);
-          });
-          const release = () => {
-            this.dpad[dir] = false;
-          };
-          btn.addEventListener('pointerup', release);
-          btn.addEventListener('pointercancel', release);
-          btn.addEventListener('lostpointercapture', release);
-        };
-        bindDpadBtn('dpad-forward', 'forward');
-        bindDpadBtn('dpad-back', 'back');
-        bindDpadBtn('dpad-left', 'left');
-        bindDpadBtn('dpad-right', 'right');
 
         const canvas = document.getElementById('game-canvas');
         canvas.addEventListener('pointerdown', (e) => {
@@ -2451,7 +2042,7 @@
           const rect = joyZone.getBoundingClientRect();
           const cx = rect.left + rect.width / 2;
           const cy = rect.top + rect.height / 2;
-          const maxR = 32;
+          const maxR = 36;
           let dx = e.clientX - cx;
           let dy = e.clientY - cy;
           const dist = Math.hypot(dx, dy);
@@ -2477,29 +2068,8 @@
         mobSprint.addEventListener('pointerup', () => (this.keys['ShiftLeft'] = false));
 
         document.getElementById('mob-jump').addEventListener('click', () => (this.keys['Space'] = true));
-        document.getElementById('mob-crouch').addEventListener('click', () => {
-          this.entities.player.crouching = !this.entities.player.crouching;
-        });
-        document.getElementById('mob-carry').addEventListener('click', () => {
-          this.entities.player.carrying = !this.entities.player.carrying;
-        });
         document.getElementById('mob-use').addEventListener('click', () => this.triggerActiveTool());
         document.getElementById('mob-interact').addEventListener('click', () => this.gameplay.interact(this.entities.player));
-
-        document.getElementById('glb-file-input').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            this.entities.loadFarmerFromFile(file);
-            this.showToast(`✅ تم تحميل شخصية ${file.name}`);
-          }
-        });
-      }
-
-      setTool(toolId) {
-        document.querySelectorAll('.tool-btn').forEach((b) => {
-          b.classList.toggle('active', b.dataset.tool === toolId);
-        });
-        this.entities.setTool(toolId);
       }
 
       triggerActiveTool() {
@@ -2511,7 +2081,11 @@
 
       bindHUDButtons() {
         document.querySelectorAll('.tool-btn').forEach((btn) => {
-          btn.addEventListener('click', () => this.setTool(btn.dataset.tool));
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tool-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.entities.setTool(btn.dataset.tool);
+          });
         });
 
         document.querySelectorAll('.dock-btn').forEach((btn) => {
@@ -2559,7 +2133,7 @@
           title.textContent = '🎒 المخزون الشامل';
           body.innerHTML = this.renderBagHTML();
         } else if (modalId === 'modal-settings') {
-          title.textContent = '⚙️ الإعدادات والشخصية والحفظ';
+          title.textContent = '⚙️ الإعدادات والحفظ';
           body.innerHTML = this.renderSettingsHTML();
           this.bindSettingsActions(body);
         }
@@ -2872,14 +2446,6 @@
         return `
           <div class="grid-cards">
             <div class="card-item">
-              <h4>🧑‍🌾 نموذج الشخصية farmer(1).glb</h4>
-              <p>إعادة تحميل النموذج أو اختيار ملف .glb محلي.</p>
-              <div class="card-actions">
-                <button id="set-reload-farmer">إعادة تحميل</button>
-                <label for="glb-file-input" class="file-label-btn" style="flex:1;background:#2d5a7a;color:#fff;padding:7px 10px;font-size:0.8rem;">اختيار ملف</label>
-              </div>
-            </div>
-            <div class="card-item">
               <h4>🔊 الصوت والموسيقى</h4>
               <p>حالة الصوت: ${gameState.settings.muted ? 'مكتوم' : 'مُفعّل'}</p>
               <div class="card-actions"><button id="set-toggle-mute">${gameState.settings.muted ? 'تشغيل الصوت' : 'كتم الصوت'}</button></div>
@@ -2901,10 +2467,6 @@
       }
 
       bindSettingsActions(body) {
-        body.querySelector('#set-reload-farmer')?.addEventListener('click', () => {
-          this.entities.loadFarmerModel('farmer(1).glb');
-          this.showToast('🔄 جاري إعادة تحميل farmer(1).glb');
-        });
         body.querySelector('#set-toggle-mute')?.addEventListener('click', () => {
           gameState.settings.muted = !gameState.settings.muted;
           saveGame();
@@ -3030,31 +2592,20 @@
       }
     }
 
-    // =========================================================================
-    // تهيئة المشهد والعرض وحلقة اللعبة الرئيسية
-    // =========================================================================
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
-    roomEnv.dispose();
-    pmremGenerator.dispose();
-
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 500);
-    camera.position.set(0, 4, 7);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 320);
 
     const world = new FarmWorld(scene);
-    const entities = new EntityManager(scene, world);
+    const entities = new EntityManager(scene);
     const gameplay = new GameplayController(world, entities, null);
     const ui = new UIController(world, entities, gameplay);
     gameplay.ui = ui;
@@ -3071,7 +2622,7 @@
     carBody.position.y = 0.85;
     carBody.castShadow = true;
     arrivalCar.add(carBody);
-    arrivalCar.position.set(0, world.getTerrainHeight(0, -45), -45);
+    arrivalCar.position.set(0, 0, -45);
     arrivalCar.visible = false;
     scene.add(arrivalCar);
 
@@ -3079,7 +2630,7 @@
       mode = 'intro';
       cinematicTime = 0;
       arrivalCar.visible = true;
-      arrivalCar.position.set(0, world.getTerrainHeight(0, -42), -42);
+      arrivalCar.position.set(0, 0, -42);
       entities.player.group.visible = false;
       document.getElementById('start-screen').style.display = 'none';
       document.getElementById('cinematic-overlay').style.display = 'block';
@@ -3090,7 +2641,7 @@
     function finishIntroCinematic() {
       mode = 'play';
       arrivalCar.visible = false;
-      entities.player.pos.set(6, world.getTerrainHeight(6, 14), 14);
+      entities.player.pos.set(6, 0, 14);
       entities.player.group.visible = true;
       document.getElementById('cinematic-overlay').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
@@ -3152,45 +2703,11 @@
       return false;
     }
 
-    function resolveCameraObstacle(focus, desiredCam, minClearanceY) {
-      const toCam = desiredCam.clone().sub(focus);
-      const dist = toCam.length();
-      if (dist < 0.05) return desiredCam;
-      const dir = toCam.clone().divideScalar(dist);
-      const steps = 12;
-      for (let i = 1; i <= steps; i++) {
-        const t = (i / steps) * dist;
-        const sample = focus.clone().addScaledVector(dir, t);
-        const terrainAtSample = world.getTerrainHeight(sample.x, sample.z) + 0.55;
-        if (sample.y < terrainAtSample || checkCollision(sample.x, sample.z)) {
-          const safeDist = Math.max(1.6, ((i - 1) / steps) * dist);
-          const clamped = focus.clone().addScaledVector(dir, safeDist);
-          clamped.y = Math.max(minClearanceY, world.getTerrainHeight(clamped.x, clamped.z) + 0.65);
-          return clamped;
-        }
-      }
-      desiredCam.y = Math.max(minClearanceY, desiredCam.y);
-      return desiredCam;
-    }
-
     function updatePlayMovement(dt) {
       const p = entities.player;
-      const dpadFwd = (ui.dpad.forward ? 1 : 0) - (ui.dpad.back ? 1 : 0);
-      const dpadTurn = (ui.dpad.left ? 1 : 0) - (ui.dpad.right ? 1 : 0);
-
-      const forwardInput =
-        (ui.keys['KeyW'] || ui.keys['ArrowUp'] ? 1 : 0) -
-        (ui.keys['KeyS'] || ui.keys['ArrowDown'] ? 1 : 0) +
-        dpadFwd -
-        ui.joystick.y;
-
-      const turnInput =
-        (ui.keys['KeyA'] || ui.keys['ArrowLeft'] ? 1 : 0) -
-        (ui.keys['KeyD'] || ui.keys['ArrowRight'] ? 1 : 0) +
-        dpadTurn -
-        ui.joystick.x;
-
-      const isSprinting = !!ui.keys['ShiftLeft'] || !!ui.keys['ShiftRight'];
+      const forwardInput = (ui.keys['KeyW'] || ui.keys['ArrowUp'] ? 1 : 0) - (ui.keys['KeyS'] || ui.keys['ArrowDown'] ? 1 : 0) - ui.joystick.y;
+      const turnInput = (ui.keys['KeyA'] || ui.keys['ArrowLeft'] ? 1 : 0) - (ui.keys['KeyD'] || ui.keys['ArrowRight'] ? 1 : 0) - ui.joystick.x;
+      const isSprinting = !!ui.keys['ShiftLeft'];
 
       if (p.inVehicle) {
         const v = p.inVehicle;
@@ -3210,8 +2727,7 @@
           const nx = v.group.position.x + Math.sin(v.group.rotation.y) * v.speed * dt;
           const nz = v.group.position.z + Math.cos(v.group.rotation.y) * v.speed * dt;
           if (!checkCollision(nx, nz)) {
-            const ny = world.getTerrainHeight(nx, nz);
-            v.group.position.set(nx, ny, nz);
+            v.group.position.set(nx, 0, nz);
             v.stateRef.x = nx;
             v.stateRef.z = nz;
             v.stateRef.rotY = v.group.rotation.y;
@@ -3245,29 +2761,19 @@
           2.5 + ui.camPitch * 5.5,
           Math.cos(ui.camYaw) * (ui.camDist + 2.5)
         );
-        const safeVehCam = resolveCameraObstacle(
-          camTarget,
-          camTarget.clone().add(offset),
-          world.getTerrainHeight(v.group.position.x, v.group.position.z) + 0.8
-        );
-        camera.position.lerp(safeVehCam, 0.14);
+        camera.position.lerp(camTarget.clone().add(offset), 0.12);
         camera.lookAt(camTarget);
         return;
       }
 
       sound.updateEngine(false, 0);
       const moveMag = Math.min(1, Math.hypot(forwardInput, turnInput));
-      let isTurning = false;
-
       if (moveMag > 0.08) {
         const moveAngle = ui.camYaw + Math.atan2(-turnInput, -forwardInput);
-        const diff = Math.atan2(Math.sin(moveAngle - p.rotY), Math.cos(moveAngle - p.rotY));
-        p.rotY = THREE.MathUtils.lerp(p.rotY, p.rotY + diff, Math.min(1, dt * 10));
-        isTurning = Math.abs(diff) > 0.45 && moveMag < 0.3;
-
-        const baseSpeed = p.crouching ? 2.1 : p.carrying ? 3.8 : isSprinting ? 7.8 : 4.5;
-        const nx = p.pos.x + Math.sin(moveAngle) * baseSpeed * moveMag * dt;
-        const nz = p.pos.z + Math.cos(moveAngle) * baseSpeed * moveMag * dt;
+        p.rotY = moveAngle;
+        const speed = isSprinting ? 7.8 : 4.5;
+        const nx = p.pos.x + Math.sin(moveAngle) * speed * moveMag * dt;
+        const nz = p.pos.z + Math.cos(moveAngle) * speed * moveMag * dt;
         if (!checkCollision(nx, nz)) {
           p.pos.x = nx;
           p.pos.z = nz;
@@ -3280,7 +2786,6 @@
         }
       }
 
-      const groundY = world.getTerrainHeight(p.pos.x, p.pos.z);
       if (ui.keys['Space'] && p.onGround) {
         p.velY = 6.2;
         p.onGround = false;
@@ -3288,22 +2793,21 @@
       }
       p.velY -= 16 * dt;
       p.pos.y += p.velY * dt;
-      if (p.pos.y <= groundY) {
-        p.pos.y = groundY;
+      if (p.pos.y <= 0) {
+        p.pos.y = 0;
         p.velY = 0;
         p.onGround = true;
       }
 
-      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting, isTurning);
+      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting);
 
       const focus = p.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
       const desiredCam = new THREE.Vector3(
         focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist,
-        Math.max(groundY + 0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
+        Math.max(0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
         focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist
       );
-      const safeCam = resolveCameraObstacle(focus, desiredCam, groundY + 0.8);
-      camera.position.lerp(safeCam, 0.16);
+      camera.position.lerp(desiredCam, 0.16);
       camera.lookAt(focus);
     }
 
@@ -3320,18 +2824,17 @@
       } else if (mode === 'intro') {
         cinematicTime += dt;
         if (cinematicTime < 6.5) {
-          const cz = -42 + (cinematicTime / 6.5) * 54;
-          arrivalCar.position.set(0, world.getTerrainHeight(0, cz), cz);
-          camera.position.set(arrivalCar.position.x + 6, arrivalCar.position.y + 3.2, arrivalCar.position.z - 7);
-          camera.lookAt(arrivalCar.position.x, arrivalCar.position.y + 1.2, arrivalCar.position.z + 4);
+          arrivalCar.position.z = -42 + (cinematicTime / 6.5) * 54;
+          camera.position.set(arrivalCar.position.x + 6, 3.2, arrivalCar.position.z - 7);
+          camera.lookAt(arrivalCar.position.x, 1.2, arrivalCar.position.z + 4);
         } else if (cinematicTime < 13.5) {
           entities.player.group.visible = true;
-          entities.player.pos.set(4, world.getTerrainHeight(4, 13), 13);
+          entities.player.pos.set(4, 0, 13);
           entities.player.rotY = Math.PI;
           entities.updatePlayerVisuals(dt, false, false);
           document.getElementById('cinematic-text').textContent =
             '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
-          camera.position.set(9, entities.player.pos.y + 2.6, 18);
+          camera.position.set(9, 2.6, 18);
           camera.lookAt(-2, 2, 4);
         } else {
           finishIntroCinematic();
@@ -3339,11 +2842,11 @@
       } else if (mode === 'ending') {
         cinematicTime += dt;
         entities.player.group.visible = true;
-        entities.player.pos.set(12, world.getTerrainHeight(12, 13), 13);
+        entities.player.pos.set(12, 0, 13);
         entities.updatePlayerVisuals(dt, false, false);
         const angle = cinematicTime * 0.35;
-        camera.position.set(12 + Math.cos(angle) * 14, entities.player.pos.y + 5.5, 13 + Math.sin(angle) * 14);
-        camera.lookAt(12, entities.player.pos.y + 2.2, 8);
+        camera.position.set(12 + Math.cos(angle) * 14, 5.5, 13 + Math.sin(angle) * 14);
+        camera.lookAt(12, 2.2, 8);
         if (cinematicTime > 12) {
           mode = 'play';
           document.getElementById('cinematic-overlay').style.display = 'none';
@@ -3366,7 +2869,6 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     });
 
     animate();
