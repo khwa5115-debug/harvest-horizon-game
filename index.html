@@ -606,7 +606,7 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const CROPS = {
       wheat:     { id: 'wheat',     name: 'القمح',    seedCost: 20,  basePrice: 65,  growTime: 36, color: 0xd9a74a, height: 1.05 },
@@ -854,6 +854,352 @@
 
     const sound = new SoundEngine();
 
+    function createWovenOrFabricTexture(baseHex, accentHex, repeatX = 4, repeatY = 4) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 256; i += 6) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(256, i);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 256);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // بناء شخصية المزارع المطابقة للصورة بأسلوب واقعي (خامات قماش وجلد وقش + مفاصل متحركة)
+    function createRealisticStyledFarmer() {
+      const root = new THREE.Group();
+      const rig = new THREE.Group();
+      root.add(rig);
+
+      const strawTex = createWovenOrFabricTexture('#cfa04a', 'rgba(92,58,20,0.22)', 8, 6);
+      const shirtTex = createWovenOrFabricTexture('#cdd6ad', 'rgba(70,90,50,0.08)', 3, 3);
+      const denimTex = createWovenOrFabricTexture('#5b7c99', 'rgba(220,235,250,0.12)', 3, 4);
+      const leatherTex = createWovenOrFabricTexture('#6d4327', 'rgba(35,18,8,0.16)', 2, 2);
+
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe3ad88,
+        roughness: 0.56,
+        metalness: 0.0,
+        clearcoat: 0.08,
+        clearcoatRoughness: 0.65
+      });
+
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: 0x463022,
+        roughness: 0.72,
+        metalness: 0.04
+      });
+
+      const strawMat = new THREE.MeshStandardMaterial({
+        map: strawTex,
+        roughness: 0.82,
+        metalness: 0.02
+      });
+
+      const shirtMat = new THREE.MeshPhysicalMaterial({
+        map: shirtTex,
+        roughness: 0.85,
+        metalness: 0.02,
+        sheen: 0.3,
+        sheenRoughness: 0.75,
+        sheenColor: new THREE.Color(0xeef5dc)
+      });
+
+      const overallsMat = new THREE.MeshPhysicalMaterial({
+        map: denimTex,
+        roughness: 0.86,
+        metalness: 0.03,
+        sheen: 0.25,
+        sheenRoughness: 0.8
+      });
+
+      const leatherMat = new THREE.MeshStandardMaterial({
+        map: leatherTex,
+        color: 0x734729,
+        roughness: 0.54,
+        metalness: 0.08
+      });
+
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xc99a38,
+        roughness: 0.32,
+        metalness: 0.82
+      });
+
+      const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.25 });
+      const pupilMat = new THREE.MeshStandardMaterial({ color: 0x382012, roughness: 0.2 });
+
+      // الحوض والبنطال الأوفرول
+      const pelvis = new THREE.Group();
+      pelvis.position.set(0, 0.84, 0);
+      rig.add(pelvis);
+
+      const hipBlock = new THREE.Mesh(new THREE.CapsuleGeometry(0.185, 0.14, 8, 16), overallsMat);
+      hipBlock.scale.set(1.18, 0.9, 0.85);
+      pelvis.add(hipBlock);
+
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.22, 0.065, 20), leatherMat);
+      belt.position.y = 0.08;
+      pelvis.add(belt);
+
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.03), brassMat);
+      buckle.position.set(0, 0.08, 0.215);
+      pelvis.add(buckle);
+
+      // الجذع والقميص الأخضر الفاتح + صدرية الأوفرول الزرقاء
+      const torso = new THREE.Group();
+      torso.position.y = 0.1;
+      pelvis.add(torso);
+
+      const shirtTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.185, 0.3, 8, 16), shirtMat);
+      shirtTorso.position.y = 0.22;
+      shirtTorso.scale.set(1.15, 0.96, 0.84);
+      torso.add(shirtTorso);
+
+      const bibFront = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.06), overallsMat);
+      bibFront.position.set(0, 0.22, 0.155);
+      torso.add(bibFront);
+
+      const bibBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.06), overallsMat);
+      bibBack.position.set(0, 0.22, -0.155);
+      torso.add(bibBack);
+
+      [-0.12, 0.12].forEach((sx) => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.34), overallsMat);
+        strap.position.set(sx, 0.24, 0);
+        strap.rotation.x = 0.08;
+        torso.add(strap);
+
+        const button = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 12), brassMat);
+        button.rotation.x = Math.PI / 2;
+        button.position.set(sx, 0.12, 0.188);
+        torso.add(button);
+      });
+
+      // الرقبة والرأس والشارب والحواجب والقبعة القشية
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.09, 14), skinMat);
+      neck.position.y = 0.48;
+      torso.add(neck);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 0.63;
+      torso.add(headGroup);
+
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 24), skinMat);
+      headMesh.scale.set(0.98, 1.04, 0.96);
+      headGroup.add(headMesh);
+
+      const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.166, 20, 20), hairMat);
+      backHair.position.set(0, 0.01, -0.02);
+      backHair.scale.set(0.98, 1.02, 0.95);
+      headGroup.add(backHair);
+
+      [-0.155, 0.155].forEach((ex) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), skinMat);
+        ear.position.set(ex, -0.01, 0.01);
+        ear.scale.set(0.65, 1.15, 0.85);
+        headGroup.add(ear);
+      });
+
+      [-0.055, 0.055].forEach((xEye) => {
+        const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 14), eyeWhiteMat);
+        eyeWhite.position.set(xEye, 0.015, 0.142);
+        headGroup.add(eyeWhite);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 12), pupilMat);
+        pupil.position.set(xEye, 0.015, 0.162);
+        headGroup.add(pupil);
+
+        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.042, 6, 10), hairMat);
+        brow.rotation.z = Math.PI / 2;
+        brow.position.set(xEye, 0.062, 0.146);
+        headGroup.add(brow);
+      });
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), skinMat);
+      nose.position.set(0, -0.015, 0.165);
+      nose.scale.set(1.05, 0.9, 1.15);
+      headGroup.add(nose);
+
+      // شارب المزارع المميز
+      const mustacheLeft = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.055, 6, 10), hairMat);
+      mustacheLeft.rotation.z = Math.PI / 2.2;
+      mustacheLeft.position.set(-0.032, -0.055, 0.155);
+      headGroup.add(mustacheLeft);
+
+      const mustacheRight = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.055, 6, 10), hairMat);
+      mustacheRight.rotation.z = -Math.PI / 2.2;
+      mustacheRight.position.set(0.032, -0.055, 0.155);
+      headGroup.add(mustacheRight);
+
+      // قبعة القش ذات الحافة العريضة والشريط البني
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.024, 28), strawMat);
+      hatBrim.position.y = 0.115;
+      hatBrim.rotation.x = 0.04;
+      headGroup.add(hatBrim);
+
+      const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.165, 0.12, 22), strawMat);
+      hatCrown.position.y = 0.175;
+      headGroup.add(hatCrown);
+
+      const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.171, 0.026, 22), leatherMat);
+      hatBand.position.y = 0.13;
+      headGroup.add(hatBand);
+
+      // الذراعان بأكمام مطوية وكفان واقعيان
+      function createArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.24, 0.37, 0);
+        torso.add(shoulder);
+
+        const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.12, 6, 12), shirtMat);
+        sleeve.position.y = -0.08;
+        shoulder.add(sleeve);
+
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.064, 0.045, 14), shirtMat);
+        cuff.position.y = -0.15;
+        shoulder.add(cuff);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.17;
+        shoulder.add(elbow);
+
+        const foreArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.17, 6, 12), skinMat);
+        foreArm.position.y = -0.11;
+        elbow.add(foreArm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), skinMat);
+        hand.scale.set(0.9, 1.15, 0.78);
+        hand.position.y = -0.23;
+        elbow.add(hand);
+
+        return { shoulder, elbow, hand };
+      }
+
+      const leftArm = createArm(-1);
+      const rightArm = createArm(1);
+
+      // الساقان بالدنيم الأزرق مع ثنية وحذاء جلدي بني
+      function createLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.105, -0.02, 0);
+        pelvis.add(hip);
+
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.24, 6, 12), overallsMat);
+        thigh.position.y = -0.18;
+        hip.add(thigh);
+
+        const knee = new THREE.Group();
+        knee.position.y = -0.37;
+        hip.add(knee);
+
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.24, 6, 12), overallsMat);
+        shin.position.y = -0.16;
+        knee.add(shin);
+
+        const turnUp = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.074, 0.065, 16), overallsMat);
+        turnUp.position.y = -0.29;
+        knee.add(turnUp);
+
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.115, 0.25), leatherMat);
+        boot.position.set(0, -0.39, 0.04);
+        knee.add(boot);
+
+        return { hip, knee, boot };
+      }
+
+      const leftLeg = createLeg(-1);
+      const rightLeg = createLeg(1);
+
+      root.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      let phase = 0;
+
+      function update(dt, state = 'idle', speedFactor = 1) {
+        phase += dt * (state === 'run' ? 13 : state === 'walk' ? 8 : 2.2) * speedFactor;
+        const s = Math.sin(phase);
+        const c = Math.cos(phase);
+
+        pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, state === 'crouch' ? 0.64 : 0.84, 0.2);
+        torso.rotation.x = THREE.MathUtils.lerp(torso.rotation.x, 0, 0.2);
+        torso.rotation.y = THREE.MathUtils.lerp(torso.rotation.y, 0, 0.2);
+
+        if (state === 'idle') {
+          pelvis.position.y = 0.84 + Math.sin(phase) * 0.01;
+          torso.rotation.x = 0.02 + Math.sin(phase) * 0.012;
+          leftArm.shoulder.rotation.x = -0.05 + Math.sin(phase) * 0.025;
+          rightArm.shoulder.rotation.x = -0.05 - Math.sin(phase) * 0.025;
+          leftArm.elbow.rotation.x = -0.2;
+          rightArm.elbow.rotation.x = -0.2;
+          leftLeg.hip.rotation.x = 0;
+          rightLeg.hip.rotation.x = 0;
+          leftLeg.knee.rotation.x = 0;
+          rightLeg.knee.rotation.x = 0;
+        } else if (state === 'walk' || state === 'run') {
+          const swing = state === 'run' ? 0.92 : 0.52;
+          const kneeBend = state === 'run' ? 0.82 : 0.42;
+          pelvis.position.y = (state === 'run' ? 0.82 : 0.84) + Math.abs(c) * (state === 'run' ? 0.06 : 0.03);
+          torso.rotation.x = state === 'run' ? 0.16 : 0.06;
+          torso.rotation.y = s * 0.07;
+
+          leftLeg.hip.rotation.x = s * swing;
+          rightLeg.hip.rotation.x = -s * swing;
+          leftLeg.knee.rotation.x = Math.max(0, -c) * kneeBend;
+          rightLeg.knee.rotation.x = Math.max(0, c) * kneeBend;
+
+          leftArm.shoulder.rotation.x = -s * swing * 0.78;
+          rightArm.shoulder.rotation.x = s * swing * 0.78;
+          leftArm.elbow.rotation.x = -0.32 - Math.max(0, c) * 0.3;
+          rightArm.elbow.rotation.x = -0.32 - Math.max(0, -c) * 0.3;
+        } else if (state === 'jump') {
+          pelvis.position.y = 0.9;
+          torso.rotation.x = -0.06;
+          leftLeg.hip.rotation.x = -0.4;
+          rightLeg.hip.rotation.x = 0.22;
+          leftLeg.knee.rotation.x = 0.6;
+          rightLeg.knee.rotation.x = 0.32;
+          leftArm.shoulder.rotation.x = -0.65;
+          rightArm.shoulder.rotation.x = -0.65;
+        } else {
+          pelvis.position.y = 0.74;
+          torso.rotation.x = 0.25 + Math.abs(s) * 0.1;
+          rightArm.shoulder.rotation.x = -0.55 + s * 0.45;
+          leftArm.shoulder.rotation.x = -0.4 + c * 0.25;
+        }
+      }
+
+      return { root, update };
+    }
+
     class FarmWorld {
       constructor(scene) {
         this.scene = scene;
@@ -878,21 +1224,21 @@
 
       getTerrainHeight(x, z) {
         const distFromCenter = Math.hypot(x, z);
-        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 26, 95);
-        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.4;
-        const wave2 = Math.sin((x + z) * 0.11) * 0.55;
+        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 28, 96);
+        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.2;
+        const wave2 = Math.sin((x + z) * 0.11) * 0.45;
         const riverDist = Math.abs(z - 42);
         const riverCarve = riverDist < 12 ? -1.4 * (1 - riverDist / 12) : 0;
         return (wave1 + wave2) * flatMask + riverCarve;
       }
 
       setupLightingAndSky() {
-        this.scene.background = new THREE.Color(0xcbd5c8);
-        this.scene.fog = new THREE.FogExp2(0xc7d1c3, 0.0085);
-        this.hemiLight = new THREE.HemisphereLight(0xf7f5e8, 0x46542b, 1.15);
+        this.scene.background = new THREE.Color(0xbcd1de);
+        this.scene.fog = new THREE.FogExp2(0xc4d4c7, 0.0075);
+        this.hemiLight = new THREE.HemisphereLight(0xfaf8ee, 0x4b632d, 1.2);
         this.scene.add(this.hemiLight);
 
-        this.sunLight = new THREE.DirectionalLight(0xfff1d0, 2.5);
+        this.sunLight = new THREE.DirectionalLight(0xfff2d6, 2.55);
         this.sunLight.position.set(45, 55, 50);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(2048, 2048);
@@ -925,19 +1271,37 @@
         return tex;
       }
 
+      createRealisticGrassTuftGeometry() {
+        const blades = [];
+        const bladeCount = 5;
+        for (let i = 0; i < bladeCount; i++) {
+          const angle = (i / bladeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+          const dist = 0.04 + Math.random() * 0.08;
+          const lean = 0.16 + Math.random() * 0.24;
+          const h = 0.45 + Math.random() * 0.45;
+          const geo = new THREE.ConeGeometry(0.032, h, 3);
+          geo.translate(0, h / 2, 0);
+          geo.rotateZ(lean);
+          geo.rotateY(angle);
+          geo.translate(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+          blades.push(geo);
+        }
+        return blades;
+      }
+
       buildTerrainAndRiver() {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#6b6d3b';
+        ctx.fillStyle = '#5c7834';
         ctx.fillRect(0, 0, 512, 512);
 
-        for (let i = 0; i < 6000; i++) {
+        for (let i = 0; i < 7000; i++) {
           const px = Math.random() * 512;
           const py = Math.random() * 512;
-          const r = 1 + Math.random() * 3.5;
-          const tones = ['#57592d', '#7c7e44', '#4a4725', '#88854b'];
+          const r = 1 + Math.random() * 4;
+          const tones = ['#4d662b', '#6d8a3e', '#7d8c45', '#435925'];
           ctx.fillStyle = tones[i % tones.length];
           ctx.beginPath();
           ctx.arc(px, py, r, 0, Math.PI * 2);
@@ -946,7 +1310,7 @@
 
         const groundTex = new THREE.CanvasTexture(canvas);
         groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-        groundTex.repeat.set(36, 36);
+        groundTex.repeat.set(42, 42);
         groundTex.colorSpace = THREE.SRGBColorSpace;
 
         const groundGeo = new THREE.PlaneGeometry(340, 340, 128, 128);
@@ -963,14 +1327,14 @@
           groundGeo,
           new THREE.MeshStandardMaterial({
             map: groundTex,
-            roughness: 0.94,
+            roughness: 0.92,
             metalness: 0.02
           })
         );
         ground.receiveShadow = true;
         this.scene.add(ground);
 
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x6b604e, roughness: 0.95 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x73634e, roughness: 0.95 });
         const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(7, 150), roadMat);
         mainRoad.rotation.x = -Math.PI / 2;
         mainRoad.position.set(0, 0.05, 55);
@@ -1005,9 +1369,9 @@
 
       buildFarmCompound() {
         const houseGroup = new THREE.Group();
-        houseGroup.position.set(12, 0, 8);
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.85 });
-        const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a2e22, roughness: 0.7 });
+        houseGroup.position.set(12, this.getTerrainHeight(12, 8), 8);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xd4cab8, roughness: 0.85 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x873425, roughness: 0.7 });
 
         const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 7), wallMat);
         body.position.y = 2.1;
@@ -1027,8 +1391,8 @@
         this.interactables.push({ id: 'house', type: 'house', label: 'منزل المزرعة', x: 12, z: 12.8, radius: 3.5 });
 
         const barnGroup = new THREE.Group();
-        barnGroup.position.set(-14, 0, 14);
-        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.8 });
+        barnGroup.position.set(-14, this.getTerrainHeight(-14, 14), 14);
+        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x943127, roughness: 0.8 });
         const barnBack = new THREE.Mesh(new THREE.BoxGeometry(12, 4.6, 0.5), barnWallMat);
         barnBack.position.set(0, 2.3, 4.5);
         barnBack.castShadow = true;
@@ -1057,6 +1421,7 @@
         this.interactables.push({ id: 'barn', type: 'barn', label: 'الحظيرة ومخزن الحبوب', x: -14, z: 10, radius: 4.5 });
 
         const fenceGroup = new THREE.Group();
+        fenceGroup.position.y = this.getTerrainHeight(12, 2);
         const fenceMat = new THREE.MeshStandardMaterial({ color: 0x6b4b32, roughness: 0.85 });
         for (let i = -8; i <= 8; i += 2) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.18), fenceMat);
@@ -1073,8 +1438,10 @@
         const debrisGroup = new THREE.Group();
         const debrisMat = new THREE.MeshStandardMaterial({ color: 0x4d4338, roughness: 0.95 });
         for (let i = 0; i < 8; i++) {
+          const dx = -2 + (i % 4) * 2.5;
+          const dz = 2 + Math.floor(i / 4) * 3;
           const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65), debrisMat);
-          rock.position.set(-2 + (i % 4) * 2.5, 0.4, 2 + Math.floor(i / 4) * 3);
+          rock.position.set(dx, this.getTerrainHeight(dx, dz) + 0.35, dz);
           rock.castShadow = true;
           debrisGroup.add(rock);
         }
@@ -1099,7 +1466,7 @@
         const soilTex = this.createProceduralTexture('#4a3523', '#332215', 8);
         gameState.fields.forEach((field) => {
           const group = new THREE.Group();
-          group.position.set(field.x, 0.04, field.z);
+          group.position.set(field.x, this.getTerrainHeight(field.x, field.z) + 0.04, field.z);
 
           const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, color: 0x6b5642, roughness: 0.95 });
           const soilMesh = new THREE.Mesh(new THREE.PlaneGeometry(field.width, field.depth), soilMat);
@@ -1194,11 +1561,12 @@
         ];
 
         buildings.forEach((b) => {
+          const by = this.getTerrainHeight(b.x, b.z);
           const mesh = new THREE.Mesh(
             new THREE.BoxGeometry(b.w, 5.2, b.d),
             new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.75 })
           );
-          mesh.position.set(b.x, 2.6, b.z);
+          mesh.position.set(b.x, by + 2.6, b.z);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           this.scene.add(mesh);
@@ -1207,7 +1575,7 @@
             new THREE.BoxGeometry(b.w + 0.8, 0.5, b.d + 0.8),
             new THREE.MeshStandardMaterial({ color: 0x2b2d2f, roughness: 0.6 })
           );
-          roof.position.set(b.x, 5.4, b.z);
+          roof.position.set(b.x, by + 5.4, b.z);
           this.scene.add(roof);
 
           this.addBoxCollider(b.x, b.z, b.w + 0.4, b.d + 0.4, b.label);
@@ -1237,7 +1605,7 @@
         const tier3Geo = new THREE.ConeGeometry(1.35, 3.2, 7);
         tier3Geo.translate(0, 10.2, 0);
 
-        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3b5927, roughness: 0.84 });
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3d6328, roughness: 0.82 });
 
         const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
         const tiers1 = new THREE.InstancedMesh(tier1Geo, foliageMat, treeCount);
@@ -1273,29 +1641,54 @@
         trunks.count = tiers1.count = tiers2.count = tiers3.count = placed;
         this.scene.add(trunks, tiers1, tiers2, tiers3);
 
-        const grassCount = 7500;
-        const bladeGeo = new THREE.ConeGeometry(0.065, 0.72, 3);
-        bladeGeo.translate(0, 0.36, 0);
-        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7c8f3b, roughness: 0.86 });
-        const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
-        grassInst.receiveShadow = true;
+        const tuftCount = 4200;
+        const tuftBlades = this.createRealisticGrassTuftGeometry();
+        const grassColors = [
+          new THREE.Color(0x6c8f35),
+          new THREE.Color(0x7ea33e),
+          new THREE.Color(0x577529),
+          new THREE.Color(0x8da845)
+        ];
 
-        const grassColors = [new THREE.Color(0x768a38), new THREE.Color(0x8d9942), new THREE.Color(0x5d732b)];
-        for (let i = 0; i < grassCount; i++) {
-          const gx = (Math.random() - 0.5) * 140;
-          const gz = (Math.random() - 0.5) * 140;
-          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) { i--; continue; }
+        const tuftMeshes = tuftBlades.map((geo) => {
+          const inst = new THREE.InstancedMesh(
+            geo,
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }),
+            tuftCount
+          );
+          inst.receiveShadow = true;
+          this.scene.add(inst);
+          return inst;
+        });
+
+        let gPlaced = 0;
+        for (let attempt = 0; attempt < tuftCount * 2 && gPlaced < tuftCount; attempt++) {
+          const gx = (Math.random() - 0.5) * 145;
+          const gz = (Math.random() - 0.5) * 145;
+          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) continue;
+
           const gy = this.getTerrainHeight(gx, gz);
-          const hScale = 0.55 + Math.random() * 1.15;
-          dummy.position.set(gx, gy - 0.04, gz);
-          dummy.scale.set(0.8 + Math.random() * 0.6, hScale, 0.8 + Math.random() * 0.6);
-          dummy.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.25);
+          const scaleXZ = 0.85 + Math.random() * 0.75;
+          const scaleY = 0.65 + Math.random() * 1.1;
+          const rotY = Math.random() * Math.PI * 2;
+          const col = grassColors[gPlaced % grassColors.length];
+
+          dummy.position.set(gx, gy - 0.02, gz);
+          dummy.scale.set(scaleXZ, scaleY, scaleXZ);
+          dummy.rotation.set((Math.random() - 0.5) * 0.14, rotY, (Math.random() - 0.5) * 0.14);
           dummy.updateMatrix();
-          grassInst.setMatrixAt(i, dummy.matrix);
-          grassInst.setColorAt(i, grassColors[i % grassColors.length]);
+
+          tuftMeshes.forEach((inst) => {
+            inst.setMatrixAt(gPlaced, dummy.matrix);
+            inst.setColorAt(gPlaced, col);
+          });
+          gPlaced++;
         }
-        if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
-        this.scene.add(grassInst);
+
+        tuftMeshes.forEach((inst) => {
+          inst.count = gPlaced;
+          if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        });
 
         const rockCount = 65;
         const rockGeo = new THREE.DodecahedronGeometry(0.9, 1);
@@ -1316,18 +1709,23 @@
         }
         this.scene.add(rocks);
 
-        const flowerCount = 450;
+        const flowerCount = 550;
         const flowerGeo = new THREE.DodecahedronGeometry(0.11, 0);
-        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xb8b5e8, roughness: 0.6 });
+        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
         const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
-        const flowerColors = [new THREE.Color(0xb8b5e8), new THREE.Color(0xe8df9b), new THREE.Color(0xd996b5)];
+        const flowerColors = [
+          new THREE.Color(0xf7f5eb),
+          new THREE.Color(0xe85a4f),
+          new THREE.Color(0xf5cb5c),
+          new THREE.Color(0xb8b5e8)
+        ];
 
         for (let i = 0; i < flowerCount; i++) {
-          const fx = (Math.random() - 0.5) * 110;
-          const fz = (Math.random() - 0.5) * 110;
+          const fx = (Math.random() - 0.5) * 115;
+          const fz = (Math.random() - 0.5) * 115;
           const fy = this.getTerrainHeight(fx, fz);
-          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.35, fz);
-          dummy.scale.setScalar(0.7 + Math.random() * 0.8);
+          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.3, fz);
+          dummy.scale.setScalar(0.75 + Math.random() * 0.75);
           dummy.rotation.set(0, Math.random() * Math.PI, 0);
           dummy.updateMatrix();
           flowers.setMatrixAt(i, dummy.matrix);
@@ -1375,7 +1773,7 @@
         const isGoldenHour = (t >= 5.5 && t <= 8.0) || (t >= 17.0 && t <= 19.2);
 
         const skyColor = new THREE.Color(0x0c1424).lerp(
-          new THREE.Color(isGoldenHour ? 0xe0a96d : 0xc7d1c3),
+          new THREE.Color(isGoldenHour ? 0xe0a96d : 0xc4d4c7),
           dayFactor
         );
         if (gameState.weatherId === 'rain' || gameState.weatherId === 'storm') {
@@ -1384,9 +1782,9 @@
         this.scene.background.copy(skyColor);
         this.scene.fog.color.copy(skyColor);
 
-        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.4);
-        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff1d0);
-        this.hemiLight.intensity = 0.35 + dayFactor * 0.8;
+        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.5);
+        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff2d6);
+        this.hemiLight.intensity = 0.35 + dayFactor * 0.85;
 
         const isRaining = gameState.weatherId === 'rain' || gameState.weatherId === 'storm';
         this.rainSystem.visible = isRaining;
@@ -1411,30 +1809,28 @@
     }
 
     class EntityManager {
-      constructor(scene) {
+      constructor(scene, world) {
         this.scene = scene;
+        this.world = world;
+        this.farmerRig = createRealisticStyledFarmer();
+
         this.player = {
           group: new THREE.Group(),
-          model: null,
-          mixer: null,
-          actions: {},
-          hasRig: false,
-          hasAnimations: false,
-          pos: new THREE.Vector3(6, 0, 14),
+          model: this.farmerRig.root,
+          pos: new THREE.Vector3(6, this.world.getTerrainHeight(6, 14), 14),
           velY: 0,
           onGround: true,
           rotY: Math.PI,
           currentTool: 'hand',
           toolMesh: null,
-          inVehicle: null,
-          walkCycle: 0
+          inVehicle: null
         };
 
         this.vehicles = [];
         this.animalMeshes = new Map();
         this.scene.add(this.player.group);
+        this.player.group.add(this.farmerRig.root);
         this.createHeldToolMesh();
-        this.loadFarmerModel();
         this.syncVehicles();
         this.syncAnimals();
       }
@@ -1452,82 +1848,10 @@
         );
         head.position.set(0, 0.25, 0.45);
         toolGroup.add(handle, head);
-        toolGroup.position.set(0.38, 1.05, 0.25);
+        toolGroup.position.set(0.36, 0.92, 0.22);
         toolGroup.visible = false;
         this.player.group.add(toolGroup);
         this.player.toolMesh = toolGroup;
-      }
-
-      loadFarmerModel() {
-        const loader = new GLTFLoader();
-        loader.load(
-          './assets/models/farmer.glb',
-          (gltf) => {
-            const model = gltf.scene;
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            box.getSize(size);
-            const scale = size.y > 0.01 ? 1.8 / size.y : 1;
-            model.scale.setScalar(scale);
-
-            const scaledBox = new THREE.Box3().setFromObject(model);
-            model.position.y = -scaledBox.min.y;
-
-            let boneCount = 0;
-            let skinnedCount = 0;
-            model.traverse((child) => {
-              if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-              if (child.isBone) boneCount++;
-              if (child.isSkinnedMesh) skinnedCount++;
-            });
-
-            this.player.hasRig = boneCount > 0 || skinnedCount > 0;
-            this.player.hasAnimations = Array.isArray(gltf.animations) && gltf.animations.length > 0;
-            this.player.model = model;
-            this.player.group.add(model);
-
-            if (this.player.hasAnimations) {
-              this.player.mixer = new THREE.AnimationMixer(model);
-              gltf.animations.forEach((clip) => {
-                this.player.actions[clip.name.toLowerCase()] = this.player.mixer.clipAction(clip);
-              });
-            } else {
-              console.warn('[FARMER.GLB] لا توجد حركات مدمجة في النموذج؛ يُستخدم تحريك مؤقت حتى توفر نموذج Rigged متحرك.');
-            }
-          },
-          undefined,
-          () => this.buildFallbackFarmer()
-        );
-      }
-
-      buildFallbackFarmer() {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.28, 0.85, 6, 12),
-          new THREE.MeshStandardMaterial({ color: 0x2c4c6e, roughness: 0.7 })
-        );
-        body.position.y = 0.9;
-        body.castShadow = true;
-
-        const head = new THREE.Mesh(
-          new THREE.SphereGeometry(0.22, 12, 12),
-          new THREE.MeshStandardMaterial({ color: 0xe0b189, roughness: 0.6 })
-        );
-        head.position.y = 1.62;
-        head.castShadow = true;
-
-        const hat = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14),
-          new THREE.MeshStandardMaterial({ color: 0xc99c49, roughness: 0.8 })
-        );
-        hat.position.y = 1.8;
-        g.add(body, head, hat);
-
-        this.player.model = g;
-        this.player.group.add(g);
       }
 
       setTool(toolId) {
@@ -1544,7 +1868,9 @@
         gameState.ownedVehicles.forEach((savedV, idx) => {
           const spec = VEHICLES_CATALOG.find((c) => c.id === savedV.id) || VEHICLES_CATALOG[0];
           const group = new THREE.Group();
-          group.position.set(savedV.x ?? -6 - idx * 4.5, 0, savedV.z ?? 6);
+          const vx = savedV.x ?? -6 - idx * 4.5;
+          const vz = savedV.z ?? 6;
+          group.position.set(vx, this.world.getTerrainHeight(vx, vz), vz);
           group.rotation.y = savedV.rotY ?? 0;
 
           const bodyLen = spec.type === 'truck' || spec.type === 'harvester' ? 4.4 : 3.2;
@@ -1630,7 +1956,7 @@
 
           const x = -14 + (Math.random() - 0.5) * 9;
           const z = 14 + (Math.random() - 0.5) * 6;
-          group.position.set(x, 0, z);
+          group.position.set(x, this.world.getTerrainHeight(x, z), z);
           this.scene.add(group);
 
           this.animalMeshes.set(animal.uid, { group, targetX: x, targetZ: z, timer: Math.random() * 4 });
@@ -1649,8 +1975,9 @@
           const dz = obj.targetZ - obj.group.position.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 0.25) {
-            obj.group.position.x += (dx / dist) * 0.9 * dt;
-            obj.group.position.z += (dz / dist) * 0.9 * dt;
+            const nx = obj.group.position.x + (dx / dist) * 0.9 * dt;
+            const nz = obj.group.position.z + (dz / dist) * 0.9 * dt;
+            obj.group.position.set(nx, this.world.getTerrainHeight(nx, nz), nz);
             obj.group.rotation.y = Math.atan2(dx, dz);
           }
         });
@@ -1665,18 +1992,13 @@
         this.player.group.position.copy(this.player.pos);
         this.player.group.rotation.y = this.player.rotY;
 
-        if (this.player.mixer) {
-          this.player.mixer.update(dt);
-        } else if (this.player.model) {
-          if (isMoving) {
-            this.player.walkCycle += dt * (isSprinting ? 14 : 9);
-            this.player.model.position.y = Math.abs(Math.sin(this.player.walkCycle)) * 0.08;
-            this.player.model.rotation.z = Math.sin(this.player.walkCycle) * 0.05;
-          } else {
-            this.player.model.position.y = 0;
-            this.player.model.rotation.z = 0;
-          }
+        let animState = 'idle';
+        if (!this.player.onGround) {
+          animState = 'jump';
+        } else if (isMoving) {
+          animState = isSprinting ? 'run' : 'walk';
         }
+        this.farmerRig.update(dt, animState, 1);
       }
     }
 
@@ -1832,7 +2154,9 @@
       interact(player) {
         if (player.inVehicle) {
           const v = player.inVehicle;
-          player.pos.set(v.group.position.x + 2.4, 0, v.group.position.z);
+          const nx = v.group.position.x + 2.4;
+          const nz = v.group.position.z;
+          player.pos.set(nx, this.world.getTerrainHeight(nx, nz), nz);
           player.inVehicle = null;
           sound.updateEngine(false, 0);
           this.ui.showToast('نزلت من المركبة.');
@@ -2602,10 +2926,14 @@
     renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 320);
 
     const world = new FarmWorld(scene);
-    const entities = new EntityManager(scene);
+    const entities = new EntityManager(scene, world);
     const gameplay = new GameplayController(world, entities, null);
     const ui = new UIController(world, entities, gameplay);
     gameplay.ui = ui;
@@ -2622,7 +2950,7 @@
     carBody.position.y = 0.85;
     carBody.castShadow = true;
     arrivalCar.add(carBody);
-    arrivalCar.position.set(0, 0, -45);
+    arrivalCar.position.set(0, world.getTerrainHeight(0, -45), -45);
     arrivalCar.visible = false;
     scene.add(arrivalCar);
 
@@ -2630,7 +2958,7 @@
       mode = 'intro';
       cinematicTime = 0;
       arrivalCar.visible = true;
-      arrivalCar.position.set(0, 0, -42);
+      arrivalCar.position.set(0, world.getTerrainHeight(0, -42), -42);
       entities.player.group.visible = false;
       document.getElementById('start-screen').style.display = 'none';
       document.getElementById('cinematic-overlay').style.display = 'block';
@@ -2641,7 +2969,7 @@
     function finishIntroCinematic() {
       mode = 'play';
       arrivalCar.visible = false;
-      entities.player.pos.set(6, 0, 14);
+      entities.player.pos.set(6, world.getTerrainHeight(6, 14), 14);
       entities.player.group.visible = true;
       document.getElementById('cinematic-overlay').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
@@ -2727,7 +3055,8 @@
           const nx = v.group.position.x + Math.sin(v.group.rotation.y) * v.speed * dt;
           const nz = v.group.position.z + Math.cos(v.group.rotation.y) * v.speed * dt;
           if (!checkCollision(nx, nz)) {
-            v.group.position.set(nx, 0, nz);
+            const ny = world.getTerrainHeight(nx, nz);
+            v.group.position.set(nx, ny, nz);
             v.stateRef.x = nx;
             v.stateRef.z = nz;
             v.stateRef.rotY = v.group.rotation.y;
@@ -2786,6 +3115,7 @@
         }
       }
 
+      const groundY = world.getTerrainHeight(p.pos.x, p.pos.z);
       if (ui.keys['Space'] && p.onGround) {
         p.velY = 6.2;
         p.onGround = false;
@@ -2793,8 +3123,8 @@
       }
       p.velY -= 16 * dt;
       p.pos.y += p.velY * dt;
-      if (p.pos.y <= 0) {
-        p.pos.y = 0;
+      if (p.pos.y <= groundY) {
+        p.pos.y = groundY;
         p.velY = 0;
         p.onGround = true;
       }
@@ -2804,7 +3134,7 @@
       const focus = p.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
       const desiredCam = new THREE.Vector3(
         focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist,
-        Math.max(0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
+        Math.max(groundY + 0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
         focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist
       );
       camera.position.lerp(desiredCam, 0.16);
@@ -2824,17 +3154,18 @@
       } else if (mode === 'intro') {
         cinematicTime += dt;
         if (cinematicTime < 6.5) {
-          arrivalCar.position.z = -42 + (cinematicTime / 6.5) * 54;
-          camera.position.set(arrivalCar.position.x + 6, 3.2, arrivalCar.position.z - 7);
-          camera.lookAt(arrivalCar.position.x, 1.2, arrivalCar.position.z + 4);
+          const cz = -42 + (cinematicTime / 6.5) * 54;
+          arrivalCar.position.set(0, world.getTerrainHeight(0, cz), cz);
+          camera.position.set(arrivalCar.position.x + 6, arrivalCar.position.y + 3.2, arrivalCar.position.z - 7);
+          camera.lookAt(arrivalCar.position.x, arrivalCar.position.y + 1.2, arrivalCar.position.z + 4);
         } else if (cinematicTime < 13.5) {
           entities.player.group.visible = true;
-          entities.player.pos.set(4, 0, 13);
+          entities.player.pos.set(4, world.getTerrainHeight(4, 13), 13);
           entities.player.rotY = Math.PI;
           entities.updatePlayerVisuals(dt, false, false);
           document.getElementById('cinematic-text').textContent =
             '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
-          camera.position.set(9, 2.6, 18);
+          camera.position.set(9, entities.player.pos.y + 2.6, 18);
           camera.lookAt(-2, 2, 4);
         } else {
           finishIntroCinematic();
@@ -2842,11 +3173,11 @@
       } else if (mode === 'ending') {
         cinematicTime += dt;
         entities.player.group.visible = true;
-        entities.player.pos.set(12, 0, 13);
+        entities.player.pos.set(12, world.getTerrainHeight(12, 13), 13);
         entities.updatePlayerVisuals(dt, false, false);
         const angle = cinematicTime * 0.35;
-        camera.position.set(12 + Math.cos(angle) * 14, 5.5, 13 + Math.sin(angle) * 14);
-        camera.lookAt(12, 2.2, 8);
+        camera.position.set(12 + Math.cos(angle) * 14, entities.player.pos.y + 5.5, 13 + Math.sin(angle) * 14);
+        camera.lookAt(12, entities.player.pos.y + 2.2, 8);
         if (cinematicTime > 12) {
           mode = 'play';
           document.getElementById('cinematic-overlay').style.display = 'none';
