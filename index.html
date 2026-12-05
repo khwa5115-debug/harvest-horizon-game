@@ -1,12 +1,3 @@
-ممتاز! بناءً على النماذج الثلاثة التي أرسلتها في الرسالة السابقة، إليك كيفية توظيفها بذكاء داخل index.html لتكون لكل نموذج دور واضح ومناسب في اللعبة:
- * القط البرتقالي (cat.glb): مرافق حيواني لطيف يتجول حول المزرعة أو بجانب اللاعب.
- * شخصية الأنمي ذات الشعر الأزرق (maid.glb): شخصية مساعدة/مرافقة قرب المنزل الريفي أو الصومعة.
- * الرجل بزي الفرو والجلد (elder.glb): شخصية قروية أو مغير/شخصية مميزة في المزرعة.
-كود index.html المحدّث (v22000-MULTI-GLB-PRO)
-أضفت في هذا الكود:
- * تحميل تلقائي لعدة نماذج .glb (farmer.glb للشخصية الرئيسية، واختيارياً cat.glb، maid.glb، elder.glb للعالم) مع إخفاء المجسم الهندسي الاحتياطي بمجرد نجاح تحميل أي نموذج حقيقي.
- * معالجة أخطاء التحميل بوضوح: إذا لم يُرفع ملف .glb أو كان مساره غير صحيح، لن تتعطل اللعبة وستعرض رسالة توضيحية في شريط الحالة بدلاً من شاشة فارغة أو مكسورة.
- * إعدادات سهلة من نافذة (إعدادات/GLB) لتغيير اسم أو رابط ملفات .glb وحفظها محلياً بدون أي إعدادات معقدة.
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -123,7 +114,7 @@
   .pill-box strong { color: var(--gold); }
 
   .ai-banner {
-    background: rgba(20, 24, 21, 0.88);
+    background: rgba(20, 24, 21, 0.9);
     border: 1px solid rgba(251, 191, 36, 0.45);
     border-radius: 8px;
     padding: 4px 8px;
@@ -237,7 +228,9 @@
   .modal-bg.open { display: flex; }
   .modal-card {
     width: 100%;
-    max-width: 410px;
+    max-width: 430px;
+    max-height: 88dvh;
+    overflow-y: auto;
     background: #13191d;
     border: 1px solid var(--border);
     border-radius: 14px;
@@ -245,22 +238,39 @@
   }
   .modal-card h3 { margin: 0 0 8px; color: var(--gold); font-size: 15px; }
   .modal-card p { margin: 0 0 10px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
-  .modal-card input {
+  .glb-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 7px;
+  }
+  .modal-card input[type="text"] {
     width: 100%;
     padding: 7px 10px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: #0b1115;
     color: var(--text);
-    margin-bottom: 7px;
     font-size: 12px;
   }
-  .modal-card label {
+  .modal-card label.fld {
     display: block;
     font-size: 11px;
     color: #e2e8f0;
     margin-bottom: 3px;
     font-weight: 700;
+  }
+  .file-pick {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px dashed rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
   }
 </style>
 <script type="importmap">
@@ -311,7 +321,7 @@
     </div>
   </div>
 
-  <div id="aiBanner" class="ai-banner">🧠 وضع GLB متعدد النماذج جاهز: ارفع farmer.glb أو cat.glb أو maid.glb أو elder.glb</div>
+  <div id="aiBanner" class="ai-banner">🧠 وضع GLB متعدد النماذج جاهز: ارفع ملفات .glb أو اخترها من الإعدادات</div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -343,19 +353,37 @@
   <div class="modal-card">
     <h3>ربط النماذج الحقيقية (.GLB) في المزرعة</h3>
     <p>
-      ارفع ملفات <strong>.glb</strong> بجانب <strong>index.html</strong> أو عدّل أسماءها هنا ليتم استبدال المجسمات بنماذجك الواقعية:
+      يمكنك وضع ملفات <strong>.glb</strong> بجانب <strong>index.html</strong>، أو اختيارها مباشرة من جهازك، أو لصق رابط مباشر لها:
     </p>
-    <label>ملف الشخصية الرئيسية (farmer.glb)</label>
-    <input id="farmerGlbInp" type="text" placeholder="farmer.glb">
-    <label>ملف القط البرتقالي (cat.glb)</label>
-    <input id="catGlbInp" type="text" placeholder="cat.glb">
-    <label>ملف شخصية الأنمي المرافقة (maid.glb)</label>
-    <input id="maidGlbInp" type="text" placeholder="maid.glb">
-    <label>ملف الرجل القروي / المغير (elder.glb)</label>
-    <input id="elderGlbInp" type="text" placeholder="elder.glb">
-    <label>رمز الغرفة</label>
+
+    <label class="fld">الشخصية الرئيسية (farmer.glb)</label>
+    <div class="glb-row">
+      <input id="farmerGlbInp" type="text" placeholder="farmer.glb">
+      <label class="file-pick">اختيار ملف<input type="file" accept=".glb,.gltf" data-key="farmer" hidden></label>
+    </div>
+
+    <label class="fld">القط البرتقالي (cat.glb)</label>
+    <div class="glb-row">
+      <input id="catGlbInp" type="text" placeholder="cat.glb">
+      <label class="file-pick">اختيار ملف<input type="file" accept=".glb,.gltf" data-key="cat" hidden></label>
+    </div>
+
+    <label class="fld">شخصية الأنمي المرافقة (maid.glb)</label>
+    <div class="glb-row">
+      <input id="maidGlbInp" type="text" placeholder="maid.glb">
+      <label class="file-pick">اختيار ملف<input type="file" accept=".glb,.gltf" data-key="maid" hidden></label>
+    </div>
+
+    <label class="fld">الرجل القروي / المغير (elder.glb)</label>
+    <div class="glb-row">
+      <input id="elderGlbInp" type="text" placeholder="elder.glb">
+      <label class="file-pick">اختيار ملف<input type="file" accept=".glb,.gltf" data-key="elder" hidden></label>
+    </div>
+
+    <label class="fld">رمز الغرفة</label>
     <input id="roomInp" type="text" maxlength="20" placeholder="FARM-101">
-    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px">
       <button class="mini-btn" id="btnReset">إعادة ضبط</button>
       <div style="display:flex;gap:8px">
         <button class="mini-btn" id="btnClose">إغلاق</button>
@@ -379,6 +407,9 @@ let glbPaths = {
   elder:  localStorage.getItem('hh3d_glb_elder')  || 'elder.glb'
 };
 
+// روابط مؤقتة (Blob URLs) للملفات المختارة محلياً من الجهاز
+const localObjectUrls = {};
+
 localStorage.setItem('hh3d_room', room);
 document.getElementById('roomTxt').textContent = room;
 
@@ -387,7 +418,7 @@ function toast(m) {
   el.textContent = m;
   el.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 2300);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
 function createGroundMaps() {
@@ -452,6 +483,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.22;
 wrap.appendChild(renderer.domElement);
@@ -566,7 +598,7 @@ for (let i = -7; i <= 7; i++) {
   }
 }
 
-const wellPos = new THREE.Vector3(-12, 0, -7.5);
+const wellPos = new THREE.Vector3(-12, getGroundY(-12, -7.5), -7.5);
 const wellGroup = new THREE.Group();
 const wWall = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.15, 1.35, 18), new THREE.MeshStandardMaterial({ color: 0x64748b }));
 wWall.position.y = 0.675;
@@ -574,7 +606,7 @@ const wWater = new THREE.Mesh(new THREE.CircleGeometry(1.65, 18), new THREE.Mesh
 wWater.rotation.x = -Math.PI / 2; wWater.position.y = 1.28;
 wellGroup.add(wWall, wWater); wellGroup.position.copy(wellPos); scene.add(wellGroup);
 
-const siloPos = new THREE.Vector3(14.5, 0, -10.5);
+const siloPos = new THREE.Vector3(14.5, getGroundY(14.5, -10.5), -10.5);
 const siloGroup = new THREE.Group();
 const sBody = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 11.2, 20), new THREE.MeshStandardMaterial({ color: 0xd8dee4 }));
 sBody.position.y = 5.6;
@@ -588,13 +620,14 @@ for (let r = 0; r < 5; r++) {
   for (let c = 0; c < 7; c++) {
     const px = -12.6 + c * 4.2;
     const pz = -1.2 + r * 3.8;
+    const py = getGroundY(px, pz);
     const patch = new THREE.Mesh(new THREE.BoxGeometry(3.75, 0.11, 3.35), soilMat);
-    patch.position.set(px, 0.055, pz); patch.receiveShadow = true;
+    patch.position.set(px, py + 0.055, pz); patch.receiveShadow = true;
     scene.add(patch);
     const crop = new THREE.Mesh(new THREE.BoxGeometry(3.45, 1.25, 3.05), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.78 }));
-    crop.position.set(px, 0.68, pz); crop.castShadow = true;
+    crop.position.set(px, py + 0.68, pz); crop.castShadow = true;
     scene.add(crop);
-    plots.push({ x: px, z: pz, stage: 3, growth: 0, mesh: crop });
+    plots.push({ x: px, y: py, z: pz, stage: 3, growth: 0, mesh: crop });
   }
 }
 
@@ -605,14 +638,14 @@ const hBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.1, 5.0), yellowMat); h
 const hCab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 2.0), darkMat); hCab.position.set(0, 3.15, 1.15);
 const hHead = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.6, 1.3), yellowMat); hHead.position.set(0, 0.7, 3.25);
 harvesterGroup.add(hBody, hCab, hHead);
-harvesterGroup.position.set(4, 0, 2.5);
+harvesterGroup.position.set(4, getGroundY(4, 2.5), 2.5);
 scene.add(harvesterGroup);
 
 // =========================================================================
 // تحميل النماذج الحقيقية (.GLB): الشخصية الرئيسية + القط + الخادمة + القروي
 // =========================================================================
 const playerGroup = new THREE.Group();
-playerGroup.position.set(-2, 0, 19.2);
+playerGroup.position.set(-2, getGroundY(-2, 19.2), 19.2);
 scene.add(playerGroup);
 
 const fallbackMesh = new THREE.Group();
@@ -626,47 +659,84 @@ fallbackMesh.add(fTorso, fHead, fHat);
 playerGroup.add(fallbackMesh);
 
 const catSlot = new THREE.Group();
-catSlot.position.set(1.8, 0, 17.5);
+catSlot.position.set(1.8, getGroundY(1.8, 17.5), 17.5);
 scene.add(catSlot);
 
 const maidSlot = new THREE.Group();
-maidSlot.position.set(10.5, 0, -8.5);
+maidSlot.position.set(10.5, getGroundY(10.5, -8.5), -8.5);
 scene.add(maidSlot);
 
 const elderSlot = new THREE.Group();
-elderSlot.position.set(-8.5, 0, -5.0);
+elderSlot.position.set(-8.5, getGroundY(-8.5, -5.0), -5.0);
 scene.add(elderSlot);
 
 const gltfLoader = new GLTFLoader();
 const mixers = [];
 let walkAction = null;
 let idleAction = null;
-const loadedStatus = [];
+const loadedLabels = [];
+const failedLabels = [];
 
-function fitAndAttachGLB(url, targetSlot, desiredHeight, fallbackObjToRemove = null) {
-  if (!url) return;
+function getEffectiveModelSource(key) {
+  return localObjectUrls[key] || (glbPaths[key] || '').trim();
+}
+
+function updateModelBanner() {
+  const banner = document.getElementById('aiBanner');
+  if (loadedLabels.length > 0) {
+    const errPart = failedLabels.length ? ` | تعذر: ${failedLabels.join('، ')}` : '';
+    banner.textContent = `✅ تم تحميل: ${loadedLabels.join('، ')}${errPart}`;
+  } else if (failedLabels.length > 0) {
+    banner.textContent = `⚠️ تعذر تحميل (${failedLabels.join('، ')}) — تأكد من رفع الملفات بجانب index.html أو اختيارها من إعدادات/GLB`;
+  } else {
+    banner.textContent = '💡 ضع ملفات .glb بجانب index.html أو اخترها من إعدادات/GLB';
+  }
+}
+
+function fitAndAttachGLB(key, label, targetSlot, desiredHeight, fallbackObjToRemove = null) {
+  const src = getEffectiveModelSource(key);
+  if (!src) return;
+
   gltfLoader.load(
-    url,
+    src,
     (gltf) => {
       const model = gltf.scene;
+      model.updateMatrixWorld(true);
+
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
       box.getSize(size);
-      const scale = size.y > 0 ? (desiredHeight / size.y) : 1;
+      const scale = size.y > 0.0001 ? (desiredHeight / size.y) : 1;
       model.scale.setScalar(scale);
+      model.updateMatrixWorld(true);
 
-      // إنزال النموذج ليقف بدقة على الأرض y = 0
+      // إنزال النموذج ليقف بدقة على المستوى المحلي y = 0 للـ Slot
       const fittedBox = new THREE.Box3().setFromObject(model);
-      model.position.y -= fittedBox.min.y;
+      if (!fittedBox.isEmpty()) {
+        model.position.y -= fittedBox.min.y;
+      }
 
       model.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
           obj.receiveShadow = true;
+          obj.frustumCulled = false;
+
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (!mat) return;
+            mat.side = THREE.DoubleSide;
+            if ('emissiveIntensity' in mat) {
+              mat.emissiveIntensity = 0.25;
+            }
+            mat.needsUpdate = true;
+          });
         }
       });
 
-      if (fallbackObjToRemove) targetSlot.remove(fallbackObjToRemove);
+      if (fallbackObjToRemove && fallbackObjToRemove.parent === targetSlot) {
+        targetSlot.remove(fallbackObjToRemove);
+      }
       targetSlot.add(model);
 
       if (gltf.animations && gltf.animations.length > 0) {
@@ -681,26 +751,27 @@ function fitAndAttachGLB(url, targetSlot, desiredHeight, fallbackObjToRemove = n
         }
       }
 
-      loadedStatus.push(url);
-      document.getElementById('aiBanner').textContent = `✅ تم تحميل النماذج: ${loadedStatus.join('، ')}`;
+      if (!loadedLabels.includes(label)) loadedLabels.push(label);
+      const idxErr = failedLabels.indexOf(label);
+      if (idxErr !== -1) failedLabels.splice(idxErr, 1);
+      updateModelBanner();
     },
     undefined,
-    () => {
-      // في حال عدم وجود الملف بعد، يبقى المشهد يعمل طبيعياً دون أخطاء
-      if (targetSlot === playerGroup && !loadedStatus.length) {
-        document.getElementById('aiBanner').textContent = '💡 ضع ملفات .glb بجانب index.html (مثل farmer.glb / cat.glb) ثم اضغط إعدادات/GLB';
-      }
+    (err) => {
+      console.warn(`فشل تحميل ${label} (${src}):`, err);
+      if (!failedLabels.includes(label)) failedLabels.push(label);
+      updateModelBanner();
     }
   );
 }
 
 function reloadAllGLBModels() {
-  loadedStatus.length = 0;
+  loadedLabels.length = 0;
+  failedLabels.length = 0;
   mixers.length = 0;
   walkAction = null;
   idleAction = null;
 
-  // تنظيف أي نماذج قديمة مضافة باستثناء fallbackMesh
   for (const slot of [playerGroup, catSlot, maidSlot, elderSlot]) {
     for (let i = slot.children.length - 1; i >= 0; i--) {
       const ch = slot.children[i];
@@ -709,10 +780,10 @@ function reloadAllGLBModels() {
   }
   if (!fallbackMesh.parent) playerGroup.add(fallbackMesh);
 
-  fitAndAttachGLB(glbPaths.farmer, playerGroup, 1.85, fallbackMesh);
-  fitAndAttachGLB(glbPaths.cat,    catSlot,    0.58);
-  fitAndAttachGLB(glbPaths.maid,   maidSlot,   1.72);
-  fitAndAttachGLB(glbPaths.elder,  elderSlot,  1.82);
+  fitAndAttachGLB('farmer', glbPaths.farmer || 'farmer.glb', playerGroup, 1.85, fallbackMesh);
+  fitAndAttachGLB('cat',    glbPaths.cat    || 'cat.glb',    catSlot,    0.58);
+  fitAndAttachGLB('maid',   glbPaths.maid   || 'maid.glb',   maidSlot,   1.72);
+  fitAndAttachGLB('elder',  glbPaths.elder  || 'elder.glb',  elderSlot,  1.82);
 }
 
 reloadAllGLBModels();
@@ -767,7 +838,9 @@ document.getElementById('btnInteract').onclick = () => {
   if (game.inHarvester) {
     game.inHarvester = false;
     playerGroup.visible = true;
-    playerGroup.position.set(harvesterGroup.position.x - 3.4, 0, harvesterGroup.position.z);
+    const nx = harvesterGroup.position.x - 3.4;
+    const nz = harvesterGroup.position.z;
+    playerGroup.position.set(nx, getGroundY(nx, nz), nz);
     if (game.cropLoad > 0 && distXZ(harvesterGroup.position, siloPos) < 11) {
       const loaves = Math.max(1, Math.floor(game.cropLoad / 4));
       game.bread += loaves; game.cropLoad = 0;
@@ -806,25 +879,45 @@ document.getElementById('btnDrink').onclick = () => {
   game.water--; game.thirst = Math.min(100, game.thirst + 32); toast('💧 شربت ماءً');
 };
 
+const inputByKey = {
+  farmer: document.getElementById('farmerGlbInp'),
+  cat:    document.getElementById('catGlbInp'),
+  maid:   document.getElementById('maidGlbInp'),
+  elder:  document.getElementById('elderGlbInp')
+};
+
+document.querySelectorAll('.file-pick input[type="file"]').forEach((fileInp) => {
+  fileInp.addEventListener('change', () => {
+    const file = fileInp.files && fileInp.files[0];
+    if (!file) return;
+    const key = fileInp.dataset.key;
+    if (localObjectUrls[key]) URL.revokeObjectURL(localObjectUrls[key]);
+    localObjectUrls[key] = URL.createObjectURL(file);
+    inputByKey[key].value = file.name;
+    toast(`تم اختيار ${file.name}`);
+  });
+});
+
 document.getElementById('btnSettings').onclick = () => {
-  document.getElementById('farmerGlbInp').value = glbPaths.farmer;
-  document.getElementById('catGlbInp').value = glbPaths.cat;
-  document.getElementById('maidGlbInp').value = glbPaths.maid;
-  document.getElementById('elderGlbInp').value = glbPaths.elder;
+  inputByKey.farmer.value = glbPaths.farmer;
+  inputByKey.cat.value    = glbPaths.cat;
+  inputByKey.maid.value   = glbPaths.maid;
+  inputByKey.elder.value  = glbPaths.elder;
   document.getElementById('roomInp').value = room;
   document.getElementById('roomModal').classList.add('open');
 };
 document.getElementById('btnClose').onclick = () => document.getElementById('roomModal').classList.remove('open');
 document.getElementById('btnSave').onclick = () => {
-  glbPaths.farmer = (document.getElementById('farmerGlbInp').value || '').trim();
-  glbPaths.cat    = (document.getElementById('catGlbInp').value || '').trim();
-  glbPaths.maid   = (document.getElementById('maidGlbInp').value || '').trim();
-  glbPaths.elder  = (document.getElementById('elderGlbInp').value || '').trim();
-
-  localStorage.setItem('hh3d_glb_farmer', glbPaths.farmer);
-  localStorage.setItem('hh3d_glb_cat', glbPaths.cat);
-  localStorage.setItem('hh3d_glb_maid', glbPaths.maid);
-  localStorage.setItem('hh3d_glb_elder', glbPaths.elder);
+  for (const key of ['farmer', 'cat', 'maid', 'elder']) {
+    const val = (inputByKey[key].value || '').trim();
+    // إذا غيّر المستخدم النص يدوياً إلى مسار مختلف عن اسم ملف محلي سابق، نلغي رابط Blob المحلي
+    if (localObjectUrls[key] && val !== glbPaths[key]) {
+      URL.revokeObjectURL(localObjectUrls[key]);
+      delete localObjectUrls[key];
+    }
+    glbPaths[key] = val;
+    localStorage.setItem(`hh3d_glb_${key}`, val);
+  }
 
   const v = (document.getElementById('roomInp').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (v) { room = v; localStorage.setItem('hh3d_room', room); document.getElementById('roomTxt').textContent = room; }
@@ -833,7 +926,10 @@ document.getElementById('btnSave').onclick = () => {
   document.getElementById('roomModal').classList.remove('open');
   toast('تم حفظ إعدادات النماذج وتحديث المشهد');
 };
-document.getElementById('btnReset').onclick = () => location.reload();
+document.getElementById('btnReset').onclick = () => {
+  ['hh3d_glb_farmer', 'hh3d_glb_cat', 'hh3d_glb_maid', 'hh3d_glb_elder'].forEach((k) => localStorage.removeItem(k));
+  location.reload();
+};
 document.getElementById('btnCopy').onclick = () => {
   const u = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}&ver=${GAME_VERSION}`;
   navigator.clipboard?.writeText(u).then(() => toast('تم نسخ الرابط!'));
@@ -846,13 +942,6 @@ function tick(now) {
 
   for (const mx of mixers) mx.update(dt);
 
-  // حركة خفيفة للقط المرافق حول اللاعب
-  const catTargetX = playerGroup.position.x + Math.cos(now * 0.0012) * 2.2;
-  const catTargetZ = playerGroup.position.z + Math.sin(now * 0.0012) * 2.2;
-  catSlot.position.x += (catTargetX - catSlot.position.x) * 0.05;
-  catSlot.position.z += (catTargetZ - catSlot.position.z) * 0.05;
-  catSlot.lookAt(playerGroup.position.x, 0, playerGroup.position.z);
-
   const forwardX = -Math.sin(game.camYaw);
   const forwardZ = -Math.cos(game.camYaw);
   const rightX = Math.cos(game.camYaw);
@@ -863,8 +952,9 @@ function tick(now) {
 
   if (game.inHarvester) {
     if (mag > 0.08) {
-      harvesterGroup.position.x = Math.max(-45, Math.min(45, harvesterGroup.position.x + (dirX / mag) * 12 * dt));
-      harvesterGroup.position.z = Math.max(-45, Math.min(45, harvesterGroup.position.z + (dirZ / mag) * 12 * dt));
+      const nx = Math.max(-45, Math.min(45, harvesterGroup.position.x + (dirX / mag) * 12 * dt));
+      const nz = Math.max(-45, Math.min(45, harvesterGroup.position.z + (dirZ / mag) * 12 * dt));
+      harvesterGroup.position.set(nx, getGroundY(nx, nz), nz);
       harvesterGroup.rotation.y = Math.atan2(dirX / mag, dirZ / mag);
     }
     playerGroup.position.copy(harvesterGroup.position);
@@ -876,16 +966,32 @@ function tick(now) {
   } else {
     const moving = mag > 0.08;
     if (moving) {
-      playerGroup.position.x = Math.max(-45, Math.min(45, playerGroup.position.x + (dirX / mag) * 9 * dt));
-      playerGroup.position.z = Math.max(-45, Math.min(45, playerGroup.position.z + (dirZ / mag) * 9 * dt));
+      const nx = Math.max(-45, Math.min(45, playerGroup.position.x + (dirX / mag) * 9 * dt));
+      const nz = Math.max(-45, Math.min(45, playerGroup.position.z + (dirZ / mag) * 9 * dt));
+      playerGroup.position.set(nx, getGroundY(nx, nz), nz);
       playerGroup.rotation.y = Math.atan2(dirX / mag, dirZ / mag);
       if (walkAction && idleAction && walkAction !== idleAction) {
         idleAction.fadeOut(0.2); walkAction.reset().fadeIn(0.2).play();
       }
-    } else if (walkAction && idleAction && walkAction !== idleAction) {
-      walkAction.fadeOut(0.2); idleAction.reset().fadeIn(0.2).play();
+    } else {
+      playerGroup.position.y = getGroundY(playerGroup.position.x, playerGroup.position.z);
+      if (walkAction && idleAction && walkAction !== idleAction) {
+        walkAction.fadeOut(0.2); idleAction.reset().fadeIn(0.2).play();
+      }
     }
   }
+
+  // حركة القط المرافق حول اللاعب وتثبيته على ارتفاع الأرض الفعلي
+  const catTargetX = playerGroup.position.x + Math.cos(now * 0.0012) * 2.2;
+  const catTargetZ = playerGroup.position.z + Math.sin(now * 0.0012) * 2.2;
+  const nextCatX = catSlot.position.x + (catTargetX - catSlot.position.x) * 0.05;
+  const nextCatZ = catSlot.position.z + (catTargetZ - catSlot.position.z) * 0.05;
+  catSlot.position.set(nextCatX, getGroundY(nextCatX, nextCatZ), nextCatZ);
+  catSlot.lookAt(playerGroup.position.x, playerGroup.position.y, playerGroup.position.z);
+
+  // ضمان وقوف شخصيات maid و elder على التضاريس الفعلية
+  maidSlot.position.y = getGroundY(maidSlot.position.x, maidSlot.position.z);
+  elderSlot.position.y = getGroundY(elderSlot.position.x, elderSlot.position.z);
 
   for (const pl of plots) {
     if (pl.stage === 1 || pl.stage === 2) {
@@ -918,4 +1024,4 @@ requestAnimationFrame(tick);
 </body>
 </html>
 
-عند رفع ملفات .glb بجانب index.html في GitHub وفتح الرابط مع ?ver=v22000-MULTI-GLB-PRO، ستظهر النماذج مباشرة فوق العشب وتُضبط أحجامها تلقائياً لتقف على الأرض. هل ظهرت النماذج بنجاح أم واجهت رسالة خطأ عند التحميل؟
+ 
