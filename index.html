@@ -607,6 +607,8 @@
   <script type="module">
     import * as THREE from 'three';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    // [التعديل] استيراد GLTFLoader لتحميل نموذج الشخصية الخارجي (.glb)
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const CROPS = {
       wheat:     { id: 'wheat',     name: 'القمح',    seedCost: 20,  basePrice: 65,  growTime: 36, color: 0xd9a74a, height: 1.05 },
@@ -1692,6 +1694,65 @@
       return { root, update };
     }
 
+    // [التعديل] تحميل نموذج الشخصية الخارجي ./character.glb وإدارته مع حركة المفاصل أو AnimationMixer
+    function attachCustomCharacterModel(targetGroup, fallbackRig, modelUrl = './character.glb') {
+      const loader = new GLTFLoader();
+      let mixer = null;
+      let customModel = null;
+      let walkPhase = 0;
+
+      loader.load(
+        modelUrl,
+        (gltf) => {
+          customModel = gltf.scene;
+          customModel.scale.set(1, 1, 1);
+          customModel.position.set(0, 0, 0);
+
+          customModel.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+              if (child.material && child.material.map) {
+                child.material.map.colorSpace = THREE.SRGBColorSpace;
+              }
+            }
+          });
+
+          // إخفاء المزارع الافتراضي عند نجاح تحميل الشخصية الخارجية
+          fallbackRig.root.visible = false;
+          targetGroup.add(customModel);
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(customModel);
+            const action = mixer.clipAction(gltf.animations[0]);
+            action.play();
+          }
+        },
+        undefined,
+        () => {
+          // في حال عدم وجود ./character.glb بعد، تبقى الشخصية المدمجة تعمل بسلاسة
+          fallbackRig.root.visible = true;
+        }
+      );
+
+      return {
+        update(dt, state = 'idle', speedFactor = 1) {
+          fallbackRig.update(dt, state, speedFactor);
+          if (!customModel) return;
+
+          if (mixer) {
+            mixer.update(dt * (state === 'run' ? 1.35 : state === 'walk' ? 1.0 : 0.75));
+          } else {
+            walkPhase += dt * (state === 'run' ? 13 : state === 'walk' ? 8 : 2.2) * speedFactor;
+            customModel.position.y =
+              state === 'walk' || state === 'run'
+                ? Math.abs(Math.sin(walkPhase)) * (state === 'run' ? 0.07 : 0.035)
+                : Math.sin(walkPhase) * 0.01;
+          }
+        }
+      };
+    }
+
     class FarmWorld {
       constructor(scene) {
         this.scene = scene;
@@ -2323,6 +2384,8 @@
         this.animalMeshes = new Map();
         this.scene.add(this.player.group);
         this.player.group.add(this.farmerRig.root);
+        // [التعديل] تفعيل محمّل الشخصية الخارجي مع الحفاظ على الشخصية المدمجة كبديل تلقائي
+        this.characterController = attachCustomCharacterModel(this.player.group, this.farmerRig, './character.glb');
         this.createHeldToolMesh();
         this.syncVehicles();
         this.syncAnimals();
@@ -2496,7 +2559,7 @@
         } else if (isMoving) {
           animState = isSprinting ? 'run' : 'walk';
         }
-        this.farmerRig.update(dt, animState, 1);
+        this.characterController.update(dt, animState, 1);
       }
     }
 
