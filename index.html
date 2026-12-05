@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — تحكم بالشخصية + ذكاء اصطناعي (أكل، شرب، حركة)</title>
+  <title>لعبة المزارع — إضافة الفارمر GLB تحت تحكمك</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -31,7 +31,7 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 520px; line-height: 1.45;
+      max-width: 540px; line-height: 1.45;
     }
 
     .char-bar {
@@ -43,9 +43,9 @@
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
     }
-    select.char-select { max-width: 175px; }
+    select.char-select { max-width: 170px; }
     select.char-select option { background: #142027; color: #fff; }
-    input.spawn-count { width: 56px; text-align: center; }
+    input.spawn-count { width: 54px; text-align: center; }
 
     .controls-box {
       font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 325px;
@@ -59,6 +59,11 @@
       cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.15s;
     }
     .btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-farmer {
+      background: rgba(255, 209, 102, 0.22);
+      border-color: rgba(255, 209, 102, 0.6);
+      color: #fff3c4;
+    }
     .btn-primary {
       background: rgba(122, 229, 130, 0.2);
       border-color: rgba(122, 229, 130, 0.55);
@@ -188,11 +193,14 @@
       </div>
 
       <div class="char-bar">
+        <label class="btn btn-farmer" for="farmer-glb-input">+ إضافة فارمر (.glb)</label>
+        <input type="file" id="farmer-glb-input" accept=".glb,.gltf" />
+
+        <span class="char-label">الفارمر:</span>
+        <select id="character-select" class="char-select" title="اختر الفارمر الذي تتحكم به"></select>
+
         <span class="char-label">العدد:</span>
         <input type="number" id="spawn-count" class="spawn-count" min="1" max="50" value="1" title="عدد النسخ عند الإضافة" />
-
-        <span class="char-label">تحكمك:</span>
-        <select id="character-select" class="char-select" title="اختر الشخصية التي تتحكم بها"></select>
 
         <label class="btn btn-primary" for="multi-char-input">+ شخصية AI</label>
         <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
@@ -204,7 +212,7 @@
         <input type="file" id="house-input" accept=".glb,.gltf" multiple />
       </div>
 
-      <div id="status-bar">أنت تتحكم بالشخصية المختارة، والبقية يتحركون ويأكلون ويشربون بالذكاء الاصطناعي.</div>
+      <div id="status-bar">اضغط «+ إضافة فارمر (.glb)» لرفع ملف الفارمر والتحكم به مباشرة.</div>
     </div>
 
     <div class="card controls-box">
@@ -214,9 +222,9 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>عصا المشي (يسار):</b> تحريك شخصيتك أنت فقط<br />
-        • <b>الذكاء الاصطناعي (AI):</b> البقية يمشون، يأكلون، ويشربون من حوض الماء<br />
-        • الكيبورد: <b>WASD / الأسهم</b> للمشي، <b>Q / E</b> للاتجاه، <b>Space</b> للقفز
+        • <b>الفارمر (.glb):</b> تحت تحكمك أنت مباشرة (وليس ذكاءً اصطناعياً)<br />
+        • <b>عصا المشي (يسار):</b> تحريك الفارمر والقدمين والجسم<br />
+        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه
       </div>
     </div>
   </div>
@@ -320,7 +328,6 @@
       scene.add(pSouth);
     }
 
-    // حوض ماء للشرب يقصده الذكاء الاصطناعي عند العطش
     const waterTroughGroup = new THREE.Group();
     waterTroughGroup.position.set(9.5, 0, 5.5);
     const troughRim = new THREE.Mesh(
@@ -356,7 +363,7 @@
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_vertex_gait_ai_v1';
+    const STORAGE_KEY = 'farmer_manual_glb_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -486,7 +493,7 @@
     });
 
     // =========================================================================
-    // 5. تحريك القدمين والذراعين والجسم بالكامل (نفس نظامك المعتمد)
+    // 5. تحريك القدمين والذراعين والجسم بالكامل (تحكم يدوي للفارمر)
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -502,6 +509,8 @@
     function applyTextureColorSpacesAndShadows(rootObj) {
       rootObj.traverse((child) => {
         if (!child.isMesh) return;
+        child.visible = true;
+        child.frustumCulled = false;
         child.castShadow = true;
         child.receiveShadow = true;
         const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -519,16 +528,20 @@
     }
 
     function placeModelOnGround(obj, targetHeight = 1.95) {
+      obj.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(obj);
       const size = new THREE.Vector3();
       box.getSize(size);
-      if (size.y > 0.0001) obj.scale.multiplyScalar(targetHeight / size.y);
+      const maxDim = Math.max(size.x, size.y, size.z);
+      if (maxDim > 0.0001) obj.scale.multiplyScalar(targetHeight / maxDim);
+      obj.updateMatrixWorld(true);
       const scaledBox = new THREE.Box3().setFromObject(obj);
       const center = new THREE.Vector3();
       scaledBox.getCenter(center);
       obj.position.x -= center.x;
       obj.position.z -= center.z;
       obj.position.y -= scaledBox.min.y;
+      obj.updateMatrixWorld(true);
     }
 
     function buildDeformableMeshes(rootObj) {
@@ -612,7 +625,7 @@
       statusBar.textContent = labelText;
     }
 
-    function cloneForAiEntity(sourceGltf, targetHeight) {
+    function cloneForWorldEntity(sourceGltf, targetHeight) {
       const clonedScene = sourceGltf.scene.clone(true);
       clonedScene.traverse((child) => {
         if (child.isMesh) {
@@ -652,7 +665,7 @@
     function spawnAiEntities(gltf, name, kind, count) {
       const h = kind === 'animal' ? 1.2 : 1.95;
       for (let i = 0; i < count; i++) {
-        const { clonedScene, aMixer, aWalk, aMeshes } = cloneForAiEntity(gltf, h);
+        const { clonedScene, aMixer, aWalk, aMeshes } = cloneForWorldEntity(gltf, h);
         const wrapper = new THREE.Group();
         const pos = pickSpreadPosition(aiEntities.length + i);
         wrapper.position.set(pos.x, 0, pos.z);
@@ -679,7 +692,7 @@
           desiredYaw: yaw,
           hunger: 35 + Math.random() * 45,
           thirst: 35 + Math.random() * 45,
-          aiMode: 'roam', // 'roam' | 'seek_food' | 'eating' | 'seek_water' | 'drinking'
+          aiMode: 'roam',
           targetPos: null,
           targetPlot: null,
           actionTimer: 1.5 + Math.random() * 2.0,
@@ -687,12 +700,12 @@
         });
       }
       refreshAiCounter();
-      statusBar.textContent = `تمت إضافة ${count} من (${name}) يتحركون ويأكلون ويشربون بالذكاء الاصطناعي.`;
+      statusBar.textContent = `تمت إضافة ${count} من (${name}) بالذكاء الاصطناعي.`;
     }
 
     function spawnHouses(gltf, name, count) {
       for (let i = 0; i < count; i++) {
-        const { clonedScene } = cloneForAiEntity(gltf, 4.2);
+        const { clonedScene } = cloneForWorldEntity(gltf, 4.2);
         const idx = housesGroup.children.length;
         const side = idx % 2 === 0 ? -1 : 1;
         const wrapper = new THREE.Group();
@@ -703,8 +716,8 @@
       statusBar.textContent = `تمت إضافة ${count} بيت من (${name}).`;
     }
 
-    const DB_NAME = 'farmer_vertex_gait_ai_db_v1';
-    const STORE_NAME = 'characters';
+    const DB_NAME = 'farmer_manual_glb_db_v1';
+    const STORE_NAME = 'assets';
 
     function openCharDB() {
       return new Promise((resolve, reject) => {
@@ -785,21 +798,35 @@
       if (ch.kind === 'url') {
         gltfLoader.load(
           ch.url,
-          (gltf) => mountGltfCharacter(gltf, `أنت تتحكم بـ: ${ch.name} — والبقية يتحركون ويأكلون ويشربون بالذكاء الاصطناعي.`),
+          (gltf) => mountGltfCharacter(gltf, `الفارمر ظاهر وتحت تحكمك: ${ch.name}`),
           undefined,
-          () => { statusBar.textContent = 'تعذر العثور على farmer.glb — يمكنك رفع ملفات .glb/.gltf.'; }
+          () => { statusBar.textContent = 'تعذر العثور على farmer.glb — اضغط «+ إضافة فارمر (.glb)» لرفع ملف الفارمر.'; }
         );
       } else if (ch.kind === 'buffer' && ch.buffer) {
         gltfLoader.parse(
           ch.buffer.slice(0),
           '',
-          (gltf) => mountGltfCharacter(gltf, `أنت تتحكم بـ: ${ch.name} — والبقية يتحركون ويأكلون ويشربون بالذكاء الاصطناعي.`),
+          (gltf) => mountGltfCharacter(gltf, `الفارمر ظاهر وتحت تحكمك: ${ch.name}`),
           () => { statusBar.textContent = `تعذر قراءة الملف ${ch.name}.`; }
         );
       }
     }
 
     charSelectEl.addEventListener('change', (e) => activateCharacter(e.target.value));
+
+    // إضافة الفارمر (.glb) تحت تحكمك المباشر (وليس ذكاءً اصطناعياً)
+    document.getElementById('farmer-glb-input').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const buffer = await file.arrayBuffer();
+      const id = `farmer_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+      const record = { id, name: cleanName, kind: 'buffer', category: 'player_farmer', buffer };
+      customCharacters.push(record);
+      await saveCharToDB(record);
+      activateCharacter(id);
+      e.target.value = '';
+    });
 
     document.getElementById('multi-char-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
@@ -810,9 +837,7 @@
         const id = `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
         const record = { id, name: cleanName, kind: 'buffer', category: 'character', count, buffer };
-        customCharacters.push(record);
         await saveCharToDB(record);
-        refreshCharacterSelect(state.selectedCharacterId);
         gltfLoader.parse(buffer.slice(0), '', (gltf) => spawnAiEntities(gltf, cleanName, 'character', count));
       }
       e.target.value = '';
@@ -851,19 +876,19 @@
     document.getElementById('btn-delete-char').addEventListener('click', async () => {
       const curId = charSelectEl.value;
       if (!customCharacters.some(c => c.id === curId)) {
-        statusBar.textContent = 'يمكن حذف الشخصيات المضافة فقط.';
+        statusBar.textContent = 'يمكن حذف الفارمر المضاف فقط.';
         return;
       }
       customCharacters = customCharacters.filter(c => c.id !== curId);
       await deleteCharFromDB(curId);
       activateCharacter('default_farmer_glb');
-      statusBar.textContent = 'تم حذف الشخصية المضافة.';
+      statusBar.textContent = 'تم حذف الفارمر المضاف.';
     });
 
     (async () => {
       try {
         const allSaved = await getAllCharsFromDB();
-        customCharacters = allSaved.filter(c => !c.category || c.category === 'character');
+        customCharacters = allSaved.filter(c => c.category === 'player_farmer');
         for (const item of allSaved) {
           if (!item.buffer) continue;
           const c = item.count || 1;
@@ -931,7 +956,7 @@
     }
 
     // =========================================================================
-    // 7. نظام التحكم الدائري المزدوج (عصا للمشي + عصا للاتجاه) + الكيبورد
+    // 7. نظام التحكم الدائري المزدوج + الكيبورد
     // =========================================================================
     const moveJoy = { active: false, pointerId: null, x: 0, y: 0, power: 0 };
     const aimJoy  = { active: false, pointerId: null, x: 0, y: 0, power: 0 };
@@ -1063,7 +1088,7 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: تحكمك أنت + ذكاء اصطناعي (أكل، شرب، حركة)
+    // 8. حلقة اللعبة الرئيسية: تحكم الفارمر + ذكاء اصطناعي للبقية
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
