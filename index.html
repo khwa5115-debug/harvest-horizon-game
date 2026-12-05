@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع — تحكم دائري للمشي والاتجاه</title>
+  <title>لعبة المزارع — حركة قدمين وجسم واقعية عند المشي والدوران</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -105,9 +105,6 @@
       font-size: 11px; color: #a8dadc;
     }
 
-    /* =======================================================================
-       عناصر التحكم الدائرية المزدوجة: عصا للمشي وعصا للاتجاه
-       ======================================================================= */
     .joystick-zone {
       position: fixed; bottom: 86px;
       width: 124px; height: 124px;
@@ -120,21 +117,12 @@
       display: flex; align-items: center; justify-content: center;
       box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.3);
     }
-    #move-joystick {
-      left: 16px;
-      border-color: rgba(122, 229, 130, 0.45);
-    }
-    #aim-joystick {
-      right: 16px;
-      border-color: rgba(255, 159, 67, 0.55);
-    }
+    #move-joystick { left: 16px; border-color: rgba(122, 229, 130, 0.45); }
+    #aim-joystick  { right: 16px; border-color: rgba(255, 159, 67, 0.55); }
     .joystick-knob {
-      width: 52px; height: 52px;
-      border-radius: 50%;
-      position: relative;
-      pointer-events: none;
-      transform: translate(0px, 0px);
-      transition: transform 0.05s linear;
+      width: 52px; height: 52px; border-radius: 50%;
+      position: relative; pointer-events: none;
+      transform: translate(0px, 0px); transition: transform 0.05s linear;
     }
     #move-knob {
       background: radial-gradient(circle at 32% 30%, #b7f5c2, #38b000);
@@ -195,10 +183,10 @@
         <span class="char-label">الشخصية:</span>
         <select id="character-select" class="char-select" title="اختر شخصية"></select>
         <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
-        <input type="file" id="multi-char-input" accept=".glb,.gltf,.png,.jpg,.jpeg,.webp" multiple />
+        <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
       </div>
 
-      <div id="status-bar">تحكم دائري مزدوج جاهز: عصا للمشي وعصا للاتجاه.</div>
+      <div id="status-bar">حركة قدمين وجسم واقعية عند المشي والدوران مفعّلة.</div>
     </div>
 
     <div class="card controls-box">
@@ -208,8 +196,8 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>عصا المشي (يسار):</b> تحريك الشخصية وسرعة المشي/الجري<br />
-        • <b>عصا الاتجاه (يمين):</b> توجيه دوران الشخصية والكاميرا<br />
+        • <b>عصا المشي (يسار):</b> تحريك القدمين والمشي والجري<br />
+        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه بسلاسة<br />
         • الكيبورد: <b>WASD / الأسهم</b> للمشي، <b>Q / E</b> أو سحب الماوس للاتجاه، <b>Space</b> للقفز
       </div>
     </div>
@@ -217,19 +205,16 @@
 
   <div class="prompt-banner" id="prompt-banner">اضغط للتفاعل</div>
 
-  <!-- عصا المشي الدائرية -->
   <div id="move-joystick" class="joystick-zone" aria-label="عصا المشي">
     <div id="move-knob" class="joystick-knob"></div>
     <span class="joystick-tag">مشي</span>
   </div>
 
-  <!-- عصا الاتجاه الدائرية -->
   <div id="aim-joystick" class="joystick-zone" aria-label="عصا الاتجاه">
     <div id="aim-knob" class="joystick-knob"></div>
     <span class="joystick-tag">اتجاه</span>
   </div>
 
-  <!-- أزرار سريعة للتفاعل والقفز -->
   <div class="action-cluster">
     <button class="circle-action-btn" id="btn-interact">تفاعل</button>
     <button class="circle-action-btn" id="btn-jump">قفز</button>
@@ -320,7 +305,7 @@
     // =========================================================================
     // 3. حالة اللعبة والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_dual_joystick_game_v1';
+    const STORAGE_KEY = 'farmer_full_gait_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -446,7 +431,7 @@
     });
 
     // =========================================================================
-    // 5. تحميل الشخصيات وحركة المشي الواقعية
+    // 5. تحميل الشخصيات وتصنيف الأجزاء والقدمين لحركة مشي ودوران واقعية
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -457,19 +442,86 @@
 
     let mixer = null;
     let walkAction = null;
-    let limbRig = { leftLeg: null, rightLeg: null, leftArm: null, rightArm: null, torso: null };
 
-    function collectLimbRig(rootObj) {
-      const rig = { leftLeg: null, rightLeg: null, leftArm: null, rightArm: null, torso: null };
+    let partGroups = {
+      leftFootOrLeg: [],
+      rightFootOrLeg: [],
+      leftArm: [],
+      rightArm: [],
+      upperBody: [],
+      headOrHat: []
+    };
+
+    function classifyCharacterParts(rootObj) {
+      const groups = {
+        leftFootOrLeg: [],
+        rightFootOrLeg: [],
+        leftArm: [],
+        rightArm: [],
+        upperBody: [],
+        headOrHat: []
+      };
+
+      const box = new THREE.Box3().setFromObject(rootObj);
+      const minY = box.min.y;
+      const height = Math.max(0.001, box.max.y - box.min.y);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
       rootObj.traverse((obj) => {
-        const n = (obj.name || '').toLowerCase();
-        if (!rig.leftLeg && (n.includes('leg_l') || n.includes('leftleg') || n.includes('thigh.l') || n.includes('upleg_l'))) rig.leftLeg = obj;
-        if (!rig.rightLeg && (n.includes('leg_r') || n.includes('rightleg') || n.includes('thigh.r') || n.includes('upleg_r'))) rig.rightLeg = obj;
-        if (!rig.leftArm && (n.includes('arm_l') || n.includes('leftarm') || n.includes('upperarm.l') || n.includes('arm.l'))) rig.leftArm = obj;
-        if (!rig.rightArm && (n.includes('arm_r') || n.includes('rightarm') || n.includes('upperarm.r') || n.includes('arm.r'))) rig.rightArm = obj;
-        if (!rig.torso && (n.includes('spine') || n.includes('torso') || n.includes('chest') || n.includes('body'))) rig.torso = obj;
+        const name = (obj.name || '').toLowerCase();
+
+        // مطابقة بالاسم أولاً إن وجدت
+        if (/foot_l|leg_l|leftfoot|leftleg|thigh\.l|shin\.l|calf\.l|upleg_l/i.test(name)) {
+          groups.leftFootOrLeg.push(obj);
+          return;
+        }
+        if (/foot_r|leg_r|rightfoot|rightleg|thigh\.r|shin\.r|calf\.r|upleg_r/i.test(name)) {
+          groups.rightFootOrLeg.push(obj);
+          return;
+        }
+        if (/arm_l|leftarm|hand_l|forearm_l|upperarm\.l|arm\.l/i.test(name)) {
+          groups.leftArm.push(obj);
+          return;
+        }
+        if (/arm_r|rightarm|hand_r|forearm_r|upperarm\.r|arm\.r/i.test(name)) {
+          groups.rightArm.push(obj);
+          return;
+        }
+        if (/head|hat|cap|hair/i.test(name)) {
+          groups.headOrHat.push(obj);
+          return;
+        }
+        if (/spine|torso|chest|jacket|suit|body/i.test(name)) {
+          groups.upperBody.push(obj);
+          return;
+        }
+
+        // إذا كانت الميشات منفصلة بدون تسمية واضحة، نصنّفها حسب موقعها في الجسم
+        if (obj.isMesh) {
+          const mBox = new THREE.Box3().setFromObject(obj);
+          const mCenter = new THREE.Vector3();
+          mBox.getCenter(mCenter);
+          const relY = (mCenter.y - minY) / height;
+          const relX = mCenter.x - center.x;
+
+          if (relY < 0.46) {
+            if (relX < -0.02) groups.leftFootOrLeg.push(obj);
+            else if (relX > 0.02) groups.rightFootOrLeg.push(obj);
+          } else if (relY > 0.78) {
+            groups.headOrHat.push(obj);
+          } else {
+            if (Math.abs(relX) > 0.22) {
+              if (relX < 0) groups.leftArm.push(obj);
+              else groups.rightArm.push(obj);
+            } else {
+              groups.upperBody.push(obj);
+            }
+          }
+        }
       });
-      return rig;
+
+      return groups;
     }
 
     function applyTextureColorSpacesAndShadows(rootObj) {
@@ -504,10 +556,22 @@
       obj.position.y -= scaledBox.min.y;
     }
 
-    function setupAnimationsForGltf(gltf) {
+    function setupCharacterRigAndAnim(gltf) {
       mixer = null;
       walkAction = null;
-      limbRig = collectLimbRig(gltf.scene);
+      partGroups = classifyCharacterParts(gltf.scene);
+
+      // حفظ القيم الأصلية لكل جزء لتجنب تراكم التحويلات
+      for (const key of Object.keys(partGroups)) {
+        partGroups[key] = partGroups[key].map((obj) => ({
+          obj,
+          baseRotX: obj.rotation.x,
+          baseRotY: obj.rotation.y,
+          baseRotZ: obj.rotation.z,
+          basePosY: obj.position.y,
+          basePosZ: obj.position.z
+        }));
+      }
 
       if (gltf.animations && gltf.animations.length > 0) {
         mixer = new THREE.AnimationMixer(gltf.scene);
@@ -530,11 +594,11 @@
       playerVisual.rotation.set(0, 0, 0);
       playerVisual.position.set(0, 0, 0);
       playerVisual.scale.set(1, 1, 1);
-      setupAnimationsForGltf(gltf);
+      setupCharacterRigAndAnim(gltf);
       statusBar.textContent = labelText;
     }
 
-    const DB_NAME = 'farmer_dual_joy_chars_db_v1';
+    const DB_NAME = 'farmer_full_gait_chars_db_v1';
     const STORE_NAME = 'characters';
 
     function openCharDB() {
@@ -841,44 +905,68 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية وحركة المشي والتحكم بالاتجاه
+    // 8. حلقة اللعبة الرئيسية: حركة قدمين وجسم واقعية عند المشي والدوران
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
+    let turnLean = 0;
     let manualFacingYaw = 0;
     let hasManualAim = false;
     const clock = new THREE.Clock();
 
-    function updateWalkAnimation(dt, moveAmount, isRunning, isAirborne) {
-      const targetBlend = (!isAirborne && moveAmount > 0.05) ? Math.min(1, moveAmount * 1.15) : 0;
-      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 12));
+    function animateLimbs(itemList, rotX, liftY, strideZ, rotZ = 0) {
+      for (const p of itemList) {
+        p.obj.rotation.x = p.baseRotX + rotX;
+        p.obj.rotation.z = p.baseRotZ + rotZ;
+        p.obj.position.y = p.basePosY + liftY;
+        p.obj.position.z = p.basePosZ + strideZ;
+      }
+    }
+
+    function updateFullBodyGait(dt, moveAmount, isRunning, isAirborne, turnRate) {
+      const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.2) : 0;
+      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 13));
 
       if (mixer) {
         if (walkAction) {
-          walkAction.paused = moveAmount <= 0.05;
-          walkAction.timeScale = isRunning ? 1.55 : (0.7 + moveAmount * 0.6);
+          walkAction.paused = moveAmount <= 0.04;
+          walkAction.timeScale = isRunning ? 1.65 : (0.75 + moveAmount * 0.65);
         }
         mixer.update(dt);
       }
 
-      if (moveAmount > 0.05 && !isAirborne) {
-        gaitCycle += dt * (isRunning ? 13.5 : (7.5 + moveAmount * 3.5));
+      const cadence = isRunning ? 14.5 : (8.5 + moveAmount * 3.8);
+      if (moveAmount > 0.04 && !isAirborne) {
+        gaitCycle += dt * cadence;
       } else {
-        gaitCycle += dt * 1.8;
+        gaitCycle += dt * 1.6;
       }
 
-      const swing = Math.sin(gaitCycle) * walkBlend;
-      const doubleStep = Math.abs(Math.sin(gaitCycle)) * walkBlend;
-      const leanForward = walkBlend * (isRunning ? 0.14 : 0.07);
+      const sinG = Math.sin(gaitCycle);
+      const cosG = Math.cos(gaitCycle);
+      const absSin = Math.abs(sinG);
 
-      if (limbRig.leftLeg) limbRig.leftLeg.rotation.x = swing * 0.65;
-      if (limbRig.rightLeg) limbRig.rightLeg.rotation.x = -swing * 0.65;
-      if (limbRig.leftArm) limbRig.leftArm.rotation.x = -swing * 0.52;
-      if (limbRig.rightArm) limbRig.rightArm.rotation.x = swing * 0.52;
-      if (limbRig.torso) {
-        limbRig.torso.rotation.x = leanForward;
-        limbRig.torso.rotation.y = -swing * 0.08;
-      }
+      // حركة القدمين والساقين: قدم للأمام مع رفع وقدم للخلف بالتبادل
+      const leftSwing = sinG * walkBlend;
+      const rightSwing = -sinG * walkBlend;
+      const leftLift = Math.max(0, cosG) * 0.08 * walkBlend;
+      const rightLift = Math.max(0, -cosG) * 0.08 * walkBlend;
+      const strideDepth = 0.09 * walkBlend;
+
+      animateLimbs(partGroups.leftFootOrLeg, leftSwing * 0.72, leftLift, leftSwing * strideDepth, 0);
+      animateLimbs(partGroups.rightFootOrLeg, rightSwing * 0.72, rightLift, rightSwing * strideDepth, 0);
+
+      // حركة الذراعين عكس القدمين
+      animateLimbs(partGroups.leftArm, -leftSwing * 0.56, 0, -leftSwing * 0.05, 0);
+      animateLimbs(partGroups.rightArm, -rightSwing * 0.56, 0, -rightSwing * 0.05, 0);
+
+      // حركة الجذع والرأس والقبعة مع الخطوات والدوران
+      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.22, -0.22, 0.22);
+      turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 10));
+      const forwardPitch = walkBlend * (isRunning ? 0.14 : 0.07);
+
+      animateLimbs(partGroups.upperBody, forwardPitch, absSin * 0.025 * walkBlend, 0, -sinG * 0.06 * walkBlend + turnLean * 0.5);
+      animateLimbs(partGroups.headOrHat, -forwardPitch * 0.5, absSin * 0.02 * walkBlend, 0, sinG * 0.04 * walkBlend + turnLean * 0.35);
 
       if (landingSquash > 0.001) {
         landingSquash = Math.max(0, landingSquash - dt * 5.5);
@@ -886,9 +974,9 @@
       const squashFactor = 1 - landingSquash * 0.08;
       const stretchFactor = 1 + landingSquash * 0.06;
 
-      playerVisual.position.y = doubleStep * 0.055;
-      playerVisual.rotation.x = leanForward * 0.65;
-      playerVisual.rotation.z = -swing * 0.04;
+      playerVisual.position.y = absSin * 0.055 * walkBlend;
+      playerVisual.rotation.x = forwardPitch * 0.6;
+      playerVisual.rotation.z = -sinG * 0.045 * walkBlend + turnLean;
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
@@ -909,7 +997,6 @@
       }
       if (growthUpdated) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); refreshHUD(); }
 
-      // 1) تحكم عصا الاتجاه (تدوير الكاميرا وتحديد اتجاه النظر)
       if (aimJoy.power > 0.08) {
         hasManualAim = true;
         camYaw -= aimJoy.x * 2.4 * dt;
@@ -923,7 +1010,6 @@
         hasManualAim = false;
       }
 
-      // 2) تحكم عصا المشي (أو الكيبورد)
       let moveX = moveJoy.x;
       let moveForward = -moveJoy.y;
 
@@ -943,7 +1029,7 @@
       const isRunning = moveMag > 0.85 && (keys['ShiftLeft'] || keys['ShiftRight']);
 
       let moveYaw = null;
-      if (moveMag > 0.05) {
+      if (moveMag > 0.04) {
         const fwdVec = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
         const rightVec = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
         const moveDir = new THREE.Vector3()
@@ -959,7 +1045,6 @@
         moveYaw = Math.atan2(moveDir.x, moveDir.z);
       }
 
-      // تحديد اتجاه دوران الشخصية: إما نحو الاتجاه المختار بعصا الاتجاه أو نحو اتجاه المشي
       const desiredYaw = (aimJoy.power > 0.08 || hasManualAim)
         ? (aimJoy.power > 0.08 ? camYaw + manualFacingYaw : (moveYaw ?? playerVisual.rotation.y))
         : (moveYaw ?? playerVisual.rotation.y);
@@ -967,9 +1052,10 @@
       let angleDiff = desiredYaw - playerVisual.rotation.y;
       while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
       while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-      playerVisual.rotation.y += angleDiff * Math.min(1, dt * 12);
+      const turnStep = angleDiff * Math.min(1, dt * 12);
+      playerVisual.rotation.y += turnStep;
+      const turnRate = dt > 0 ? turnStep / dt : 0;
 
-      // القفز والجاذبية
       if (jumpRequested && grounded) {
         velY = 7.2;
         grounded = false;
@@ -986,7 +1072,7 @@
       }
       wasGrounded = grounded;
 
-      updateWalkAnimation(dt, moveMag, isRunning, !grounded);
+      updateFullBodyGait(dt, moveMag, isRunning, !grounded, turnRate);
 
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
