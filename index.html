@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزرع — حركة متزنة للجسم واليدين والقدمين + البيوت والحيوانات</title>
+  <title>لعبة المزرع — ملفات GLB للشخصيات والحيوانات والبيوت</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -30,20 +30,20 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 430px; line-height: 1.45;
+      max-width: 450px; line-height: 1.45;
     }
 
-    .char-bar {
+    .asset-bar {
       margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     }
-    .char-label { font-size: 11.5px; color: #a8dadc; font-weight: 700; }
-    select.char-select {
+    .asset-label { font-size: 11.5px; color: #a8dadc; font-weight: 700; }
+    select.asset-select {
       background: rgba(255, 255, 255, 0.12);
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
-      max-width: 185px;
+      max-width: 175px;
     }
-    select.char-select option { background: #142027; color: #fff; }
+    select.asset-select option { background: #142027; color: #fff; }
 
     .controls-box {
       font-size: 11.5px; line-height: 1.6; color: #e2e8f0; max-width: 330px;
@@ -220,17 +220,22 @@
         <div class="stat-plots">الجاهز: <span id="hud-ready">0</span></div>
       </div>
 
-      <div class="char-bar">
-        <span class="char-label">الشخصية:</span>
-        <select id="character-select" class="char-select" title="اختر شخصية"></select>
-        <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
-        <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
-        <button class="btn btn-world" id="btn-add-house">+ بيت</button>
-        <button class="btn btn-world" id="btn-add-animal">+ حيوان</button>
+      <div class="asset-bar">
+        <span class="asset-label">الشخصية:</span>
+        <select id="character-select" class="asset-select" title="اختر شخصية"></select>
+        <label class="btn btn-primary" for="char-file-input">+ شخصية GLB</label>
+        <input type="file" id="char-file-input" accept=".glb,.gltf" multiple />
+
+        <label class="btn btn-world" for="animal-file-input">+ حيوان GLB</label>
+        <input type="file" id="animal-file-input" accept=".glb,.gltf" multiple />
+
+        <label class="btn btn-world" for="house-file-input">+ بيت GLB</label>
+        <input type="file" id="house-file-input" accept=".glb,.gltf" multiple />
+
         <button class="btn btn-shop" id="btn-open-shop">🛒 متجر الترقيات</button>
       </div>
 
-      <div id="status-bar">حركة متزنة لليدين والجسم والقدمين + البيوت والحيوانات جاهزة.</div>
+      <div id="status-bar">جاهز لتحميل ملفات GLB للشخصيات والحيوانات والبيوت.</div>
     </div>
 
     <div class="card controls-box">
@@ -242,7 +247,7 @@
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
         • <b>عصا المشي (يسار):</b> مشي هادئ مع حركة اليدين والقدمين والجسم<br />
         • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه بانسيابية<br />
-        • أزرار <b>+ بيت</b> و<b>+ حيوان</b> لإضافة مبانٍ وحيوانات جديدة في المزرعة
+        • ارفع ملفات <b>.glb</b> للحيوانات والبيوت والشخصيات لتظهر كما هي بواقعيتها
       </div>
     </div>
   </div>
@@ -356,7 +361,7 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. أرضية المزرعة، السياج، البيوت، والحيوانات
+    // 2. أرضية المزرعة والسياج
     // =========================================================================
     const groundMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 120),
@@ -382,140 +387,19 @@
       scene.add(pSouth);
     }
 
-    // بناء بيت مزرعة ثلاثي الأبعاد
-    function createFarmHouse(x, z, rotY = 0, scale = 1) {
-      const house = new THREE.Group();
-      house.position.set(x, 0, z);
-      house.rotation.y = rotY;
-      house.scale.setScalar(scale);
+    // حاويات البيوت والحيوانات المرفوعة من ملفات GLB
+    const uploadedHousesGroup = new THREE.Group();
+    scene.add(uploadedHousesGroup);
 
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.82 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.85 });
-      const roofMat = new THREE.MeshStandardMaterial({ color: 0xb53c2d, roughness: 0.72 });
-      const doorMat = new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.75 });
+    const uploadedAnimalsGroup = new THREE.Group();
+    scene.add(uploadedAnimalsGroup);
 
-      const walls = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 3.8), wallMat);
-      walls.position.y = 1.3;
-      walls.castShadow = true;
-      walls.receiveShadow = true;
-      house.add(walls);
-
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.9, 4), roofMat);
-      roof.position.y = 3.55;
-      roof.rotation.y = Math.PI / 4;
-      roof.castShadow = true;
-      house.add(roof);
-
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.55, 0.16), doorMat);
-      door.position.set(0, 0.775, 1.92);
-      door.castShadow = true;
-      house.add(door);
-
-      const porchBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.22), trimMat);
-      porchBeam.position.set(0, 2.55, 1.95);
-      porchBeam.castShadow = true;
-      house.add(porchBeam);
-
-      scene.add(house);
-      return house;
-    }
-
-    const houses = [
-      createFarmHouse(-11.5, -10.5, 0.35, 1.05),
-      createFarmHouse(11.5, -10.0, -0.3, 0.92)
-    ];
-
-    // إنشاء حيوانات متحركة في المزرعة (دجاج وأغنام)
-    const animals = [];
-    function createAnimal(type, x, z) {
-      const root = new THREE.Group();
-      root.position.set(x, 0, z);
-
-      const bodyGroup = new THREE.Group();
-      root.add(bodyGroup);
-
-      const isSheep = type === 'sheep';
-      const bodyColor = isSheep ? 0xf8f9fa : 0xffffff;
-      const accentColor = isSheep ? 0x3b2f2f : 0xe63946;
-
-      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
-      const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.7 });
-
-      const torso = new THREE.Mesh(
-        new THREE.BoxGeometry(isSheep ? 0.85 : 0.45, isSheep ? 0.65 : 0.42, isSheep ? 1.15 : 0.58),
-        bodyMat
-      );
-      torso.position.y = isSheep ? 0.68 : 0.38;
-      torso.castShadow = true;
-      bodyGroup.add(torso);
-
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(isSheep ? 0.42 : 0.26, isSheep ? 0.42 : 0.28, isSheep ? 0.45 : 0.3),
-        isSheep ? accentMat : bodyMat
-      );
-      head.position.set(0, isSheep ? 0.92 : 0.62, isSheep ? 0.65 : 0.32);
-      head.castShadow = true;
-      bodyGroup.add(head);
-
-      if (!isSheep) {
-        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.18), accentMat);
-        comb.position.set(0, 0.8, 0.32);
-        bodyGroup.add(comb);
-      }
-
-      const legGeo = new THREE.BoxGeometry(0.12, isSheep ? 0.42 : 0.22, 0.12);
-      const legOffsets = [
-        [-0.22, 0.25], [0.22, 0.25],
-        [-0.22, -0.25], [0.22, -0.25]
-      ].map(([lx, lz]) => [lx * (isSheep ? 1.1 : 0.65), lz * (isSheep ? 1.1 : 0.6)]);
-
-      const legs = legOffsets.map(([lx, lz]) => {
-        const leg = new THREE.Mesh(legGeo, accentMat);
-        leg.position.set(lx, isSheep ? 0.21 : 0.11, lz);
-        leg.castShadow = true;
-        bodyGroup.add(leg);
-        return leg;
-      });
-
-      scene.add(root);
-      animals.push({
-        type,
-        root,
-        bodyGroup,
-        legs,
-        phase: Math.random() * Math.PI * 2,
-        walkTimer: 1 + Math.random() * 2,
-        isMoving: true,
-        yaw: Math.random() * Math.PI * 2
-      });
-    }
-
-    createAnimal('sheep', -8.5, 4.5);
-    createAnimal('sheep', -10.5, 6.2);
-    createAnimal('chicken', 8.5, 3.8);
-    createAnimal('chicken', 10.2, 5.4);
-    createAnimal('chicken', 7.4, 6.5);
-
-    document.getElementById('btn-add-house').addEventListener('click', () => {
-      const idx = houses.length;
-      const hx = ((idx % 2 === 0 ? -1 : 1) * (8 + (idx % 3) * 2.2));
-      const hz = -6 - (idx % 3) * 3.2;
-      houses.push(createFarmHouse(hx, hz, (idx % 2 === 0 ? 0.25 : -0.25), 0.95));
-      statusBar.textContent = `تمت إضافة بيت جديد في المزرعة (الإجمالي: ${houses.length}).`;
-    });
-
-    document.getElementById('btn-add-animal').addEventListener('click', () => {
-      const type = animals.length % 2 === 0 ? 'sheep' : 'chicken';
-      const ax = (Math.random() - 0.5) * 16;
-      const az = 3 + Math.random() * 9;
-      createAnimal(type, ax, az);
-      statusBar.textContent = `تمت إضافة ${type === 'sheep' ? 'خروف' : 'دجاجة'} جديدة إلى المزرعة.`;
-    });
+    const animatedAnimals = [];
 
     // =========================================================================
     // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_calm_gait_world_v1';
+    const STORAGE_KEY = 'farmer_glb_assets_game_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -708,7 +592,7 @@
     });
 
     // =========================================================================
-    // 5. حركة متزنة وهادئة لليدين والقدمين والجسم بالكامل
+    // 5. تحميل ملفات GLB للشخصيات والحيوانات والبيوت بنفس منطق الحركة الواقعية
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -740,7 +624,7 @@
       });
     }
 
-    function placeModelOnGround(obj, targetHeight = 1.95) {
+    function placeModelOnGround(obj, targetHeight) {
       const box = new THREE.Box3().setFromObject(obj);
       const size = new THREE.Vector3();
       box.getSize(size);
@@ -753,8 +637,8 @@
       obj.position.y -= scaledBox.min.y;
     }
 
-    function prepareVertexDeformation(rootObj) {
-      deformableMeshes = [];
+    function buildDeformableList(rootObj) {
+      const list = [];
       rootObj.updateMatrixWorld(true);
 
       const worldBox = new THREE.Box3().setFromObject(rootObj);
@@ -784,7 +668,7 @@
           relXArr[i] = (tmpVec.x - center.x) / halfWidth;
         }
 
-        deformableMeshes.push({
+        list.push({
           mesh: child,
           posAttr,
           origPos,
@@ -798,6 +682,78 @@
           centerZ: center.z
         });
       });
+
+      return list;
+    }
+
+    const defTmpVec = new THREE.Vector3();
+
+    function applyCalmGaitToList(meshList, phase, blend, isRunning, turnTilt) {
+      if (!meshList || !meshList.length) return;
+
+      const sinP = Math.sin(phase);
+      const cosP = Math.cos(phase);
+      const maxLegAngle = (isRunning ? 0.56 : 0.42) * blend;
+      const maxArmAngle = (isRunning ? 0.50 : 0.36) * blend;
+
+      for (const item of meshList) {
+        const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerX, centerZ } = item;
+        const arr = posAttr.array;
+        const count = posAttr.count;
+        const hipWorldY = minY + height * 0.48;
+        const shoulderWorldY = minY + height * 0.76;
+
+        for (let i = 0; i < count; i++) {
+          const idx = i * 3;
+          defTmpVec.set(origPos[idx], origPos[idx + 1], origPos[idx + 2]).applyMatrix4(matWorld);
+
+          const ry = relYArr[i];
+          const rx = relXArr[i];
+
+          if (blend > 0.002) {
+            if (ry < 0.48) {
+              const legSide = rx >= 0 ? 1 : -1;
+              const legWeight = Math.min(1, (0.48 - ry) / 0.35);
+              const angle = sinP * maxLegAngle * legSide * legWeight;
+              const lift = Math.max(0, cosP * legSide) * 0.075 * blend * legWeight;
+
+              const dy = defTmpVec.y - hipWorldY;
+              const dz = defTmpVec.z - centerZ;
+              const cosA = Math.cos(angle);
+              const sinA = Math.sin(angle);
+
+              defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
+              defTmpVec.z = centerZ + dy * sinA + dz * cosA;
+            } else if (ry < 0.79 && Math.abs(rx) > 0.28) {
+              const armSide = rx >= 0 ? -1 : 1;
+              const armWeight = Math.min(1, (0.79 - ry) / 0.30);
+              const angle = sinP * maxArmAngle * armSide * armWeight;
+              const handReachZ = -sinP * armSide * 0.065 * blend * armWeight;
+
+              const dy = defTmpVec.y - shoulderWorldY;
+              const dz = defTmpVec.z - centerZ;
+              const cosA = Math.cos(angle);
+              const sinA = Math.sin(angle);
+
+              defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
+              defTmpVec.z = centerZ + dy * sinA + dz * cosA + handReachZ;
+            } else {
+              const upperWeight = Math.max(0, (ry - 0.48) / 0.52);
+              defTmpVec.x += (sinP * 0.02 * blend + turnTilt * 0.12) * upperWeight;
+              defTmpVec.z += (isRunning ? 0.045 : 0.022) * blend * upperWeight;
+              defTmpVec.y += Math.abs(sinP) * 0.018 * blend;
+            }
+          }
+
+          defTmpVec.applyMatrix4(invMatrix);
+          arr[idx] = defTmpVec.x;
+          arr[idx + 1] = defTmpVec.y;
+          arr[idx + 2] = defTmpVec.z;
+        }
+
+        posAttr.needsUpdate = true;
+        item.mesh.geometry.computeVertexNormals();
+      }
     }
 
     function setupCharacterAnim(gltf) {
@@ -814,7 +770,7 @@
           walkAction.paused = true;
         }
       } else {
-        prepareVertexDeformation(gltf.scene);
+        deformableMeshes = buildDeformableList(gltf.scene);
       }
     }
 
@@ -832,10 +788,59 @@
       statusBar.textContent = labelText;
     }
 
-    const DB_NAME = 'farmer_calm_gait_chars_db_v1';
-    const STORE_NAME = 'characters';
+    // إضافة حيوان واقعي من ملف GLB وتطبيق نفس منطق الحركة عليه
+    function spawnRealisticAnimalFromGltf(gltf, name) {
+      applyTextureColorSpacesAndShadows(gltf.scene);
+      placeModelOnGround(gltf.scene, 1.15);
 
-    function openCharDB() {
+      const wrapper = new THREE.Group();
+      const idx = animatedAnimals.length;
+      wrapper.position.set(((idx % 3) - 1) * 5.5, 0, 4.5 + (idx % 2) * 3.2);
+      wrapper.add(gltf.scene);
+      uploadedAnimalsGroup.add(wrapper);
+
+      let aMixer = null, aWalk = null;
+      if (gltf.animations && gltf.animations.length > 0) {
+        aMixer = new THREE.AnimationMixer(gltf.scene);
+        const clip = gltf.animations.find(a => /walk|run|move/i.test(a.name)) || gltf.animations[0];
+        if (clip) {
+          aWalk = aMixer.clipAction(clip);
+          aWalk.play();
+        }
+      }
+
+      const aMeshes = !aMixer ? buildDeformableList(gltf.scene) : [];
+      animatedAnimals.push({
+        name,
+        wrapper,
+        mixer: aMixer,
+        walkAction: aWalk,
+        meshes: aMeshes,
+        phase: Math.random() * Math.PI * 2,
+        yaw: Math.random() * Math.PI * 2,
+        timer: 1.5 + Math.random() * 2,
+        moving: true
+      });
+    }
+
+    // إضافة بيت واقعي من ملف GLB
+    function spawnRealisticHouseFromGltf(gltf, name) {
+      applyTextureColorSpacesAndShadows(gltf.scene);
+      placeModelOnGround(gltf.scene, 4.4);
+
+      const wrapper = new THREE.Group();
+      const idx = uploadedHousesGroup.children.length;
+      const side = idx % 2 === 0 ? -1 : 1;
+      wrapper.position.set(side * (9.5 + (idx % 2) * 2.5), 0, -9.5 - Math.floor(idx / 2) * 3.5);
+      wrapper.add(gltf.scene);
+      uploadedHousesGroup.add(wrapper);
+      statusBar.textContent = `تمت إضافة البيت الواقعي: ${name}`;
+    }
+
+    const DB_NAME = 'farmer_glb_assets_db_v1';
+    const STORE_NAME = 'assets';
+
+    function openAssetDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = () => {
@@ -849,8 +854,8 @@
       });
     }
 
-    async function saveCharToDB(record) {
-      const db = await openCharDB();
+    async function saveAssetToDB(record) {
+      const db = await openAssetDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(record);
@@ -859,8 +864,8 @@
       });
     }
 
-    async function getAllCharsFromDB() {
-      const db = await openCharDB();
+    async function getAllAssetsFromDB() {
+      const db = await openAssetDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const req = tx.objectStore(STORE_NAME).getAll();
@@ -869,8 +874,8 @@
       });
     }
 
-    async function deleteCharFromDB(id) {
-      const db = await openCharDB();
+    async function deleteAssetFromDB(id) {
+      const db = await openAssetDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).delete(id);
@@ -924,7 +929,7 @@
 
     charSelectEl.addEventListener('change', (e) => activateCharacter(e.target.value));
 
-    document.getElementById('multi-char-input').addEventListener('change', async (e) => {
+    document.getElementById('char-file-input').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       let lastId = null;
@@ -932,12 +937,41 @@
         const buffer = await file.arrayBuffer();
         const id = `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
-        const record = { id, name: cleanName, kind: 'buffer', buffer };
+        const record = { id, category: 'character', name: cleanName, buffer };
         customCharacters.push(record);
-        await saveCharToDB(record);
+        await saveAssetToDB(record);
         lastId = id;
       }
       if (lastId) activateCharacter(lastId);
+      e.target.value = '';
+    });
+
+    document.getElementById('animal-file-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const record = { id: `animal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'animal', name: cleanName, buffer };
+        await saveAssetToDB(record);
+        gltfLoader.parse(buffer.slice(0), '', (gltf) => {
+          spawnRealisticAnimalFromGltf(gltf, cleanName);
+          statusBar.textContent = `تمت إضافة الحيوان الواقعي: ${cleanName}`;
+        });
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('house-file-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const cleanName = file.name.replace(/\.(glb|gltf)$/i, '');
+        const record = { id: `house_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, category: 'house', name: cleanName, buffer };
+        await saveAssetToDB(record);
+        gltfLoader.parse(buffer.slice(0), '', (gltf) => {
+          spawnRealisticHouseFromGltf(gltf, cleanName);
+        });
+      }
       e.target.value = '';
     });
 
@@ -948,13 +982,25 @@
         return;
       }
       customCharacters = customCharacters.filter(c => c.id !== curId);
-      await deleteCharFromDB(curId);
+      await deleteAssetFromDB(curId);
       activateCharacter('default_farmer_glb');
       statusBar.textContent = 'تم حذف الشخصية المضافة.';
     });
 
     (async () => {
-      try { customCharacters = await getAllCharsFromDB(); } catch { customCharacters = []; }
+      try {
+        const savedAssets = await getAllAssetsFromDB();
+        customCharacters = savedAssets.filter(a => a.category === 'character');
+        for (const item of savedAssets) {
+          if (item.category === 'animal' && item.buffer) {
+            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnRealisticAnimalFromGltf(gltf, item.name));
+          } else if (item.category === 'house' && item.buffer) {
+            gltfLoader.parse(item.buffer.slice(0), '', (gltf) => spawnRealisticHouseFromGltf(gltf, item.name));
+          }
+        }
+      } catch {
+        customCharacters = [];
+      }
       refreshCharacterSelect(state.selectedCharacterId);
       activateCharacter(state.selectedCharacterId);
     })();
@@ -1140,7 +1186,7 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: حركة هادئة لليدين والقدمين والجسم + حركة الحيوانات
+    // 8. حلقة اللعبة الرئيسية: حركة هادئة لليدين والقدمين والجسم + حركة الحيوانات المرفوعة
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
@@ -1148,79 +1194,6 @@
     let manualFacingYaw = 0;
     let hasManualAim = false;
     const clock = new THREE.Clock();
-    const defTmpVec = new THREE.Vector3();
-
-    function applyCalmVertexWalk(phase, blend, isRunning, turnTilt) {
-      if (!deformableMeshes.length) return;
-
-      const sinP = Math.sin(phase);
-      const cosP = Math.cos(phase);
-      // مدى متزن وهادئ للقدمين واليدين
-      const maxLegAngle = (isRunning ? 0.56 : 0.42) * blend;
-      const maxArmAngle = (isRunning ? 0.50 : 0.36) * blend;
-
-      for (const item of deformableMeshes) {
-        const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerX, centerZ } = item;
-        const arr = posAttr.array;
-        const count = posAttr.count;
-        const hipWorldY = minY + height * 0.48;
-        const shoulderWorldY = minY + height * 0.76;
-
-        for (let i = 0; i < count; i++) {
-          const idx = i * 3;
-          defTmpVec.set(origPos[idx], origPos[idx + 1], origPos[idx + 2]).applyMatrix4(matWorld);
-
-          const ry = relYArr[i];
-          const rx = relXArr[i];
-
-          if (blend > 0.002) {
-            if (ry < 0.48) {
-              // حركة القدمين والساقين بهدوء مع رفع لطيف أثناء الخطوة
-              const legSide = rx >= 0 ? 1 : -1;
-              const legWeight = Math.min(1, (0.48 - ry) / 0.35);
-              const angle = sinP * maxLegAngle * legSide * legWeight;
-              const lift = Math.max(0, cosP * legSide) * 0.075 * blend * legWeight;
-
-              const dy = defTmpVec.y - hipWorldY;
-              const dz = defTmpVec.z - centerZ;
-              const cosA = Math.cos(angle);
-              const sinA = Math.sin(angle);
-
-              defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
-              defTmpVec.z = centerZ + dy * sinA + dz * cosA;
-            } else if (ry < 0.79 && Math.abs(rx) > 0.28) {
-              // حركة اليدين والذراعين بإيقاع مريح ومقابل للقدمين
-              const armSide = rx >= 0 ? -1 : 1;
-              const armWeight = Math.min(1, (0.79 - ry) / 0.30);
-              const angle = sinP * maxArmAngle * armSide * armWeight;
-              const handReachZ = -sinP * armSide * 0.065 * blend * armWeight;
-
-              const dy = defTmpVec.y - shoulderWorldY;
-              const dz = defTmpVec.z - centerZ;
-              const cosA = Math.cos(angle);
-              const sinA = Math.sin(angle);
-
-              defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
-              defTmpVec.z = centerZ + dy * sinA + dz * cosA + handReachZ;
-            } else {
-              // تمايل هادئ للجذع والرأس مع الخطوات والدوران
-              const upperWeight = Math.max(0, (ry - 0.48) / 0.52);
-              defTmpVec.x += (sinP * 0.02 * blend + turnTilt * 0.12) * upperWeight;
-              defTmpVec.z += (isRunning ? 0.045 : 0.022) * blend * upperWeight;
-              defTmpVec.y += Math.abs(sinP) * 0.018 * blend;
-            }
-          }
-
-          defTmpVec.applyMatrix4(invMatrix);
-          arr[idx] = defTmpVec.x;
-          arr[idx + 1] = defTmpVec.y;
-          arr[idx + 2] = defTmpVec.z;
-        }
-
-        posAttr.needsUpdate = true;
-        item.mesh.geometry.computeVertexNormals();
-      }
-    }
 
     function updateFullBodyGait(dt, moveAmount, isRunning, isAirborne, turnRate) {
       const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.15) : 0;
@@ -1235,7 +1208,6 @@
       }
 
       const speedBoost = 1 + (state.upgrades.speed - 1) * 0.1;
-      // إيقاع مشي هادئ وطبيعي وليس سريعاً
       const cadence = (isRunning ? 8.6 : (5.4 + moveAmount * 1.8)) * speedBoost;
       if (moveAmount > 0.04 && !isAirborne) {
         gaitCycle += dt * cadence;
@@ -1249,7 +1221,7 @@
       turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 8));
 
       if (!mixer) {
-        applyCalmVertexWalk(gaitCycle, walkBlend, isRunning, turnLean);
+        applyCalmGaitToList(deformableMeshes, gaitCycle, walkBlend, isRunning, turnLean);
       }
 
       if (landingSquash > 0.001) {
@@ -1263,32 +1235,30 @@
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
     }
 
-    function updateAnimals(dt) {
-      for (const a of animals) {
-        a.walkTimer -= dt;
-        if (a.walkTimer <= 0) {
-          a.isMoving = !a.isMoving;
-          a.walkTimer = a.isMoving ? (1.6 + Math.random() * 2.2) : (1.2 + Math.random() * 2.0);
-          if (a.isMoving) a.yaw += (Math.random() - 0.5) * 2.2;
+    function updateUploadedAnimals(dt) {
+      for (const a of animatedAnimals) {
+        a.timer -= dt;
+        if (a.timer <= 0) {
+          a.moving = !a.moving;
+          a.timer = a.moving ? (1.8 + Math.random() * 2.2) : (1.2 + Math.random() * 1.8);
+          if (a.moving) a.yaw += (Math.random() - 0.5) * 2.0;
         }
 
-        a.root.rotation.y = a.yaw;
-        if (a.isMoving) {
-          const spd = a.type === 'sheep' ? 1.25 : 1.75;
-          const nx = THREE.MathUtils.clamp(a.root.position.x + Math.sin(a.yaw) * spd * dt, -14.5, 14.5);
-          const nz = THREE.MathUtils.clamp(a.root.position.z + Math.cos(a.yaw) * spd * dt, 1.5, 14.5);
-          a.root.position.x = nx;
-          a.root.position.z = nz;
+        a.wrapper.rotation.y = a.yaw;
+        if (a.moving) {
+          const spd = 1.6;
+          a.wrapper.position.x = THREE.MathUtils.clamp(a.wrapper.position.x + Math.sin(a.yaw) * spd * dt, -14, 14);
+          a.wrapper.position.z = THREE.MathUtils.clamp(a.wrapper.position.z + Math.cos(a.yaw) * spd * dt, 2, 14);
+          a.phase += dt * 5.6;
 
-          a.phase += dt * (a.type === 'sheep' ? 6.5 : 9.5);
-          const s = Math.sin(a.phase);
-          a.legs.forEach((leg, idx) => {
-            leg.rotation.x = (idx % 2 === 0 ? s : -s) * 0.45;
-          });
-          a.bodyGroup.position.y = Math.abs(s) * 0.03;
-        } else {
-          a.legs.forEach((leg) => { leg.rotation.x *= 0.85; });
-          a.bodyGroup.position.y *= 0.85;
+          if (a.mixer) {
+            if (a.walkAction) a.walkAction.paused = false;
+            a.mixer.update(dt);
+          } else {
+            applyCalmGaitToList(a.meshes, a.phase, 1, false, 0);
+          }
+        } else if (a.mixer && a.walkAction) {
+          a.walkAction.paused = true;
         }
       }
     }
@@ -1352,7 +1322,6 @@
           .addScaledVector(rightVec, moveX)
           .normalize();
 
-        // سرعة مشي معتدلة ومريحة وليست سريعة
         const baseSpeed = isRunning ? 5.6 : 3.4;
         const speed = baseSpeed * speedMult * moveMag;
         playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -14.5, 14.5);
@@ -1389,7 +1358,7 @@
       wasGrounded = grounded;
 
       updateFullBodyGait(dt, moveMag, isRunning, !grounded, turnRate);
-      updateAnimals(dt);
+      updateUploadedAnimals(dt);
 
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
