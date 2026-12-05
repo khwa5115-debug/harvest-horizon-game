@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة الجلكة - Three.js</title>
+  <title>الشطرنج الاحترافي - Three.js</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,41 +14,42 @@
 
     body {
       overflow: hidden;
-      background: #0f172a;
+      background: #0b0f17;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
       touch-action: none;
     }
 
-    #hud {
+    #top-bar {
       position: fixed;
       top: 12px;
       right: 12px;
       left: 12px;
       z-index: 20;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       pointer-events: none;
     }
 
-    .badge {
+    .pill {
       pointer-events: auto;
       background: rgba(15, 23, 42, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12.5px;
+      backdrop-filter: blur(10px);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
     }
 
-    #turn-status {
-      color: #38bdf8;
+    #status-text {
+      color: #fbbf24;
       font-weight: 700;
     }
 
-    #controls {
+    #bottom-bar {
       position: fixed;
       bottom: 14px;
       right: 12px;
@@ -59,16 +60,16 @@
       gap: 8px;
       background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
       padding: 10px;
       border-radius: 14px;
     }
 
     button {
-      flex: 1 1 110px;
+      flex: 1 1 115px;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       background: rgba(30, 41, 59, 0.95);
       color: #f8fafc;
       font-size: 13px;
@@ -78,6 +79,12 @@
 
     button:active {
       transform: scale(0.97);
+    }
+
+    button.active {
+      background: #b45309;
+      border-color: #fbbf24;
+      color: #ffffff;
     }
   </style>
 
@@ -91,241 +98,733 @@
   </script>
 </head>
 <body>
-  <div id="hud">
-    <div class="badge">الدور الحالي: <span id="turn-status">اللاعب 1</span></div>
-    <div class="badge">لمس القطعة ثم لمس المربع</div>
+  <div id="top-bar">
+    <div class="pill">الحالة: <span id="status-text">دور الأبيض</span></div>
+    <div class="pill" id="assets-info">القطع: جاهزة</div>
   </div>
 
-  <div id="controls">
-    <button id="btn-reset-game">إعادة الجولة</button>
-    <button id="btn-reset-cam">إعادة الكاميرا</button>
+  <div id="bottom-bar">
+    <button id="btn-mode" class="active">ضد الذكاء الاصطناعي</button>
+    <button id="btn-undo">تراجع</button>
+    <button id="btn-cam">تبديل زاوية الكاميرا</button>
+    <button id="btn-new">جولة جديدة</button>
   </div>
 
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    const turnEl = document.getElementById('turn-status');
+    const statusEl = document.getElementById('status-text');
+    const assetsInfoEl = document.getElementById('assets-info');
 
-    // 1. المشهد والكاميرا والرندر
+    // مسارات ملفات GLB الاختيارية؛ إذا لم توجد يتم استخدام القطع المنحوتة تلقائياً
+    const GLB_PATHS = {
+      pawn: './pieces/pawn.glb',
+      rook: './pieces/rook.glb',
+      knight: './pieces/knight.glb',
+      bishop: './pieces/bishop.glb',
+      queen: './pieces/queen.glb',
+      king: './pieces/king.glb'
+    };
+
+    // 1. المشهد، الكاميرا، البيئة، والرندر
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111827);
-    scene.fog = new THREE.Fog(0x111827, 14, 38);
+    scene.background = new THREE.Color(0x0c111a);
+    scene.fog = new THREE.Fog(0x0c111a, 14, 34);
 
-    const camera = new THREE.PerspectiveCamera(
-      48,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      200
-    );
-    const defaultCamPos = new THREE.Vector3(0, 7.2, 7.8);
-    const defaultTarget = new THREE.Vector3(0, 0, 0);
-    camera.position.copy(defaultCamPos);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    const camViews = [
+      { pos: new THREE.Vector3(0, 8.2, 8.6), target: new THREE.Vector3(0, 0, 0) },
+      { pos: new THREE.Vector3(0, 11.5, 0.01), target: new THREE.Vector3(0, 0, 0) },
+      { pos: new THREE.Vector3(6.8, 5.4, 6.8), target: new THREE.Vector3(0, 0.2, 0) }
+    ];
+    let camViewIndex = 0;
+    camera.position.copy(camViews[0].pos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.75;
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.target.copy(defaultTarget);
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 18;
+    controls.target.copy(camViews[0].target);
 
-    // 2. الإضاءة والأرضية
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
+    // 2. الإضاءة والطاولة والرقعة 8x8
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x1e293b, 0.9);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
-    dirLight.position.set(6, 11, 7);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(1024, 1024);
-    scene.add(dirLight);
+    const keyLight = new THREE.DirectionalLight(0xfff3d6, 2.4);
+    keyLight.position.set(7, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const d = 6.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 36),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 })
+    const tableMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(14, 14, 0.5, 48),
+      new THREE.MeshStandardMaterial({ color: 0x151c28, roughness: 0.75, metalness: 0.1 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    tableMesh.position.y = -0.45;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
 
-    // 3. بناء رقعة اللعب (شبكة 5x5 قابلة للتعديل حسب قواعد نسختك)
-    const gridSize = 5;
-    const cellSize = 1.15;
     const boardGroup = new THREE.Group();
-    const cells = []; // [row][col]
-    const cellMeshes = [];
-
-    const boardBase = new THREE.Mesh(
-      new THREE.BoxGeometry(gridSize * cellSize + 0.5, 0.25, gridSize * cellSize + 0.5),
-      new THREE.MeshStandardMaterial({ color: 0x3b2818, roughness: 0.78, metalness: 0.08 })
-    );
-    boardBase.position.y = -0.125;
-    boardBase.receiveShadow = true;
-    boardGroup.add(boardBase);
-
-    const offset = ((gridSize - 1) * cellSize) / 2;
-
-    for (let r = 0; r < gridSize; r++) {
-      cells[r] = [];
-      for (let c = 0; c < gridSize; c++) {
-        const isDark = (r + c) % 2 === 1;
-        const tile = new THREE.Mesh(
-          new THREE.BoxGeometry(cellSize - 0.08, 0.08, cellSize - 0.08),
-          new THREE.MeshStandardMaterial({
-            color: isDark ? 0xd9b382 : 0xf3e5ab,
-            roughness: 0.65,
-            metalness: 0.05
-          })
-        );
-        const x = c * cellSize - offset;
-        const z = r * cellSize - offset;
-        tile.position.set(x, 0.04, z);
-        tile.receiveShadow = true;
-        tile.userData = { row: r, col: c, baseColor: tile.material.color.getHex() };
-
-        boardGroup.add(tile);
-        cellMeshes.push(tile);
-        cells[r][c] = null;
-      }
-    }
     scene.add(boardGroup);
 
-    // 4. إنشاء قطع اللعب وتبديل الأدوار
+    const tileSize = 1.0;
+    const boardSpan = tileSize * 8;
+    const halfSpan = boardSpan / 2;
+
+    const frameMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(boardSpan + 0.9, 0.34, boardSpan + 0.9),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x2c1810,
+        roughness: 0.32,
+        metalness: 0.08,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.25
+      })
+    );
+    frameMesh.position.y = -0.17;
+    frameMesh.receiveShadow = true;
+    frameMesh.castShadow = true;
+    boardGroup.add(frameMesh);
+
+    const lightTileMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf2e3c6,
+      roughness: 0.38,
+      metalness: 0.02,
+      clearcoat: 0.35
+    });
+    const darkTileMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4b3222,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.35
+    });
+    const selectMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, roughness: 0.4 });
+    const hintMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b, roughness: 0.4 });
+    const captureMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.4 });
+
+    const tileMeshes = [];
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const isLight = (r + c) % 2 === 0;
+        const baseMat = isLight ? lightTileMat : darkTileMat;
+        const tile = new THREE.Mesh(new THREE.BoxGeometry(tileSize - 0.02, 0.08, tileSize - 0.02), baseMat);
+        tile.position.set((c - 3.5) * tileSize, 0.04, (r - 3.5) * tileSize);
+        tile.receiveShadow = true;
+        tile.userData = { r, c, baseMat };
+        boardGroup.add(tile);
+        tileMeshes.push(tile);
+      }
+    }
+
+    // 3. خامات وبناء القطع الواقعية أو تحميل GLB
+    const whitePieceMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf8f3e8,
+      roughness: 0.24,
+      metalness: 0.05,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.15
+    });
+
+    const blackPieceMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1c212b,
+      roughness: 0.26,
+      metalness: 0.12,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.15
+    });
+
+    const gltfTemplates = {};
+    const gltfLoader = new GLTFLoader();
+
+    function buildProceduralPiece(type, color) {
+      const mat = color === 'w' ? whitePieceMat : blackPieceMat;
+      const g = new THREE.Group();
+
+      const addPart = (geo, y, rotX = 0, rotY = 0, rotZ = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.y = y;
+        m.rotation.set(rotX, rotY, rotZ);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+      };
+
+      // قاعدة مشتركة مصقولة
+      addPart(new THREE.CylinderGeometry(0.34, 0.38, 0.1, 28), 0.05);
+      addPart(new THREE.TorusGeometry(0.31, 0.025, 12, 28), 0.1, Math.PI / 2);
+
+      if (type === 'pawn') {
+        addPart(new THREE.CylinderGeometry(0.14, 0.28, 0.36, 24), 0.28);
+        addPart(new THREE.SphereGeometry(0.16, 24, 20), 0.56);
+      } else if (type === 'rook') {
+        addPart(new THREE.CylinderGeometry(0.22, 0.28, 0.52, 24), 0.36);
+        addPart(new THREE.CylinderGeometry(0.27, 0.25, 0.12, 24), 0.66);
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          addPart(
+            new THREE.BoxGeometry(0.11, 0.1, 0.11),
+            0.76,
+            0,
+            ang,
+            0
+          ).position.set(Math.cos(ang) * 0.17, 0.76, Math.sin(ang) * 0.17);
+        }
+      } else if (type === 'knight') {
+        addPart(new THREE.CylinderGeometry(0.18, 0.26, 0.22, 24), 0.21);
+        const head = addPart(new THREE.BoxGeometry(0.22, 0.42, 0.34), 0.5, -0.25, 0, 0);
+        head.position.z = 0.04;
+        const snout = addPart(new THREE.BoxGeometry(0.18, 0.2, 0.24), 0.54, 0.35, 0, 0);
+        snout.position.z = 0.16;
+        addPart(new THREE.ConeGeometry(0.06, 0.14, 12), 0.76).position.set(0, 0.76, -0.05);
+      } else if (type === 'bishop') {
+        addPart(new THREE.CylinderGeometry(0.12, 0.26, 0.56, 24), 0.38);
+        addPart(new THREE.SphereGeometry(0.17, 24, 20), 0.76);
+        addPart(new THREE.SphereGeometry(0.055, 16, 14), 0.98);
+      } else if (type === 'queen') {
+        addPart(new THREE.CylinderGeometry(0.13, 0.28, 0.68, 28), 0.44);
+        addPart(new THREE.CylinderGeometry(0.22, 0.15, 0.16, 28), 0.84);
+        addPart(new THREE.SphereGeometry(0.085, 18, 16), 0.98);
+      } else if (type === 'king') {
+        addPart(new THREE.CylinderGeometry(0.14, 0.29, 0.74, 28), 0.47);
+        addPart(new THREE.CylinderGeometry(0.22, 0.16, 0.14, 28), 0.88);
+        addPart(new THREE.BoxGeometry(0.06, 0.22, 0.06), 1.05);
+        addPart(new THREE.BoxGeometry(0.18, 0.06, 0.06), 1.07);
+      }
+
+      return g;
+    }
+
+    function createPieceVisual(type, color) {
+      if (gltfTemplates[type]) {
+        const clone = gltfTemplates[type].clone(true);
+        const mat = color === 'w' ? whitePieceMat : blackPieceMat;
+        clone.traverse((child) => {
+          if (child.isMesh) {
+            child.material = mat;
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(clone);
+        const center = box.getCenter(new THREE.Vector3());
+        clone.position.x -= center.x;
+        clone.position.z -= center.z;
+        clone.position.y -= box.min.y;
+
+        const size = box.getSize(new THREE.Vector3());
+        const targetHeight = type === 'king' ? 1.15 : type === 'queen' ? 1.05 : type === 'pawn' ? 0.68 : 0.85;
+        if (size.y > 0.001) {
+          clone.scale.setScalar(targetHeight / size.y);
+        }
+
+        const wrapper = new THREE.Group();
+        wrapper.add(clone);
+        return wrapper;
+      }
+      return buildProceduralPiece(type, color);
+    }
+
+    // 4. حالة لعبة الشطرنج وقواعدها الكاملة
     const piecesGroup = new THREE.Group();
     scene.add(piecesGroup);
 
-    let currentPlayer = 1; // 1 أو 2
-    let selectedPiece = null;
+    let boardState = []; // 8x8 -> { id, type, color, moved, mesh, targetPos } أو null
+    let turn = 'w';
+    let vsAI = true;
+    let selectedSquare = null;
+    let legalMovesForSelected = [];
+    let enPassantTarget = null; // { r, c }
+    let historyStack = [];
+    let gameOver = false;
+    let idCounter = 1;
 
-    function createPieceMesh(player) {
-      const geo = new THREE.CylinderGeometry(0.36, 0.4, 0.24, 28);
-      const mat = new THREE.MeshStandardMaterial({
-        color: player === 1 ? 0xef4444 : 0x38bdf8,
-        roughness: 0.4,
-        metalness: 0.15
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
+    function cloneState(st) {
+      return st.map((row) =>
+        row.map((p) => (p ? { id: p.id, type: p.type, color: p.color, moved: p.moved } : null))
+      );
     }
 
-    function cellToWorld(r, c) {
-      return new THREE.Vector3(c * cellSize - offset, 0.2, r * cellSize - offset);
+    function boardToWorld(r, c) {
+      return new THREE.Vector3((c - 3.5) * tileSize, 0.08, (r - 3.5) * tileSize);
     }
 
-    function clearSelection() {
-      if (selectedPiece) {
-        selectedPiece.mesh.position.y = 0.2;
-        selectedPiece = null;
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function findKing(st, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (st[r][c] && st[r][c].color === color && st[r][c].type === 'king') {
+            return { r, c };
+          }
+        }
       }
-      cellMeshes.forEach((tile) => {
-        tile.material.color.setHex(tile.userData.baseColor);
-      });
+      return null;
     }
 
-    function setupPieces() {
-      clearSelection();
-      while (piecesGroup.children.length > 0) {
-        piecesGroup.remove(piecesGroup.children[0]);
+    function isSquareAttacked(st, tr, tc, byColor) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = st[r][c];
+          if (!p || p.color !== byColor) continue;
+
+          if (p.type === 'pawn') {
+            const dir = byColor === 'w' ? -1 : 1;
+            if (r + dir === tr && (c - 1 === tc || c + 1 === tc)) return true;
+          } else if (p.type === 'knight') {
+            const jumps = [
+              [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+              [1, -2], [1, 2], [2, -1], [2, 1]
+            ];
+            if (jumps.some(([dr, dc]) => r + dr === tr && c + dc === tc)) return true;
+          } else if (p.type === 'king') {
+            if (Math.abs(r - tr) <= 1 && Math.abs(c - tc) <= 1 && (r !== tr || c !== tc)) return true;
+          } else {
+            const dirs = [];
+            if (p.type === 'rook' || p.type === 'queen') {
+              dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+            }
+            if (p.type === 'bishop' || p.type === 'queen') {
+              dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+            }
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr;
+              let nc = c + dc;
+              while (inBounds(nr, nc)) {
+                if (nr === tr && nc === tc) return true;
+                if (st[nr][nc]) break;
+                nr += dr;
+                nc += dc;
+              }
+            }
+          }
+        }
       }
-      for (let r = 0; r < gridSize; r++) {
-        for (let c = 0; c < gridSize; c++) {
-          cells[r][c] = null;
+      return false;
+    }
+
+    function getPseudoMoves(st, r, c, epTarget) {
+      const p = st[r][c];
+      if (!p) return [];
+      const moves = [];
+      const enemy = p.color === 'w' ? 'b' : 'w';
+
+      if (p.type === 'pawn') {
+        const dir = p.color === 'w' ? -1 : 1;
+        const startRow = p.color === 'w' ? 6 : 1;
+        const promoRow = p.color === 'w' ? 0 : 7;
+
+        if (inBounds(r + dir, c) && !st[r + dir][c]) {
+          moves.push({ r: r + dir, c, promote: r + dir === promoRow });
+          if (r === startRow && !st[r + dir * 2][c]) {
+            moves.push({ r: r + dir * 2, c, setEp: { r: r + dir, c } });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc;
+          const nr = r + dir;
+          if (!inBounds(nr, nc)) continue;
+          if (st[nr][nc] && st[nr][nc].color === enemy) {
+            moves.push({ r: nr, c: nc, promote: nr === promoRow });
+          } else if (epTarget && epTarget.r === nr && epTarget.c === nc) {
+            moves.push({ r: nr, c: nc, enPassant: { r, c: nc } });
+          }
+        }
+      } else if (p.type === 'knight') {
+        const jumps = [
+          [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+          [1, -2], [1, 2], [2, -1], [2, 1]
+        ];
+        for (const [dr, dc] of jumps) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (inBounds(nr, nc) && (!st[nr][nc] || st[nr][nc].color === enemy)) {
+            moves.push({ r: nr, c: nc });
+          }
+        }
+      } else if (p.type === 'king') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (inBounds(nr, nc) && (!st[nr][nc] || st[nr][nc].color === enemy)) {
+              moves.push({ r: nr, c: nc });
+            }
+          }
+        }
+        // التبييت (Castling)
+        if (!p.moved && !isSquareAttacked(st, r, c, enemy)) {
+          // تبييت قصير
+          const rookK = st[r][7];
+          if (rookK && rookK.type === 'rook' && rookK.color === p.color && !rookK.moved) {
+            if (!st[r][5] && !st[r][6] && !isSquareAttacked(st, r, 5, enemy) && !isSquareAttacked(st, r, 6, enemy)) {
+              moves.push({ r, c: 6, castle: { fromC: 7, toC: 5 } });
+            }
+          }
+          // تبييت طويل
+          const rookQ = st[r][0];
+          if (rookQ && rookQ.type === 'rook' && rookQ.color === p.color && !rookQ.moved) {
+            if (!st[r][1] && !st[r][2] && !st[r][3] && !isSquareAttacked(st, r, 3, enemy) && !isSquareAttacked(st, r, 2, enemy)) {
+              moves.push({ r, c: 2, castle: { fromC: 0, toC: 3 } });
+            }
+          }
+        }
+      } else {
+        const dirs = [];
+        if (p.type === 'rook' || p.type === 'queen') dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+        if (p.type === 'bishop' || p.type === 'queen') dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr;
+          let nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!st[nr][nc]) {
+              moves.push({ r: nr, c: nc });
+            } else {
+              if (st[nr][nc].color === enemy) moves.push({ r: nr, c: nc });
+              break;
+            }
+            nr += dr;
+            nc += dc;
+          }
         }
       }
 
-      // صف علوي للاعب 2 وصف سفلي للاعب 1 كبداية قابلة للتخصيص
-      for (let c = 0; c < gridSize; c++) {
-        const p2Mesh = createPieceMesh(2);
-        const pos2 = cellToWorld(0, c);
-        p2Mesh.position.copy(pos2);
-        const p2Data = { player: 2, row: 0, col: c, mesh: p2Mesh };
-        p2Mesh.userData.piece = p2Data;
-        piecesGroup.add(p2Mesh);
-        cells[0][c] = p2Data;
-
-        const p1Mesh = createPieceMesh(1);
-        const pos1 = cellToWorld(gridSize - 1, c);
-        p1Mesh.position.copy(pos1);
-        const p1Data = { player: 1, row: gridSize - 1, col: c, mesh: p1Mesh };
-        p1Mesh.userData.piece = p1Data;
-        piecesGroup.add(p1Mesh);
-        cells[gridSize - 1][c] = p1Data;
-      }
-
-      currentPlayer = 1;
-      turnEl.textContent = 'اللاعب 1';
+      return moves;
     }
 
-    setupPieces();
+    function applyLogicMove(st, fr, fc, move, epTarget) {
+      const next = cloneState(st);
+      const piece = next[fr][fc];
+      next[fr][fc] = null;
 
-    // 5. التفاعل باللمس/النقر لاختيار القطعة وتحريكها إلى مربع مجاور فارغ
+      if (move.enPassant) {
+        next[move.enPassant.r][move.enPassant.c] = null;
+      }
+
+      piece.moved = true;
+      if (move.promote) {
+        piece.type = 'queen';
+      }
+      next[move.r][move.c] = piece;
+
+      if (move.castle) {
+        const rook = next[fr][move.castle.fromC];
+        next[fr][move.castle.fromC] = null;
+        if (rook) {
+          rook.moved = true;
+          next[fr][move.castle.toC] = rook;
+        }
+      }
+
+      return {
+        nextState: next,
+        nextEp: move.setEp || null
+      };
+    }
+
+    function getLegalMoves(st, r, c, epTarget) {
+      const p = st[r][c];
+      if (!p) return [];
+      const enemy = p.color === 'w' ? 'b' : 'w';
+      const pseudo = getPseudoMoves(st, r, c, epTarget);
+
+      return pseudo.filter((mv) => {
+        const { nextState } = applyLogicMove(st, r, c, mv, epTarget);
+        const kingPos = findKing(nextState, p.color);
+        if (!kingPos) return false;
+        return !isSquareAttacked(nextState, kingPos.r, kingPos.c, enemy);
+      });
+    }
+
+    function hasAnyLegalMove(st, color, epTarget) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (st[r][c] && st[r][c].color === color) {
+            if (getLegalMoves(st, r, c, epTarget).length > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function rebuild3DMeshes() {
+      while (piecesGroup.children.length > 0) {
+        piecesGroup.remove(piecesGroup.children[0]);
+      }
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = boardState[r][c];
+          if (p) {
+            const mesh = createPieceVisual(p.type, p.color);
+            const wp = boardToWorld(r, c);
+            mesh.position.copy(wp);
+            mesh.userData = { r, c };
+            mesh.traverse((ch) => { ch.userData = { r, c }; });
+            p.mesh = mesh;
+            p.targetPos = wp.clone();
+            piecesGroup.add(mesh);
+          }
+        }
+      }
+    }
+
+    function highlightBoard() {
+      tileMeshes.forEach((tile) => {
+        const { r, c, baseMat } = tile.userData;
+        tile.material = baseMat;
+
+        if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+          tile.material = selectMat;
+          return;
+        }
+        const mv = legalMovesForSelected.find((m) => m.r === r && m.c === c);
+        if (mv) {
+          tile.material = boardState[r][c] || mv.enPassant ? captureMat : hintMat;
+        }
+      });
+    }
+
+    function updateStatus() {
+      const kingPos = findKing(boardState, turn);
+      const enemy = turn === 'w' ? 'b' : 'w';
+      const inCheck = kingPos && isSquareAttacked(boardState, kingPos.r, kingPos.c, enemy);
+      const canMove = hasAnyLegalMove(boardState, turn, enPassantTarget);
+
+      if (!canMove) {
+        gameOver = true;
+        statusEl.textContent = inCheck
+          ? `كش مات! فاز ${turn === 'w' ? 'الأبيض' : 'الأسود'}`
+          : 'تعادل (طريق مسدود)';
+        return;
+      }
+
+      gameOver = false;
+      const sideLabel = turn === 'w' ? 'الأبيض' : 'الأسود';
+      statusEl.textContent = inCheck ? `دور ${sideLabel} — كش!` : `دور ${sideLabel}`;
+    }
+
+    function commitMove(fr, fc, move) {
+      historyStack.push({
+        state: cloneState(boardState),
+        turn,
+        enPassantTarget: enPassantTarget ? { ...enPassantTarget } : null
+      });
+
+      const { nextState, nextEp } = applyLogicMove(boardState, fr, fc, move, enPassantTarget);
+      boardState = nextState;
+      enPassantTarget = nextEp;
+      turn = turn === 'w' ? 'b' : 'w';
+      selectedSquare = null;
+      legalMovesForSelected = [];
+
+      rebuild3DMeshes();
+      highlightBoard();
+      updateStatus();
+
+      if (!gameOver && vsAI && turn === 'b') {
+        setTimeout(makeAIMove, 260);
+      }
+    }
+
+    // 5. خصم ذكي بسيط (AI) للأسود
+    const pieceValue = { pawn: 100, knight: 320, bishop: 330, rook: 500, queen: 900, king: 20000 };
+
+    function evaluateBoard(st) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = st[r][c];
+          if (!p) continue;
+          const val = pieceValue[p.type] || 0;
+          score += p.color === 'b' ? val : -val;
+        }
+      }
+      return score;
+    }
+
+    function makeAIMove() {
+      if (gameOver || turn !== 'b') return;
+      const candidates = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (boardState[r][c] && boardState[r][c].color === 'b') {
+            const moves = getLegalMoves(boardState, r, c, enPassantTarget);
+            for (const mv of moves) {
+              const { nextState } = applyLogicMove(boardState, r, c, mv, enPassantTarget);
+              let s = evaluateBoard(nextState);
+              if (boardState[mv.r][mv.c]) s += pieceValue[boardState[mv.r][mv.c].type] * 0.4;
+              s += Math.random() * 18;
+              candidates.push({ fr: r, fc: c, mv, score: s });
+            }
+          }
+        }
+      }
+
+      if (candidates.length === 0) return;
+      candidates.sort((a, b) => b.score - a.score);
+      const chosen = candidates[0];
+      commitMove(chosen.fr, chosen.fc, chosen.mv);
+    }
+
+    function initBoard() {
+      const backRank = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+      boardState = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+      for (let c = 0; c < 8; c++) {
+        boardState[0][c] = { id: idCounter++, type: backRank[c], color: 'b', moved: false };
+        boardState[1][c] = { id: idCounter++, type: 'pawn', color: 'b', moved: false };
+        boardState[6][c] = { id: idCounter++, type: 'pawn', color: 'w', moved: false };
+        boardState[7][c] = { id: idCounter++, type: 'rook', color: 'w', moved: false };
+        boardState[7][c].type = backRank[c];
+      }
+
+      turn = 'w';
+      selectedSquare = null;
+      legalMovesForSelected = [];
+      enPassantTarget = null;
+      historyStack = [];
+      gameOver = false;
+
+      rebuild3DMeshes();
+      highlightBoard();
+      updateStatus();
+    }
+
+    // محاولة تحميل ملفات GLB الاختيارية دون تعطيل اللعبة إذا لم تكن مرفوعة
+    function loadOptionalGLBModels() {
+      const entries = Object.entries(GLB_PATHS);
+      let loadedCount = 0;
+
+      entries.forEach(([type, path]) => {
+        gltfLoader.load(
+          path,
+          (gltf) => {
+            gltfTemplates[type] = gltf.scene;
+            loadedCount++;
+            assetsInfoEl.textContent = `ملفات GLB: ${loadedCount}/${entries.length}`;
+            rebuild3DMeshes();
+          },
+          undefined,
+          () => {
+            // تجاهل بهدوء والاعتماد على القطع المنحوتة المدمجة
+          }
+        );
+      });
+    }
+
+    // 6. التفاعل باللمس / النقر
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
+    let pointerDownXY = { x: 0, y: 0 };
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
-      downPos = { x: e.clientX, y: e.clientY };
+      pointerDownXY = { x: e.clientX, y: e.clientY };
     });
 
     renderer.domElement.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+      if (Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y) > 8) return;
+      if (gameOver || (vsAI && turn === 'b')) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      const pieceHits = raycaster.intersectObjects(piecesGroup.children, true);
-      if (pieceHits.length > 0) {
-        const piece = pieceHits[0].object.userData.piece;
-        if (piece && piece.player === currentPlayer) {
-          clearSelection();
-          selectedPiece = piece;
-          piece.mesh.position.y = 0.42;
+      const hits = raycaster.intersectObjects([...piecesGroup.children, ...tileMeshes], true);
+      if (hits.length === 0) return;
+
+      const { r, c } = hits[0].object.userData;
+      if (r === undefined || c === undefined) return;
+
+      if (selectedSquare) {
+        const chosenMove = legalMovesForSelected.find((m) => m.r === r && m.c === c);
+        if (chosenMove) {
+          commitMove(selectedSquare.r, selectedSquare.c, chosenMove);
           return;
         }
       }
 
-      const tileHits = raycaster.intersectObjects(cellMeshes, false);
-      if (tileHits.length > 0 && selectedPiece) {
-        const { row: targetR, col: targetC } = tileHits[0].object.userData;
-        const dr = Math.abs(targetR - selectedPiece.row);
-        const dc = Math.abs(targetC - selectedPiece.col);
-        const isAdjacent = (dr + dc === 1); // حركة خطوة واحدة أفقية أو رأسية
+      const clickedPiece = boardState[r][c];
+      if (clickedPiece && clickedPiece.color === turn) {
+        selectedSquare = { r, c };
+        legalMovesForSelected = getLegalMoves(boardState, r, c, enPassantTarget);
+      } else {
+        selectedSquare = null;
+        legalMovesForSelected = [];
+      }
+      highlightBoard();
+    });
 
-        if (isAdjacent && !cells[targetR][targetC]) {
-          cells[selectedPiece.row][selectedPiece.col] = null;
-          selectedPiece.row = targetR;
-          selectedPiece.col = targetC;
-          cells[targetR][targetC] = selectedPiece;
-
-          const newPos = cellToWorld(targetR, targetC);
-          selectedPiece.mesh.position.copy(newPos);
-
-          clearSelection();
-          currentPlayer = currentPlayer === 1 ? 2 : 1;
-          turnEl.textContent = currentPlayer === 1 ? 'اللاعب 1' : 'اللاعب 2';
-        }
+    // 7. أزرار التحكم وتغيير الحجم وحلقة الرسم
+    const btnMode = document.getElementById('btn-mode');
+    btnMode.addEventListener('click', () => {
+      vsAI = !vsAI;
+      btnMode.classList.toggle('active', vsAI);
+      btnMode.textContent = vsAI ? 'ضد الذكاء الاصطناعي' : 'لاعبان (محلي)';
+      if (!gameOver && vsAI && turn === 'b') {
+        setTimeout(makeAIMove, 220);
       }
     });
 
-    // 6. أزرار التحكم وتغيير الحجم وحلقة الرسم
-    document.getElementById('btn-reset-game').addEventListener('click', setupPieces);
-    document.getElementById('btn-reset-cam').addEventListener('click', () => {
-      camera.position.copy(defaultCamPos);
-      controls.target.copy(defaultTarget);
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      if (historyStack.length === 0) return;
+      const stepsBack = vsAI && turn === 'w' && historyStack.length >= 2 ? 2 : 1;
+      let snap = null;
+      for (let i = 0; i < stepsBack && historyStack.length > 0; i++) {
+        snap = historyStack.pop();
+      }
+      if (snap) {
+        boardState = cloneState(snap.state);
+        turn = snap.turn;
+        enPassantTarget = snap.enPassantTarget ? { ...snap.enPassantTarget } : null;
+        selectedSquare = null;
+        legalMovesForSelected = [];
+        gameOver = false;
+        rebuild3DMeshes();
+        highlightBoard();
+        updateStatus();
+      }
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      camViewIndex = (camViewIndex + 1) % camViews.length;
+      camera.position.copy(camViews[camViewIndex].pos);
+      controls.target.copy(camViews[camViewIndex].target);
       controls.update();
     });
+
+    document.getElementById('btn-new').addEventListener('click', initBoard);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -333,8 +832,25 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    initBoard();
+    loadOptionalGLBModels();
+
     function animate() {
       requestAnimationFrame(animate);
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = boardState[r][c];
+          if (p && p.mesh && p.targetPos) {
+            const isSel = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+            const desiredY = isSel ? p.targetPos.y + 0.24 : p.targetPos.y;
+            p.mesh.position.x += (p.targetPos.x - p.mesh.position.x) * 0.22;
+            p.mesh.position.z += (p.targetPos.z - p.mesh.position.z) * 0.22;
+            p.mesh.position.y += (desiredY - p.mesh.position.y) * 0.22;
+          }
+        }
+      }
+
       controls.update();
       renderer.render(scene, camera);
     }
