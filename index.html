@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة المزارع — حركة قدمين أوضح + متجر ترقيات</title>
+  <title>لعبة المزرع — حركة متزنة للجسم واليدين والقدمين + البيوت والحيوانات</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #101820; color: #f8fafc; user-select: none; touch-action: none; }
@@ -30,7 +30,7 @@
 
     #status-bar {
       margin-top: 6px; font-size: 11.5px; color: #cbd5e1;
-      max-width: 400px; line-height: 1.45;
+      max-width: 430px; line-height: 1.45;
     }
 
     .char-bar {
@@ -41,7 +41,7 @@
       background: rgba(255, 255, 255, 0.12);
       color: #fff; border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px; padding: 5px 8px; font-size: 11.5px; outline: none;
-      max-width: 195px;
+      max-width: 185px;
     }
     select.char-select option { background: #142027; color: #fff; }
 
@@ -67,6 +67,11 @@
       border-color: rgba(255, 209, 102, 0.55);
       color: #ffe8a3;
     }
+    .btn-world {
+      background: rgba(144, 224, 239, 0.2);
+      border-color: rgba(144, 224, 239, 0.5);
+      color: #caf0f8;
+    }
     .btn-danger {
       background: rgba(239, 71, 111, 0.22);
       border-color: rgba(239, 71, 111, 0.5);
@@ -74,7 +79,6 @@
     }
     .btn-danger:hover { background: rgba(239, 71, 111, 0.38); }
 
-    /* نافذة متجر الترقيات */
     .shop-modal {
       position: fixed; inset: 0;
       background: rgba(5, 9, 13, 0.72);
@@ -221,10 +225,12 @@
         <select id="character-select" class="char-select" title="اختر شخصية"></select>
         <label class="btn btn-primary" for="multi-char-input">+ إضافة شخصيات</label>
         <input type="file" id="multi-char-input" accept=".glb,.gltf" multiple />
+        <button class="btn btn-world" id="btn-add-house">+ بيت</button>
+        <button class="btn btn-world" id="btn-add-animal">+ حيوان</button>
         <button class="btn btn-shop" id="btn-open-shop">🛒 متجر الترقيات</button>
       </div>
 
-      <div id="status-bar">حركة قدمين وجسم أوضح + متجر الترقيات جاهزان.</div>
+      <div id="status-bar">حركة متزنة لليدين والجسم والقدمين + البيوت والحيوانات جاهزة.</div>
     </div>
 
     <div class="card controls-box">
@@ -234,14 +240,13 @@
         <button class="btn btn-danger" id="btn-reset">إعادة الضبط</button>
       </div>
       <div class="controls-body" id="controls-body" style="margin-top: 6px;">
-        • <b>عصا المشي (يسار):</b> تحريك القدمين والذراعين والمشي<br />
-        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه<br />
-        • الكيبورد: <b>WASD / الأسهم</b> للمشي، <b>Q / E</b> أو سحب الماوس للاتجاه، <b>Space</b> للقفز
+        • <b>عصا المشي (يسار):</b> مشي هادئ مع حركة اليدين والقدمين والجسم<br />
+        • <b>عصا الاتجاه (يمين):</b> الدوران وتغيير الاتجاه بانسيابية<br />
+        • أزرار <b>+ بيت</b> و<b>+ حيوان</b> لإضافة مبانٍ وحيوانات جديدة في المزرعة
       </div>
     </div>
   </div>
 
-  <!-- نافذة متجر الترقيات -->
   <div class="shop-modal" id="shop-modal">
     <div class="shop-panel">
       <div class="shop-header">
@@ -270,7 +275,7 @@
       <div class="upgrade-item" style="margin-bottom: 0;">
         <div>
           <div class="upgrade-name">🥾 سرعة خطوة المشي</div>
-          <div class="upgrade-desc">يزيد سرعة حركة المزارع وتناغم خطواته</div>
+          <div class="upgrade-desc">زيادة لطيفة في سرعة مشي المزارع</div>
           <div class="upgrade-lvl" id="lvl-speed">المستوى: 1</div>
         </div>
         <button class="btn btn-primary" id="buy-speed">ترقية (20)</button>
@@ -321,7 +326,7 @@
     const canvas = document.getElementById('game-canvas');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9ac7dd);
-    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.009);
+    scene.fog = new THREE.FogExp2(0x9ac7dd, 0.0085);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
 
@@ -342,8 +347,8 @@
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 90;
-    const shadowBound = 24;
+    sunLight.shadow.camera.far = 95;
+    const shadowBound = 26;
     sunLight.shadow.camera.left = -shadowBound;
     sunLight.shadow.camera.right = shadowBound;
     sunLight.shadow.camera.top = shadowBound;
@@ -351,10 +356,10 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 2. أرضية المزرعة والسياج
+    // 2. أرضية المزرعة، السياج، البيوت، والحيوانات
     // =========================================================================
     const groundMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
+      new THREE.PlaneGeometry(120, 120),
       new THREE.MeshStandardMaterial({ color: 0x6a994e, roughness: 0.9, metalness: 0.02 })
     );
     groundMesh.rotation.x = -Math.PI / 2;
@@ -363,24 +368,154 @@
 
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0x7a4e3a, roughness: 0.85 });
     const postGeo = new THREE.BoxGeometry(0.26, 1.1, 0.26);
-    for (let i = -14; i <= 14; i += 4) {
+    for (let i = -16; i <= 16; i += 4) {
       const pNorth = new THREE.Mesh(postGeo, fenceMat);
-      pNorth.position.set(i, 0.55, -14);
+      pNorth.position.set(i, 0.55, -16);
       pNorth.castShadow = true;
       pNorth.receiveShadow = true;
       scene.add(pNorth);
 
       const pSouth = new THREE.Mesh(postGeo, fenceMat);
-      pSouth.position.set(i, 0.55, 14);
+      pSouth.position.set(i, 0.55, 16);
       pSouth.castShadow = true;
       pSouth.receiveShadow = true;
       scene.add(pSouth);
     }
 
+    // بناء بيت مزرعة ثلاثي الأبعاد
+    function createFarmHouse(x, z, rotY = 0, scale = 1) {
+      const house = new THREE.Group();
+      house.position.set(x, 0, z);
+      house.rotation.y = rotY;
+      house.scale.setScalar(scale);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.82 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.85 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0xb53c2d, roughness: 0.72 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.75 });
+
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 3.8), wallMat);
+      walls.position.y = 1.3;
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      house.add(walls);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.9, 4), roofMat);
+      roof.position.y = 3.55;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      house.add(roof);
+
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.55, 0.16), doorMat);
+      door.position.set(0, 0.775, 1.92);
+      door.castShadow = true;
+      house.add(door);
+
+      const porchBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.22), trimMat);
+      porchBeam.position.set(0, 2.55, 1.95);
+      porchBeam.castShadow = true;
+      house.add(porchBeam);
+
+      scene.add(house);
+      return house;
+    }
+
+    const houses = [
+      createFarmHouse(-11.5, -10.5, 0.35, 1.05),
+      createFarmHouse(11.5, -10.0, -0.3, 0.92)
+    ];
+
+    // إنشاء حيوانات متحركة في المزرعة (دجاج وأغنام)
+    const animals = [];
+    function createAnimal(type, x, z) {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+
+      const bodyGroup = new THREE.Group();
+      root.add(bodyGroup);
+
+      const isSheep = type === 'sheep';
+      const bodyColor = isSheep ? 0xf8f9fa : 0xffffff;
+      const accentColor = isSheep ? 0x3b2f2f : 0xe63946;
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.7 });
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(isSheep ? 0.85 : 0.45, isSheep ? 0.65 : 0.42, isSheep ? 1.15 : 0.58),
+        bodyMat
+      );
+      torso.position.y = isSheep ? 0.68 : 0.38;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(isSheep ? 0.42 : 0.26, isSheep ? 0.42 : 0.28, isSheep ? 0.45 : 0.3),
+        isSheep ? accentMat : bodyMat
+      );
+      head.position.set(0, isSheep ? 0.92 : 0.62, isSheep ? 0.65 : 0.32);
+      head.castShadow = true;
+      bodyGroup.add(head);
+
+      if (!isSheep) {
+        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.18), accentMat);
+        comb.position.set(0, 0.8, 0.32);
+        bodyGroup.add(comb);
+      }
+
+      const legGeo = new THREE.BoxGeometry(0.12, isSheep ? 0.42 : 0.22, 0.12);
+      const legOffsets = [
+        [-0.22, 0.25], [0.22, 0.25],
+        [-0.22, -0.25], [0.22, -0.25]
+      ].map(([lx, lz]) => [lx * (isSheep ? 1.1 : 0.65), lz * (isSheep ? 1.1 : 0.6)]);
+
+      const legs = legOffsets.map(([lx, lz]) => {
+        const leg = new THREE.Mesh(legGeo, accentMat);
+        leg.position.set(lx, isSheep ? 0.21 : 0.11, lz);
+        leg.castShadow = true;
+        bodyGroup.add(leg);
+        return leg;
+      });
+
+      scene.add(root);
+      animals.push({
+        type,
+        root,
+        bodyGroup,
+        legs,
+        phase: Math.random() * Math.PI * 2,
+        walkTimer: 1 + Math.random() * 2,
+        isMoving: true,
+        yaw: Math.random() * Math.PI * 2
+      });
+    }
+
+    createAnimal('sheep', -8.5, 4.5);
+    createAnimal('sheep', -10.5, 6.2);
+    createAnimal('chicken', 8.5, 3.8);
+    createAnimal('chicken', 10.2, 5.4);
+    createAnimal('chicken', 7.4, 6.5);
+
+    document.getElementById('btn-add-house').addEventListener('click', () => {
+      const idx = houses.length;
+      const hx = ((idx % 2 === 0 ? -1 : 1) * (8 + (idx % 3) * 2.2));
+      const hz = -6 - (idx % 3) * 3.2;
+      houses.push(createFarmHouse(hx, hz, (idx % 2 === 0 ? 0.25 : -0.25), 0.95));
+      statusBar.textContent = `تمت إضافة بيت جديد في المزرعة (الإجمالي: ${houses.length}).`;
+    });
+
+    document.getElementById('btn-add-animal').addEventListener('click', () => {
+      const type = animals.length % 2 === 0 ? 'sheep' : 'chicken';
+      const ax = (Math.random() - 0.5) * 16;
+      const az = 3 + Math.random() * 9;
+      createAnimal(type, ax, az);
+      statusBar.textContent = `تمت إضافة ${type === 'sheep' ? 'خروف' : 'دجاجة'} جديدة إلى المزرعة.`;
+    });
+
     // =========================================================================
     // 3. حالة اللعبة والترقيات والحفظ المحلي (localStorage)
     // =========================================================================
-    const STORAGE_KEY = 'farmer_shop_gait_game_v1';
+    const STORAGE_KEY = 'farmer_calm_gait_world_v1';
     const defaultState = {
       coins: 25,
       harvested: 0,
@@ -434,7 +569,6 @@
       hudReady.textContent = plots.filter(p => p.data.state === 'ready').length;
     }
 
-    // متجر الترقيات
     const shopModal = document.getElementById('shop-modal');
     document.getElementById('btn-open-shop').addEventListener('click', () => {
       refreshShopUI();
@@ -574,7 +708,7 @@
     });
 
     // =========================================================================
-    // 5. تحريك القدمين والذراعين والجسم بمدى أوسع وواقعية عند المشي والدوران
+    // 5. حركة متزنة وهادئة لليدين والقدمين والجسم بالكامل
     // =========================================================================
     const playerRoot = new THREE.Group();
     playerRoot.position.set(0, 0, 5.5);
@@ -698,7 +832,7 @@
       statusBar.textContent = labelText;
     }
 
-    const DB_NAME = 'farmer_shop_gait_chars_db_v1';
+    const DB_NAME = 'farmer_calm_gait_chars_db_v1';
     const STORE_NAME = 'characters';
 
     function openCharDB() {
@@ -1006,7 +1140,7 @@
     });
 
     // =========================================================================
-    // 8. حلقة اللعبة الرئيسية: مدى خطوة أوسع + ترقيات المتجر
+    // 8. حلقة اللعبة الرئيسية: حركة هادئة لليدين والقدمين والجسم + حركة الحيوانات
     // =========================================================================
     let velY = 0, grounded = true, wasGrounded = true;
     let gaitCycle = 0, walkBlend = 0, landingSquash = 0;
@@ -1016,13 +1150,14 @@
     const clock = new THREE.Clock();
     const defTmpVec = new THREE.Vector3();
 
-    function applyProceduralVertexWalk(phase, blend, isRunning, turnTilt) {
+    function applyCalmVertexWalk(phase, blend, isRunning, turnTilt) {
       if (!deformableMeshes.length) return;
 
       const sinP = Math.sin(phase);
       const cosP = Math.cos(phase);
-      const maxLegAngle = (isRunning ? 0.85 : 0.64) * blend;
-      const maxArmAngle = (isRunning ? 0.72 : 0.52) * blend;
+      // مدى متزن وهادئ للقدمين واليدين
+      const maxLegAngle = (isRunning ? 0.56 : 0.42) * blend;
+      const maxArmAngle = (isRunning ? 0.50 : 0.36) * blend;
 
       for (const item of deformableMeshes) {
         const { posAttr, origPos, relYArr, relXArr, invMatrix, matWorld, minY, height, centerX, centerZ } = item;
@@ -1040,10 +1175,11 @@
 
           if (blend > 0.002) {
             if (ry < 0.48) {
+              // حركة القدمين والساقين بهدوء مع رفع لطيف أثناء الخطوة
               const legSide = rx >= 0 ? 1 : -1;
-              const legWeight = Math.min(1, (0.48 - ry) / 0.34);
+              const legWeight = Math.min(1, (0.48 - ry) / 0.35);
               const angle = sinP * maxLegAngle * legSide * legWeight;
-              const lift = Math.max(0, cosP * legSide) * 0.13 * blend * legWeight;
+              const lift = Math.max(0, cosP * legSide) * 0.075 * blend * legWeight;
 
               const dy = defTmpVec.y - hipWorldY;
               const dz = defTmpVec.z - centerZ;
@@ -1052,10 +1188,12 @@
 
               defTmpVec.y = hipWorldY + dy * cosA - dz * sinA + lift;
               defTmpVec.z = centerZ + dy * sinA + dz * cosA;
-            } else if (ry < 0.78 && Math.abs(rx) > 0.34) {
+            } else if (ry < 0.79 && Math.abs(rx) > 0.28) {
+              // حركة اليدين والذراعين بإيقاع مريح ومقابل للقدمين
               const armSide = rx >= 0 ? -1 : 1;
-              const armWeight = Math.min(1, (0.78 - ry) / 0.28);
+              const armWeight = Math.min(1, (0.79 - ry) / 0.30);
               const angle = sinP * maxArmAngle * armSide * armWeight;
+              const handReachZ = -sinP * armSide * 0.065 * blend * armWeight;
 
               const dy = defTmpVec.y - shoulderWorldY;
               const dz = defTmpVec.z - centerZ;
@@ -1063,12 +1201,13 @@
               const sinA = Math.sin(angle);
 
               defTmpVec.y = shoulderWorldY + dy * cosA - dz * sinA;
-              defTmpVec.z = centerZ + dy * sinA + dz * cosA;
+              defTmpVec.z = centerZ + dy * sinA + dz * cosA + handReachZ;
             } else {
+              // تمايل هادئ للجذع والرأس مع الخطوات والدوران
               const upperWeight = Math.max(0, (ry - 0.48) / 0.52);
-              defTmpVec.x += (sinP * 0.035 * blend + turnTilt * 0.18) * upperWeight;
-              defTmpVec.z += (isRunning ? 0.09 : 0.045) * blend * upperWeight;
-              defTmpVec.y += Math.abs(sinP) * 0.04 * blend;
+              defTmpVec.x += (sinP * 0.02 * blend + turnTilt * 0.12) * upperWeight;
+              defTmpVec.z += (isRunning ? 0.045 : 0.022) * blend * upperWeight;
+              defTmpVec.y += Math.abs(sinP) * 0.018 * blend;
             }
           }
 
@@ -1084,43 +1223,74 @@
     }
 
     function updateFullBodyGait(dt, moveAmount, isRunning, isAirborne, turnRate) {
-      const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.2) : 0;
-      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 13));
+      const targetBlend = (!isAirborne && moveAmount > 0.04) ? Math.min(1, moveAmount * 1.15) : 0;
+      walkBlend = THREE.MathUtils.lerp(walkBlend, targetBlend, Math.min(1, dt * 10));
 
       if (mixer) {
         if (walkAction) {
           walkAction.paused = moveAmount <= 0.04;
-          walkAction.timeScale = isRunning ? 1.75 : (0.8 + moveAmount * 0.7);
+          walkAction.timeScale = isRunning ? 1.15 : (0.55 + moveAmount * 0.45);
         }
         mixer.update(dt);
       }
 
-      const speedBoost = 1 + (state.upgrades.speed - 1) * 0.15;
-      const cadence = (isRunning ? 15.0 : (9.2 + moveAmount * 4.0)) * speedBoost;
+      const speedBoost = 1 + (state.upgrades.speed - 1) * 0.1;
+      // إيقاع مشي هادئ وطبيعي وليس سريعاً
+      const cadence = (isRunning ? 8.6 : (5.4 + moveAmount * 1.8)) * speedBoost;
       if (moveAmount > 0.04 && !isAirborne) {
         gaitCycle += dt * cadence;
       } else {
-        gaitCycle += dt * 1.6;
+        gaitCycle += dt * 1.2;
       }
 
       const sinG = Math.sin(gaitCycle);
       const absSin = Math.abs(sinG);
-      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.25, -0.25, 0.25);
-      turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 10));
+      const targetLean = THREE.MathUtils.clamp(-turnRate * 0.16, -0.16, 0.16);
+      turnLean = THREE.MathUtils.lerp(turnLean, targetLean, Math.min(1, dt * 8));
 
       if (!mixer) {
-        applyProceduralVertexWalk(gaitCycle, walkBlend, isRunning, turnLean);
+        applyCalmVertexWalk(gaitCycle, walkBlend, isRunning, turnLean);
       }
 
       if (landingSquash > 0.001) {
         landingSquash = Math.max(0, landingSquash - dt * 5.5);
       }
-      const squashFactor = 1 - landingSquash * 0.08;
-      const stretchFactor = 1 + landingSquash * 0.06;
+      const squashFactor = 1 - landingSquash * 0.06;
+      const stretchFactor = 1 + landingSquash * 0.05;
 
-      playerVisual.position.y = absSin * 0.045 * walkBlend;
-      playerVisual.rotation.z = -sinG * 0.035 * walkBlend + turnLean * 0.7;
+      playerVisual.position.y = absSin * 0.022 * walkBlend;
+      playerVisual.rotation.z = -sinG * 0.022 * walkBlend + turnLean * 0.55;
       playerVisual.scale.set(stretchFactor, squashFactor, stretchFactor);
+    }
+
+    function updateAnimals(dt) {
+      for (const a of animals) {
+        a.walkTimer -= dt;
+        if (a.walkTimer <= 0) {
+          a.isMoving = !a.isMoving;
+          a.walkTimer = a.isMoving ? (1.6 + Math.random() * 2.2) : (1.2 + Math.random() * 2.0);
+          if (a.isMoving) a.yaw += (Math.random() - 0.5) * 2.2;
+        }
+
+        a.root.rotation.y = a.yaw;
+        if (a.isMoving) {
+          const spd = a.type === 'sheep' ? 1.25 : 1.75;
+          const nx = THREE.MathUtils.clamp(a.root.position.x + Math.sin(a.yaw) * spd * dt, -14.5, 14.5);
+          const nz = THREE.MathUtils.clamp(a.root.position.z + Math.cos(a.yaw) * spd * dt, 1.5, 14.5);
+          a.root.position.x = nx;
+          a.root.position.z = nz;
+
+          a.phase += dt * (a.type === 'sheep' ? 6.5 : 9.5);
+          const s = Math.sin(a.phase);
+          a.legs.forEach((leg, idx) => {
+            leg.rotation.x = (idx % 2 === 0 ? s : -s) * 0.45;
+          });
+          a.bodyGroup.position.y = Math.abs(s) * 0.03;
+        } else {
+          a.legs.forEach((leg) => { leg.rotation.x *= 0.85; });
+          a.bodyGroup.position.y *= 0.85;
+        }
+      }
     }
 
     function gameLoop() {
@@ -1143,12 +1313,12 @@
 
       if (aimJoy.power > 0.08) {
         hasManualAim = true;
-        camYaw -= aimJoy.x * 2.4 * dt;
-        camPitch = THREE.MathUtils.clamp(camPitch + aimJoy.y * 1.35 * dt, 0.18, 1.25);
+        camYaw -= aimJoy.x * 2.1 * dt;
+        camPitch = THREE.MathUtils.clamp(camPitch + aimJoy.y * 1.2 * dt, 0.18, 1.25);
         manualFacingYaw = Math.atan2(aimJoy.x, aimJoy.y);
       } else if (keys['KeyQ']) {
         hasManualAim = true;
-        camYaw += 1.8 * dt;
+        camYaw += 1.6 * dt;
         manualFacingYaw = camYaw;
       } else if (keys['KeyR']) {
         hasManualAim = false;
@@ -1171,7 +1341,7 @@
 
       const moveMag = Math.min(1, Math.hypot(moveX, moveForward));
       const isRunning = moveMag > 0.85 && (keys['ShiftLeft'] || keys['ShiftRight']);
-      const speedMult = 1 + (state.upgrades.speed - 1) * 0.18;
+      const speedMult = 1 + (state.upgrades.speed - 1) * 0.12;
 
       let moveYaw = null;
       if (moveMag > 0.04) {
@@ -1182,10 +1352,11 @@
           .addScaledVector(rightVec, moveX)
           .normalize();
 
-        const baseSpeed = isRunning ? 9.5 : 5.5;
+        // سرعة مشي معتدلة ومريحة وليست سريعة
+        const baseSpeed = isRunning ? 5.6 : 3.4;
         const speed = baseSpeed * speedMult * moveMag;
-        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -13, 13);
-        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -13, 13);
+        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + moveDir.x * speed * dt, -14.5, 14.5);
+        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + moveDir.z * speed * dt, -14.5, 14.5);
 
         moveYaw = Math.atan2(moveDir.x, moveDir.z);
       }
@@ -1197,17 +1368,17 @@
       let angleDiff = desiredYaw - playerVisual.rotation.y;
       while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
       while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-      const turnStep = angleDiff * Math.min(1, dt * 12);
+      const turnStep = angleDiff * Math.min(1, dt * 8.5);
       playerVisual.rotation.y += turnStep;
       const turnRate = dt > 0 ? turnStep / dt : 0;
 
       if (jumpRequested && grounded) {
-        velY = 7.2;
+        velY = 6.5;
         grounded = false;
       }
       jumpRequested = false;
 
-      velY -= 18 * dt;
+      velY -= 17 * dt;
       playerRoot.position.y += velY * dt;
       if (playerRoot.position.y <= 0) {
         if (!wasGrounded && velY < -3) landingSquash = Math.min(1, Math.abs(velY) / 9);
@@ -1218,6 +1389,7 @@
       wasGrounded = grounded;
 
       updateFullBodyGait(dt, moveMag, isRunning, !grounded, turnRate);
+      updateAnimals(dt);
 
       nearbyPlot = findNearbyPlot();
       if (nearbyPlot) {
@@ -1238,7 +1410,7 @@
         playerRoot.position.y + 1.4 + vDist,
         playerRoot.position.z + Math.cos(camYaw) * hDist
       );
-      camera.position.lerp(desiredCamPos, Math.min(1, dt * 10));
+      camera.position.lerp(desiredCamPos, Math.min(1, dt * 9));
       camera.lookAt(playerRoot.position.x, playerRoot.position.y + 1.2, playerRoot.position.z);
 
       renderer.render(scene, camera);
