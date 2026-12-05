@@ -878,21 +878,21 @@
 
       getTerrainHeight(x, z) {
         const distFromCenter = Math.hypot(x, z);
-        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 26, 95);
-        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.4;
-        const wave2 = Math.sin((x + z) * 0.11) * 0.55;
+        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 28, 96);
+        const wave1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 2.2;
+        const wave2 = Math.sin((x + z) * 0.11) * 0.45;
         const riverDist = Math.abs(z - 42);
         const riverCarve = riverDist < 12 ? -1.4 * (1 - riverDist / 12) : 0;
         return (wave1 + wave2) * flatMask + riverCarve;
       }
 
       setupLightingAndSky() {
-        this.scene.background = new THREE.Color(0xcbd5c8);
-        this.scene.fog = new THREE.FogExp2(0xc7d1c3, 0.0085);
-        this.hemiLight = new THREE.HemisphereLight(0xf7f5e8, 0x46542b, 1.15);
+        this.scene.background = new THREE.Color(0xbcd1de);
+        this.scene.fog = new THREE.FogExp2(0xc4d4c7, 0.0075);
+        this.hemiLight = new THREE.HemisphereLight(0xfaf8ee, 0x4b632d, 1.2);
         this.scene.add(this.hemiLight);
 
-        this.sunLight = new THREE.DirectionalLight(0xfff1d0, 2.5);
+        this.sunLight = new THREE.DirectionalLight(0xfff2d6, 2.55);
         this.sunLight.position.set(45, 55, 50);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(2048, 2048);
@@ -925,19 +925,37 @@
         return tex;
       }
 
+      createRealisticGrassTuftGeometry() {
+        const blades = [];
+        const bladeCount = 5;
+        for (let i = 0; i < bladeCount; i++) {
+          const angle = (i / bladeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+          const dist = 0.04 + Math.random() * 0.08;
+          const lean = 0.16 + Math.random() * 0.24;
+          const h = 0.45 + Math.random() * 0.45;
+          const geo = new THREE.ConeGeometry(0.032, h, 3);
+          geo.translate(0, h / 2, 0);
+          geo.rotateZ(lean);
+          geo.rotateY(angle);
+          geo.translate(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+          blades.push(geo);
+        }
+        return blades;
+      }
+
       buildTerrainAndRiver() {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#6b6d3b';
+        ctx.fillStyle = '#5c7834';
         ctx.fillRect(0, 0, 512, 512);
 
-        for (let i = 0; i < 6000; i++) {
+        for (let i = 0; i < 7000; i++) {
           const px = Math.random() * 512;
           const py = Math.random() * 512;
-          const r = 1 + Math.random() * 3.5;
-          const tones = ['#57592d', '#7c7e44', '#4a4725', '#88854b'];
+          const r = 1 + Math.random() * 4;
+          const tones = ['#4d662b', '#6d8a3e', '#7d8c45', '#435925'];
           ctx.fillStyle = tones[i % tones.length];
           ctx.beginPath();
           ctx.arc(px, py, r, 0, Math.PI * 2);
@@ -946,7 +964,7 @@
 
         const groundTex = new THREE.CanvasTexture(canvas);
         groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-        groundTex.repeat.set(36, 36);
+        groundTex.repeat.set(42, 42);
         groundTex.colorSpace = THREE.SRGBColorSpace;
 
         const groundGeo = new THREE.PlaneGeometry(340, 340, 128, 128);
@@ -963,14 +981,14 @@
           groundGeo,
           new THREE.MeshStandardMaterial({
             map: groundTex,
-            roughness: 0.94,
+            roughness: 0.92,
             metalness: 0.02
           })
         );
         ground.receiveShadow = true;
         this.scene.add(ground);
 
-        const roadMat = new THREE.MeshStandardMaterial({ color: 0x6b604e, roughness: 0.95 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x73634e, roughness: 0.95 });
         const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(7, 150), roadMat);
         mainRoad.rotation.x = -Math.PI / 2;
         mainRoad.position.set(0, 0.05, 55);
@@ -1005,9 +1023,9 @@
 
       buildFarmCompound() {
         const houseGroup = new THREE.Group();
-        houseGroup.position.set(12, 0, 8);
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.85 });
-        const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a2e22, roughness: 0.7 });
+        houseGroup.position.set(12, this.getTerrainHeight(12, 8), 8);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xd4cab8, roughness: 0.85 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x873425, roughness: 0.7 });
 
         const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 7), wallMat);
         body.position.y = 2.1;
@@ -1027,8 +1045,8 @@
         this.interactables.push({ id: 'house', type: 'house', label: 'منزل المزرعة', x: 12, z: 12.8, radius: 3.5 });
 
         const barnGroup = new THREE.Group();
-        barnGroup.position.set(-14, 0, 14);
-        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.8 });
+        barnGroup.position.set(-14, this.getTerrainHeight(-14, 14), 14);
+        const barnWallMat = new THREE.MeshStandardMaterial({ color: 0x943127, roughness: 0.8 });
         const barnBack = new THREE.Mesh(new THREE.BoxGeometry(12, 4.6, 0.5), barnWallMat);
         barnBack.position.set(0, 2.3, 4.5);
         barnBack.castShadow = true;
@@ -1057,6 +1075,7 @@
         this.interactables.push({ id: 'barn', type: 'barn', label: 'الحظيرة ومخزن الحبوب', x: -14, z: 10, radius: 4.5 });
 
         const fenceGroup = new THREE.Group();
+        fenceGroup.position.y = this.getTerrainHeight(12, 2);
         const fenceMat = new THREE.MeshStandardMaterial({ color: 0x6b4b32, roughness: 0.85 });
         for (let i = -8; i <= 8; i += 2) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.18), fenceMat);
@@ -1073,8 +1092,10 @@
         const debrisGroup = new THREE.Group();
         const debrisMat = new THREE.MeshStandardMaterial({ color: 0x4d4338, roughness: 0.95 });
         for (let i = 0; i < 8; i++) {
+          const dx = -2 + (i % 4) * 2.5;
+          const dz = 2 + Math.floor(i / 4) * 3;
           const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65), debrisMat);
-          rock.position.set(-2 + (i % 4) * 2.5, 0.4, 2 + Math.floor(i / 4) * 3);
+          rock.position.set(dx, this.getTerrainHeight(dx, dz) + 0.35, dz);
           rock.castShadow = true;
           debrisGroup.add(rock);
         }
@@ -1099,7 +1120,7 @@
         const soilTex = this.createProceduralTexture('#4a3523', '#332215', 8);
         gameState.fields.forEach((field) => {
           const group = new THREE.Group();
-          group.position.set(field.x, 0.04, field.z);
+          group.position.set(field.x, this.getTerrainHeight(field.x, field.z) + 0.04, field.z);
 
           const soilMat = new THREE.MeshStandardMaterial({ map: soilTex, color: 0x6b5642, roughness: 0.95 });
           const soilMesh = new THREE.Mesh(new THREE.PlaneGeometry(field.width, field.depth), soilMat);
@@ -1194,11 +1215,12 @@
         ];
 
         buildings.forEach((b) => {
+          const by = this.getTerrainHeight(b.x, b.z);
           const mesh = new THREE.Mesh(
             new THREE.BoxGeometry(b.w, 5.2, b.d),
             new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.75 })
           );
-          mesh.position.set(b.x, 2.6, b.z);
+          mesh.position.set(b.x, by + 2.6, b.z);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           this.scene.add(mesh);
@@ -1207,7 +1229,7 @@
             new THREE.BoxGeometry(b.w + 0.8, 0.5, b.d + 0.8),
             new THREE.MeshStandardMaterial({ color: 0x2b2d2f, roughness: 0.6 })
           );
-          roof.position.set(b.x, 5.4, b.z);
+          roof.position.set(b.x, by + 5.4, b.z);
           this.scene.add(roof);
 
           this.addBoxCollider(b.x, b.z, b.w + 0.4, b.d + 0.4, b.label);
@@ -1225,6 +1247,7 @@
       buildFoliageAndGrass() {
         const dummy = new THREE.Object3D();
 
+        // 1. أشجار غابة طويلة ومورقة بدقة عالية
         const treeCount = 260;
         const trunkGeo = new THREE.CylinderGeometry(0.18, 0.34, 9.5, 7);
         trunkGeo.translate(0, 4.75, 0);
@@ -1237,7 +1260,7 @@
         const tier3Geo = new THREE.ConeGeometry(1.35, 3.2, 7);
         tier3Geo.translate(0, 10.2, 0);
 
-        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3b5927, roughness: 0.84 });
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3d6328, roughness: 0.82 });
 
         const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
         const tiers1 = new THREE.InstancedMesh(tier1Geo, foliageMat, treeCount);
@@ -1273,30 +1296,57 @@
         trunks.count = tiers1.count = tiers2.count = tiers3.count = placed;
         this.scene.add(trunks, tiers1, tiers2, tiers3);
 
-        const grassCount = 7500;
-        const bladeGeo = new THREE.ConeGeometry(0.065, 0.72, 3);
-        bladeGeo.translate(0, 0.36, 0);
-        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7c8f3b, roughness: 0.86 });
-        const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
-        grassInst.receiveShadow = true;
+        // 2. عشب واقعي كثيف (خصل متعددة الشفرات مائلة ومنحنية على كامل المروج)
+        const tuftCount = 4200;
+        const tuftBlades = this.createRealisticGrassTuftGeometry();
+        const grassColors = [
+          new THREE.Color(0x6c8f35),
+          new THREE.Color(0x7ea33e),
+          new THREE.Color(0x577529),
+          new THREE.Color(0x8da845)
+        ];
 
-        const grassColors = [new THREE.Color(0x768a38), new THREE.Color(0x8d9942), new THREE.Color(0x5d732b)];
-        for (let i = 0; i < grassCount; i++) {
-          const gx = (Math.random() - 0.5) * 140;
-          const gz = (Math.random() - 0.5) * 140;
-          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) { i--; continue; }
+        const tuftMeshes = tuftBlades.map((geo) => {
+          const inst = new THREE.InstancedMesh(
+            geo,
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }),
+            tuftCount
+          );
+          inst.receiveShadow = true;
+          this.scene.add(inst);
+          return inst;
+        });
+
+        let gPlaced = 0;
+        for (let attempt = 0; attempt < tuftCount * 2 && gPlaced < tuftCount; attempt++) {
+          const gx = (Math.random() - 0.5) * 145;
+          const gz = (Math.random() - 0.5) * 145;
+          if (Math.abs(gx) < 4.2 && gz > -20 && gz < 130) continue;
+
           const gy = this.getTerrainHeight(gx, gz);
-          const hScale = 0.55 + Math.random() * 1.15;
-          dummy.position.set(gx, gy - 0.04, gz);
-          dummy.scale.set(0.8 + Math.random() * 0.6, hScale, 0.8 + Math.random() * 0.6);
-          dummy.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.25);
-          dummy.updateMatrix();
-          grassInst.setMatrixAt(i, dummy.matrix);
-          grassInst.setColorAt(i, grassColors[i % grassColors.length]);
-        }
-        if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
-        this.scene.add(grassInst);
+          const scaleXZ = 0.85 + Math.random() * 0.75;
+          const scaleY = 0.65 + Math.random() * 1.1;
+          const rotY = Math.random() * Math.PI * 2;
+          const col = grassColors[gPlaced % grassColors.length];
 
+          dummy.position.set(gx, gy - 0.02, gz);
+          dummy.scale.set(scaleXZ, scaleY, scaleXZ);
+          dummy.rotation.set((Math.random() - 0.5) * 0.14, rotY, (Math.random() - 0.5) * 0.14);
+          dummy.updateMatrix();
+
+          tuftMeshes.forEach((inst) => {
+            inst.setMatrixAt(gPlaced, dummy.matrix);
+            inst.setColorAt(gPlaced, col);
+          });
+          gPlaced++;
+        }
+
+        tuftMeshes.forEach((inst) => {
+          inst.count = gPlaced;
+          if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        });
+
+        // 3. صخور طبيعية وأزهار برية متفرقة
         const rockCount = 65;
         const rockGeo = new THREE.DodecahedronGeometry(0.9, 1);
         const rockMat = new THREE.MeshStandardMaterial({ color: 0x69665c, roughness: 0.92 });
@@ -1316,18 +1366,23 @@
         }
         this.scene.add(rocks);
 
-        const flowerCount = 450;
+        const flowerCount = 550;
         const flowerGeo = new THREE.DodecahedronGeometry(0.11, 0);
-        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xb8b5e8, roughness: 0.6 });
+        const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
         const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
-        const flowerColors = [new THREE.Color(0xb8b5e8), new THREE.Color(0xe8df9b), new THREE.Color(0xd996b5)];
+        const flowerColors = [
+          new THREE.Color(0xf7f5eb),
+          new THREE.Color(0xe85a4f),
+          new THREE.Color(0xf5cb5c),
+          new THREE.Color(0xb8b5e8)
+        ];
 
         for (let i = 0; i < flowerCount; i++) {
-          const fx = (Math.random() - 0.5) * 110;
-          const fz = (Math.random() - 0.5) * 110;
+          const fx = (Math.random() - 0.5) * 115;
+          const fz = (Math.random() - 0.5) * 115;
           const fy = this.getTerrainHeight(fx, fz);
-          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.35, fz);
-          dummy.scale.setScalar(0.7 + Math.random() * 0.8);
+          dummy.position.set(fx, fy + 0.35 + Math.random() * 0.3, fz);
+          dummy.scale.setScalar(0.75 + Math.random() * 0.75);
           dummy.rotation.set(0, Math.random() * Math.PI, 0);
           dummy.updateMatrix();
           flowers.setMatrixAt(i, dummy.matrix);
@@ -1375,7 +1430,7 @@
         const isGoldenHour = (t >= 5.5 && t <= 8.0) || (t >= 17.0 && t <= 19.2);
 
         const skyColor = new THREE.Color(0x0c1424).lerp(
-          new THREE.Color(isGoldenHour ? 0xe0a96d : 0xc7d1c3),
+          new THREE.Color(isGoldenHour ? 0xe0a96d : 0xc4d4c7),
           dayFactor
         );
         if (gameState.weatherId === 'rain' || gameState.weatherId === 'storm') {
@@ -1384,9 +1439,9 @@
         this.scene.background.copy(skyColor);
         this.scene.fog.color.copy(skyColor);
 
-        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.4);
-        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff1d0);
-        this.hemiLight.intensity = 0.35 + dayFactor * 0.8;
+        this.sunLight.intensity = dayFactor * (isGoldenHour ? 2.6 : 2.5);
+        this.sunLight.color.setHex(isGoldenHour ? 0xffc67a : 0xfff2d6);
+        this.hemiLight.intensity = 0.35 + dayFactor * 0.85;
 
         const isRaining = gameState.weatherId === 'rain' || gameState.weatherId === 'storm';
         this.rainSystem.visible = isRaining;
@@ -1411,8 +1466,9 @@
     }
 
     class EntityManager {
-      constructor(scene) {
+      constructor(scene, world) {
         this.scene = scene;
+        this.world = world;
         this.player = {
           group: new THREE.Group(),
           model: null,
@@ -1420,7 +1476,7 @@
           actions: {},
           hasRig: false,
           hasAnimations: false,
-          pos: new THREE.Vector3(6, 0, 14),
+          pos: new THREE.Vector3(6, this.world.getTerrainHeight(6, 14), 14),
           velY: 0,
           onGround: true,
           rotY: Math.PI,
@@ -1544,7 +1600,9 @@
         gameState.ownedVehicles.forEach((savedV, idx) => {
           const spec = VEHICLES_CATALOG.find((c) => c.id === savedV.id) || VEHICLES_CATALOG[0];
           const group = new THREE.Group();
-          group.position.set(savedV.x ?? -6 - idx * 4.5, 0, savedV.z ?? 6);
+          const vx = savedV.x ?? -6 - idx * 4.5;
+          const vz = savedV.z ?? 6;
+          group.position.set(vx, this.world.getTerrainHeight(vx, vz), vz);
           group.rotation.y = savedV.rotY ?? 0;
 
           const bodyLen = spec.type === 'truck' || spec.type === 'harvester' ? 4.4 : 3.2;
@@ -1630,7 +1688,7 @@
 
           const x = -14 + (Math.random() - 0.5) * 9;
           const z = 14 + (Math.random() - 0.5) * 6;
-          group.position.set(x, 0, z);
+          group.position.set(x, this.world.getTerrainHeight(x, z), z);
           this.scene.add(group);
 
           this.animalMeshes.set(animal.uid, { group, targetX: x, targetZ: z, timer: Math.random() * 4 });
@@ -1649,8 +1707,9 @@
           const dz = obj.targetZ - obj.group.position.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 0.25) {
-            obj.group.position.x += (dx / dist) * 0.9 * dt;
-            obj.group.position.z += (dz / dist) * 0.9 * dt;
+            const nx = obj.group.position.x + (dx / dist) * 0.9 * dt;
+            const nz = obj.group.position.z + (dz / dist) * 0.9 * dt;
+            obj.group.position.set(nx, this.world.getTerrainHeight(nx, nz), nz);
             obj.group.rotation.y = Math.atan2(dx, dz);
           }
         });
@@ -1832,7 +1891,9 @@
       interact(player) {
         if (player.inVehicle) {
           const v = player.inVehicle;
-          player.pos.set(v.group.position.x + 2.4, 0, v.group.position.z);
+          const nx = v.group.position.x + 2.4;
+          const nz = v.group.position.z;
+          player.pos.set(nx, this.world.getTerrainHeight(nx, nz), nz);
           player.inVehicle = null;
           sound.updateEngine(false, 0);
           this.ui.showToast('نزلت من المركبة.');
@@ -2605,7 +2666,7 @@
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 320);
 
     const world = new FarmWorld(scene);
-    const entities = new EntityManager(scene);
+    const entities = new EntityManager(scene, world);
     const gameplay = new GameplayController(world, entities, null);
     const ui = new UIController(world, entities, gameplay);
     gameplay.ui = ui;
@@ -2622,7 +2683,7 @@
     carBody.position.y = 0.85;
     carBody.castShadow = true;
     arrivalCar.add(carBody);
-    arrivalCar.position.set(0, 0, -45);
+    arrivalCar.position.set(0, world.getTerrainHeight(0, -45), -45);
     arrivalCar.visible = false;
     scene.add(arrivalCar);
 
@@ -2630,7 +2691,7 @@
       mode = 'intro';
       cinematicTime = 0;
       arrivalCar.visible = true;
-      arrivalCar.position.set(0, 0, -42);
+      arrivalCar.position.set(0, world.getTerrainHeight(0, -42), -42);
       entities.player.group.visible = false;
       document.getElementById('start-screen').style.display = 'none';
       document.getElementById('cinematic-overlay').style.display = 'block';
@@ -2641,7 +2702,7 @@
     function finishIntroCinematic() {
       mode = 'play';
       arrivalCar.visible = false;
-      entities.player.pos.set(6, 0, 14);
+      entities.player.pos.set(6, world.getTerrainHeight(6, 14), 14);
       entities.player.group.visible = true;
       document.getElementById('cinematic-overlay').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
@@ -2727,7 +2788,8 @@
           const nx = v.group.position.x + Math.sin(v.group.rotation.y) * v.speed * dt;
           const nz = v.group.position.z + Math.cos(v.group.rotation.y) * v.speed * dt;
           if (!checkCollision(nx, nz)) {
-            v.group.position.set(nx, 0, nz);
+            const ny = world.getTerrainHeight(nx, nz);
+            v.group.position.set(nx, ny, nz);
             v.stateRef.x = nx;
             v.stateRef.z = nz;
             v.stateRef.rotY = v.group.rotation.y;
@@ -2786,6 +2848,7 @@
         }
       }
 
+      const groundY = world.getTerrainHeight(p.pos.x, p.pos.z);
       if (ui.keys['Space'] && p.onGround) {
         p.velY = 6.2;
         p.onGround = false;
@@ -2793,8 +2856,8 @@
       }
       p.velY -= 16 * dt;
       p.pos.y += p.velY * dt;
-      if (p.pos.y <= 0) {
-        p.pos.y = 0;
+      if (p.pos.y <= groundY) {
+        p.pos.y = groundY;
         p.velY = 0;
         p.onGround = true;
       }
@@ -2804,7 +2867,7 @@
       const focus = p.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
       const desiredCam = new THREE.Vector3(
         focus.x + Math.sin(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist,
-        Math.max(0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
+        Math.max(groundY + 0.8, focus.y + Math.sin(ui.camPitch) * ui.camDist),
         focus.z + Math.cos(ui.camYaw) * Math.cos(ui.camPitch) * ui.camDist
       );
       camera.position.lerp(desiredCam, 0.16);
@@ -2824,17 +2887,18 @@
       } else if (mode === 'intro') {
         cinematicTime += dt;
         if (cinematicTime < 6.5) {
-          arrivalCar.position.z = -42 + (cinematicTime / 6.5) * 54;
-          camera.position.set(arrivalCar.position.x + 6, 3.2, arrivalCar.position.z - 7);
-          camera.lookAt(arrivalCar.position.x, 1.2, arrivalCar.position.z + 4);
+          const cz = -42 + (cinematicTime / 6.5) * 54;
+          arrivalCar.position.set(0, world.getTerrainHeight(0, cz), cz);
+          camera.position.set(arrivalCar.position.x + 6, arrivalCar.position.y + 3.2, arrivalCar.position.z - 7);
+          camera.lookAt(arrivalCar.position.x, arrivalCar.position.y + 1.2, arrivalCar.position.z + 4);
         } else if (cinematicTime < 13.5) {
           entities.player.group.visible = true;
-          entities.player.pos.set(4, 0, 13);
+          entities.player.pos.set(4, world.getTerrainHeight(4, 13), 13);
           entities.player.rotY = Math.PI;
           entities.updatePlayerVisuals(dt, false, false);
           document.getElementById('cinematic-text').textContent =
             '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
-          camera.position.set(9, 2.6, 18);
+          camera.position.set(9, entities.player.pos.y + 2.6, 18);
           camera.lookAt(-2, 2, 4);
         } else {
           finishIntroCinematic();
@@ -2842,11 +2906,11 @@
       } else if (mode === 'ending') {
         cinematicTime += dt;
         entities.player.group.visible = true;
-        entities.player.pos.set(12, 0, 13);
+        entities.player.pos.set(12, world.getTerrainHeight(12, 13), 13);
         entities.updatePlayerVisuals(dt, false, false);
         const angle = cinematicTime * 0.35;
-        camera.position.set(12 + Math.cos(angle) * 14, 5.5, 13 + Math.sin(angle) * 14);
-        camera.lookAt(12, 2.2, 8);
+        camera.position.set(12 + Math.cos(angle) * 14, entities.player.pos.y + 5.5, 13 + Math.sin(angle) * 14);
+        camera.lookAt(12, entities.player.pos.y + 2.2, 8);
         if (cinematicTime > 12) {
           mode = 'play';
           document.getElementById('cinematic-overlay').style.display = 'none';
