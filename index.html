@@ -889,19 +889,64 @@
       return tex;
     }
 
-    // بناء شخصية المزارع المطابقة للصورة بأسلوب واقعي (خامات قماش وجلد وقش + مفاصل متحركة)
+    function createBumpTexture(repeatX = 4, repeatY = 4, density = 1800) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = 'rgba(220,220,220,0.22)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 256; i += 6) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(256, i);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 256);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < density; i++) {
+        const v = 90 + Math.floor(Math.random() * 85);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      return tex;
+    }
+
     function createRealisticStyledFarmer() {
       const root = new THREE.Group();
       const rig = new THREE.Group();
       root.add(rig);
 
-      const strawTex = createWovenOrFabricTexture('#cfa04a', 'rgba(92,58,20,0.22)', 8, 6);
-      const shirtTex = createWovenOrFabricTexture('#cdd6ad', 'rgba(70,90,50,0.08)', 3, 3);
-      const denimTex = createWovenOrFabricTexture('#5b7c99', 'rgba(220,235,250,0.12)', 3, 4);
-      const leatherTex = createWovenOrFabricTexture('#6d4327', 'rgba(35,18,8,0.16)', 2, 2);
+      const strawTex = createWovenOrFabricTexture('#cfa04a', 'rgba(92,58,20,0.24)', 8, 6);
+      const strawBump = createBumpTexture(8, 6, 2200);
+
+      const shirtTex = createWovenOrFabricTexture('#cdd6ad', 'rgba(70,90,50,0.09)', 3, 3);
+      const shirtBump = createBumpTexture(4, 4, 1500);
+
+      const denimTex = createWovenOrFabricTexture('#5b7c99', 'rgba(220,235,250,0.14)', 3, 4);
+      const denimBump = createBumpTexture(4, 5, 2200);
+
+      const leatherTex = createWovenOrFabricTexture('#6d4327', 'rgba(35,18,8,0.18)', 2, 2);
+      const leatherBump = createBumpTexture(3, 3, 1800);
+
+      const skinBump = createBumpTexture(2, 2, 900);
 
       const skinMat = new THREE.MeshPhysicalMaterial({
         color: 0xe3ad88,
+        bumpMap: skinBump,
+        bumpScale: 0.004,
         roughness: 0.56,
         metalness: 0.0,
         clearcoat: 0.08,
@@ -910,18 +955,24 @@
 
       const hairMat = new THREE.MeshStandardMaterial({
         color: 0x463022,
+        bumpMap: skinBump,
+        bumpScale: 0.008,
         roughness: 0.72,
         metalness: 0.04
       });
 
       const strawMat = new THREE.MeshStandardMaterial({
         map: strawTex,
+        bumpMap: strawBump,
+        bumpScale: 0.015,
         roughness: 0.82,
         metalness: 0.02
       });
 
       const shirtMat = new THREE.MeshPhysicalMaterial({
         map: shirtTex,
+        bumpMap: shirtBump,
+        bumpScale: 0.008,
         roughness: 0.85,
         metalness: 0.02,
         sheen: 0.3,
@@ -931,6 +982,8 @@
 
       const overallsMat = new THREE.MeshPhysicalMaterial({
         map: denimTex,
+        bumpMap: denimBump,
+        bumpScale: 0.012,
         roughness: 0.86,
         metalness: 0.03,
         sheen: 0.25,
@@ -939,6 +992,8 @@
 
       const leatherMat = new THREE.MeshStandardMaterial({
         map: leatherTex,
+        bumpMap: leatherBump,
+        bumpScale: 0.01,
         color: 0x734729,
         roughness: 0.54,
         metalness: 0.08
@@ -950,10 +1005,21 @@
         metalness: 0.82
       });
 
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: 0x9aa4ad,
+        roughness: 0.28,
+        metalness: 0.85
+      });
+
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x4da6ff,
+        roughness: 0.15,
+        metalness: 0.2
+      });
+
       const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.25 });
       const pupilMat = new THREE.MeshStandardMaterial({ color: 0x382012, roughness: 0.2 });
 
-      // الحوض والبنطال الأوفرول
       const pelvis = new THREE.Group();
       pelvis.position.set(0, 0.84, 0);
       rig.add(pelvis);
@@ -970,7 +1036,6 @@
       buckle.position.set(0, 0.08, 0.215);
       pelvis.add(buckle);
 
-      // الجذع والقميص الأخضر الفاتح + صدرية الأوفرول الزرقاء
       const torso = new THREE.Group();
       torso.position.y = 0.1;
       pelvis.add(torso);
@@ -979,6 +1044,16 @@
       shirtTorso.position.y = 0.22;
       shirtTorso.scale.set(1.15, 0.96, 0.84);
       torso.add(shirtTorso);
+
+      const collarLeft = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.045, 0.03), shirtMat);
+      collarLeft.position.set(-0.045, 0.43, 0.155);
+      collarLeft.rotation.z = -0.35;
+      torso.add(collarLeft);
+
+      const collarRight = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.045, 0.03), shirtMat);
+      collarRight.position.set(0.045, 0.43, 0.155);
+      collarRight.rotation.z = 0.35;
+      torso.add(collarRight);
 
       const bibFront = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.06), overallsMat);
       bibFront.position.set(0, 0.22, 0.155);
@@ -1000,7 +1075,6 @@
         torso.add(button);
       });
 
-      // الرقبة والرأس والشارب والحواجب والقبعة القشية
       const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.09, 14), skinMat);
       neck.position.y = 0.48;
       torso.add(neck);
@@ -1025,6 +1099,7 @@
         headGroup.add(ear);
       });
 
+      const brows = [];
       [-0.055, 0.055].forEach((xEye) => {
         const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 14), eyeWhiteMat);
         eyeWhite.position.set(xEye, 0.015, 0.142);
@@ -1038,6 +1113,7 @@
         brow.rotation.z = Math.PI / 2;
         brow.position.set(xEye, 0.062, 0.146);
         headGroup.add(brow);
+        brows.push(brow);
       });
 
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), skinMat);
@@ -1045,7 +1121,6 @@
       nose.scale.set(1.05, 0.9, 1.15);
       headGroup.add(nose);
 
-      // شارب المزارع المميز
       const mustacheLeft = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.055, 6, 10), hairMat);
       mustacheLeft.rotation.z = Math.PI / 2.2;
       mustacheLeft.position.set(-0.032, -0.055, 0.155);
@@ -1056,7 +1131,6 @@
       mustacheRight.position.set(0.032, -0.055, 0.155);
       headGroup.add(mustacheRight);
 
-      // قبعة القش ذات الحافة العريضة والشريط البني
       const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.024, 28), strawMat);
       hatBrim.position.y = 0.115;
       hatBrim.rotation.x = 0.04;
@@ -1070,7 +1144,6 @@
       hatBand.position.y = 0.13;
       headGroup.add(hatBand);
 
-      // الذراعان بأكمام مطوية وكفان واقعيان
       function createArm(side) {
         const shoulder = new THREE.Group();
         shoulder.position.set(side * 0.24, 0.37, 0);
@@ -1092,18 +1165,125 @@
         foreArm.position.y = -0.11;
         elbow.add(foreArm);
 
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), skinMat);
-        hand.scale.set(0.9, 1.15, 0.78);
-        hand.position.y = -0.23;
-        elbow.add(hand);
+        const wrist = new THREE.Group();
+        wrist.position.y = -0.22;
+        elbow.add(wrist);
 
-        return { shoulder, elbow, hand };
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.095, 0.045), skinMat);
+        palm.position.y = -0.045;
+        wrist.add(palm);
+
+        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.045, 5, 8), skinMat);
+        thumb.position.set(side * 0.048, -0.035, 0.022);
+        thumb.rotation.z = side * -0.55;
+        thumb.rotation.x = 0.25;
+        wrist.add(thumb);
+
+        const fingers = [];
+        for (let i = 0; i < 4; i++) {
+          const fingerPivot = new THREE.Group();
+          const fx = (i - 1.5) * 0.019;
+          const lengthScale = i === 1 ? 1.08 : i === 2 ? 1.0 : i === 0 ? 0.92 : 0.78;
+          fingerPivot.position.set(fx, -0.092, 0);
+
+          const fingerMesh = new THREE.Mesh(
+            new THREE.CapsuleGeometry(0.011, 0.048 * lengthScale, 5, 8),
+            skinMat
+          );
+          fingerMesh.position.y = -0.026 * lengthScale;
+          fingerPivot.add(fingerMesh);
+          wrist.add(fingerPivot);
+          fingers.push(fingerPivot);
+        }
+
+        const toolMount = new THREE.Group();
+        toolMount.position.set(0, -0.06, 0.02);
+        wrist.add(toolMount);
+
+        return { shoulder, elbow, wrist, fingers, toolMount };
       }
 
       const leftArm = createArm(-1);
       const rightArm = createArm(1);
 
-      // الساقان بالدنيم الأزرق مع ثنية وحذاء جلدي بني
+      // بناء أدوات مخصصة داخل يد المزارع اليمنى
+      const toolModels = {};
+
+      const repairGroup = new THREE.Group();
+      const repHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.34, 8), leatherMat);
+      repHandle.rotation.x = Math.PI / 2;
+      repHandle.position.set(0, 0, 0.12);
+      const repHead = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, 0.14), steelMat);
+      repHead.position.set(0, 0.01, 0.28);
+      repairGroup.add(repHandle, repHead);
+      toolModels.repair = repairGroup;
+
+      const plowGroup = new THREE.Group();
+      const plowShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.65, 8), leatherMat);
+      plowShaft.rotation.x = Math.PI / 2.6;
+      plowShaft.position.set(0, -0.08, 0.24);
+      const plowBlade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.18), steelMat);
+      plowBlade.position.set(0, -0.26, 0.52);
+      plowBlade.rotation.x = 0.4;
+      plowGroup.add(plowShaft, plowBlade);
+      toolModels.plow = plowGroup;
+
+      const seedGroup = new THREE.Group();
+      const seedBag = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.22, 12), strawMat);
+      seedBag.position.set(0, -0.08, 0.08);
+      const seedCap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.04, 12), new THREE.MeshStandardMaterial({ color: 0x5d8f3b }));
+      seedCap.position.set(0, 0.03, 0.08);
+      seedGroup.add(seedBag, seedCap);
+      toolModels.seed = seedGroup;
+
+      const waterGroup = new THREE.Group();
+      const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.22, 14), steelMat);
+      canBody.position.set(0, -0.06, 0.09);
+      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.032, 0.24, 10), steelMat);
+      spout.position.set(0, 0.01, 0.22);
+      spout.rotation.x = 1.05;
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.022, 0.04, 12), waterMat);
+      nozzle.position.set(0, 0.07, 0.32);
+      nozzle.rotation.x = 1.05;
+      waterGroup.add(canBody, spout, nozzle);
+      toolModels.water = waterGroup;
+
+      const fertGroup = new THREE.Group();
+      const fertSack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.11), leatherMat);
+      fertSack.position.set(0, -0.08, 0.08);
+      fertGroup.add(fertSack);
+      toolModels.fertilize = fertGroup;
+
+      const pestGroup = new THREE.Group();
+      const sprayerTank = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.2, 12), brassMat);
+      sprayerTank.position.set(0, -0.05, 0.08);
+      const sprayerWand = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 8), steelMat);
+      sprayerWand.rotation.x = Math.PI / 2;
+      sprayerWand.position.set(0, 0.01, 0.22);
+      pestGroup.add(sprayerTank, sprayerWand);
+      toolModels.pesticide = pestGroup;
+
+      const harvestGroup = new THREE.Group();
+      const sickleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.26, 8), leatherMat);
+      sickleHandle.rotation.x = Math.PI / 2;
+      sickleHandle.position.set(0, 0, 0.1);
+      const sickleBlade = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 8, 16, Math.PI * 0.85), steelMat);
+      sickleBlade.position.set(0, -0.02, 0.26);
+      sickleBlade.rotation.y = Math.PI / 2;
+      harvestGroup.add(sickleHandle, sickleBlade);
+      toolModels.harvest = harvestGroup;
+
+      Object.values(toolModels).forEach((m) => {
+        m.visible = false;
+        rightArm.toolMount.add(m);
+      });
+
+      function setActiveToolModel(toolId) {
+        Object.entries(toolModels).forEach(([id, mesh]) => {
+          mesh.visible = id === toolId;
+        });
+      }
+
       function createLeg(side) {
         const hip = new THREE.Group();
         hip.position.set(side * 0.105, -0.02, 0);
@@ -1144,22 +1324,36 @@
 
       let phase = 0;
 
-      function update(dt, state = 'idle', speedFactor = 1) {
+      function update(dt, state = 'idle', speedFactor = 1, lookYaw = 0, lookPitch = 0, actionPulse = 0, activeTool = 'hand') {
         phase += dt * (state === 'run' ? 13 : state === 'walk' ? 8 : 2.2) * speedFactor;
         const s = Math.sin(phase);
         const c = Math.cos(phase);
 
+        // دوران الرأس والحواجب بسلاسة نحو اتجاه الكاميرا
+        const clampedYaw = THREE.MathUtils.clamp(lookYaw, -0.75, 0.75);
+        const clampedPitch = THREE.MathUtils.clamp(lookPitch, -0.32, 0.35);
+        headGroup.rotation.y = THREE.MathUtils.lerp(headGroup.rotation.y, clampedYaw, 0.14);
+        headGroup.rotation.x = THREE.MathUtils.lerp(headGroup.rotation.x, -clampedPitch * 0.65 + (state === 'idle' ? Math.sin(phase * 0.6) * 0.025 : 0), 0.14);
+        brows.forEach((b, idx) => {
+          const sideSign = idx === 0 ? 1 : -1;
+          b.rotation.z = Math.PI / 2 + sideSign * (actionPulse > 0.05 ? 0.16 : 0.03);
+        });
+
         pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, state === 'crouch' ? 0.64 : 0.84, 0.2);
         torso.rotation.x = THREE.MathUtils.lerp(torso.rotation.x, 0, 0.2);
-        torso.rotation.y = THREE.MathUtils.lerp(torso.rotation.y, 0, 0.2);
+        torso.rotation.y = THREE.MathUtils.lerp(torso.rotation.y, clampedYaw * 0.22, 0.15);
+
+        const gripCurl = activeTool !== 'hand' ? 0.68 : (state === 'idle' ? 0.18 + Math.sin(phase) * 0.04 : 0.42);
+        leftArm.fingers.forEach((f, idx) => { f.rotation.x = (state === 'idle' ? 0.18 + Math.sin(phase) * 0.04 : 0.42) + idx * 0.04; });
+        rightArm.fingers.forEach((f, idx) => { f.rotation.x = gripCurl + idx * 0.04; });
 
         if (state === 'idle') {
           pelvis.position.y = 0.84 + Math.sin(phase) * 0.01;
           torso.rotation.x = 0.02 + Math.sin(phase) * 0.012;
           leftArm.shoulder.rotation.x = -0.05 + Math.sin(phase) * 0.025;
-          rightArm.shoulder.rotation.x = -0.05 - Math.sin(phase) * 0.025;
+          rightArm.shoulder.rotation.x = (activeTool !== 'hand' ? -0.52 : -0.05) - Math.sin(phase) * 0.025;
           leftArm.elbow.rotation.x = -0.2;
-          rightArm.elbow.rotation.x = -0.2;
+          rightArm.elbow.rotation.x = activeTool !== 'hand' ? -0.65 : -0.2;
           leftLeg.hip.rotation.x = 0;
           rightLeg.hip.rotation.x = 0;
           leftLeg.knee.rotation.x = 0;
@@ -1169,7 +1363,7 @@
           const kneeBend = state === 'run' ? 0.82 : 0.42;
           pelvis.position.y = (state === 'run' ? 0.82 : 0.84) + Math.abs(c) * (state === 'run' ? 0.06 : 0.03);
           torso.rotation.x = state === 'run' ? 0.16 : 0.06;
-          torso.rotation.y = s * 0.07;
+          torso.rotation.y = s * 0.07 + clampedYaw * 0.18;
 
           leftLeg.hip.rotation.x = s * swing;
           rightLeg.hip.rotation.x = -s * swing;
@@ -1177,7 +1371,7 @@
           rightLeg.knee.rotation.x = Math.max(0, c) * kneeBend;
 
           leftArm.shoulder.rotation.x = -s * swing * 0.78;
-          rightArm.shoulder.rotation.x = s * swing * 0.78;
+          rightArm.shoulder.rotation.x = activeTool !== 'hand' ? -0.58 + Math.sin(actionPulse * Math.PI) * 0.65 : s * swing * 0.78;
           leftArm.elbow.rotation.x = -0.32 - Math.max(0, c) * 0.3;
           rightArm.elbow.rotation.x = -0.32 - Math.max(0, -c) * 0.3;
         } else if (state === 'jump') {
@@ -1195,9 +1389,16 @@
           rightArm.shoulder.rotation.x = -0.55 + s * 0.45;
           leftArm.shoulder.rotation.x = -0.4 + c * 0.25;
         }
+
+        if (actionPulse > 0.01) {
+          const swingWave = Math.sin(actionPulse * Math.PI);
+          rightArm.shoulder.rotation.x = -0.95 * swingWave - 0.15;
+          rightArm.elbow.rotation.x = -0.45 * swingWave - 0.2;
+          torso.rotation.x += 0.18 * swingWave;
+        }
       }
 
-      return { root, update };
+      return { root, update, setActiveToolModel };
     }
 
     class FarmWorld {
@@ -1822,7 +2023,7 @@
           onGround: true,
           rotY: Math.PI,
           currentTool: 'hand',
-          toolMesh: null,
+          actionPulse: 0,
           inVehicle: null
         };
 
@@ -1830,35 +2031,17 @@
         this.animalMeshes = new Map();
         this.scene.add(this.player.group);
         this.player.group.add(this.farmerRig.root);
-        this.createHeldToolMesh();
         this.syncVehicles();
         this.syncAnimals();
       }
 
-      createHeldToolMesh() {
-        const toolGroup = new THREE.Group();
-        const handle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.03, 1.1, 6),
-          new THREE.MeshStandardMaterial({ color: 0x6b4423 })
-        );
-        handle.rotation.x = Math.PI / 3;
-        const head = new THREE.Mesh(
-          new THREE.BoxGeometry(0.28, 0.14, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0x889299, metalness: 0.7, roughness: 0.3 })
-        );
-        head.position.set(0, 0.25, 0.45);
-        toolGroup.add(handle, head);
-        toolGroup.position.set(0.36, 0.92, 0.22);
-        toolGroup.visible = false;
-        this.player.group.add(toolGroup);
-        this.player.toolMesh = toolGroup;
-      }
-
       setTool(toolId) {
         this.player.currentTool = toolId;
-        if (this.player.toolMesh) {
-          this.player.toolMesh.visible = toolId !== 'hand' && !this.player.inVehicle;
-        }
+        this.farmerRig.setActiveToolModel(toolId);
+      }
+
+      triggerToolAction() {
+        this.player.actionPulse = 1.0;
       }
 
       syncVehicles() {
@@ -1983,7 +2166,7 @@
         });
       }
 
-      updatePlayerVisuals(dt, isMoving, isSprinting) {
+      updatePlayerVisuals(dt, isMoving, isSprinting, lookYaw = 0, lookPitch = 0) {
         if (this.player.inVehicle) {
           this.player.group.visible = false;
           return;
@@ -1992,13 +2175,17 @@
         this.player.group.position.copy(this.player.pos);
         this.player.group.rotation.y = this.player.rotY;
 
+        if (this.player.actionPulse > 0) {
+          this.player.actionPulse = Math.max(0, this.player.actionPulse - dt * 3.4);
+        }
+
         let animState = 'idle';
         if (!this.player.onGround) {
           animState = 'jump';
         } else if (isMoving) {
           animState = isSprinting ? 'run' : 'walk';
         }
-        this.farmerRig.update(dt, animState, 1);
+        this.farmerRig.update(dt, animState, 1, lookYaw, lookPitch, this.player.actionPulse, this.player.currentTool);
       }
     }
 
@@ -2065,6 +2252,7 @@
       }
 
       useToolAt(x, z, tool) {
+        this.entities.triggerToolAction();
         sound.playTool(tool);
         if (tool === 'repair') {
           const near = this.world.interactables.find((it) => Math.hypot(x - it.x, z - it.z) <= it.radius + 1.5);
@@ -3129,7 +3317,11 @@
         p.onGround = true;
       }
 
-      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting);
+      const relCamYaw = THREE.MathUtils.atan2(
+        Math.sin(ui.camYaw - p.rotY),
+        Math.cos(ui.camYaw - p.rotY)
+      );
+      entities.updatePlayerVisuals(dt, moveMag > 0.08, isSprinting, relCamYaw, ui.camPitch - 0.35);
 
       const focus = p.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
       const desiredCam = new THREE.Vector3(
@@ -3162,7 +3354,7 @@
           entities.player.group.visible = true;
           entities.player.pos.set(4, world.getTerrainHeight(4, 13), 13);
           entities.player.rotY = Math.PI;
-          entities.updatePlayerVisuals(dt, false, false);
+          entities.updatePlayerVisuals(dt, false, false, 0, 0);
           document.getElementById('cinematic-text').textContent =
             '«كل بداية عظيمة تبدأ بخطوة صغيرة، وهذه مزرعتك ومستقبلك بين يديك.»';
           camera.position.set(9, entities.player.pos.y + 2.6, 18);
@@ -3174,7 +3366,7 @@
         cinematicTime += dt;
         entities.player.group.visible = true;
         entities.player.pos.set(12, world.getTerrainHeight(12, 13), 13);
-        entities.updatePlayerVisuals(dt, false, false);
+        entities.updatePlayerVisuals(dt, false, false, 0, 0);
         const angle = cinematicTime * 0.35;
         camera.position.set(12 + Math.cos(angle) * 14, entities.player.pos.y + 5.5, 13 + Math.sin(angle) * 14);
         camera.lookAt(12, entities.player.pos.y + 2.2, 8);
