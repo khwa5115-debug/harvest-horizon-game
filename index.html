@@ -2,93 +2,113 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عارض وإضافة مجسمات GLB - Safari / Three.js</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة ثلاثية الأبعاد - Safari</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
+      background: #0d1118;
+      color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-      background: #12151c;
-      color: #f3f5f8;
+      touch-action: none;
     }
-    #hud {
+    #topBar {
       position: fixed;
-      top: 14px;
-      right: 14px;
-      z-index: 10;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 15;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      justify-content: space-between;
       align-items: center;
-      background: rgba(20, 24, 33, 0.85);
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
     }
-    label.btn, button {
+    button {
+      pointer-events: auto;
       background: #2563eb;
       color: #fff;
       border: none;
+      border-radius: 10px;
       padding: 8px 12px;
-      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    button.secondary {
-      background: #334155;
-    }
-    input[type="file"] {
-      display: none;
-    }
-    .control {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .control input {
-      width: 68px;
-      padding: 5px 6px;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 12px;
     }
     #status {
       position: fixed;
-      bottom: 12px;
-      right: 14px;
-      z-index: 10;
-      font-size: 12px;
-      background: rgba(15, 23, 42, 0.8);
-      padding: 6px 10px;
-      border-radius: 8px;
+      top: 56px;
+      right: 12px;
+      z-index: 15;
+      font-size: 11px;
       color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 5px 10px;
+      border-radius: 8px;
     }
-    body.dragover::after {
-      content: "أفلت ملف .glb هنا لإضافته إلى المشهد";
+    /* أزرار تحكم لمس مريحة لـ Safari على الجوال */
+    #touchControls {
       position: fixed;
-      inset: 0;
-      background: rgba(37, 99, 235, 0.25);
-      border: 3px dashed #60a5fa;
+      bottom: 22px;
+      left: 16px;
+      right: 16px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 52px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .pad-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
-      font-weight: 700;
-      z-index: 20;
-      pointer-events: none;
     }
+    .pad-btn:active, .pad-btn.active {
+      background: #2563eb;
+    }
+    .empty-slot { visibility: hidden; }
+    #jumpBtn {
+      pointer-events: auto;
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    #jumpBtn:active { transform: scale(0.95); }
   </style>
 
-  <!-- Import Map متوافق مع Safari الحديث -->
   <script type="importmap">
     {
       "imports": {
@@ -99,116 +119,118 @@
   </script>
 </head>
 <body>
-  <div id="hud">
-    <label class="btn" for="glbInput">إضافة ملف GLB</label>
-    <input id="glbInput" type="file" accept=".glb,.gltf" />
-
-    <div class="control">
-      <span>المقياس:</span>
-      <input id="scaleInput" type="number" step="0.1" min="0.01" value="1.0" />
-    </div>
-    <div class="control">
-      <span>X:</span>
-      <input id="posXInput" type="number" step="0.5" value="0" />
-    </div>
-    <div class="control">
-      <span>Y:</span>
-      <input id="posYInput" type="number" step="0.5" value="0" />
-    </div>
-    <div class="control">
-      <span>Z:</span>
-      <input id="posZInput" type="number" step="0.5" value="0" />
-    </div>
-
-    <button id="resetCameraBtn" class="secondary">إعادة ضبط الكاميرا</button>
-    <button id="clearModelsBtn" class="secondary">حذف المجسمات</button>
+  <div id="topBar">
+    <div class="pill">النقاط: <span id="score">0</span></div>
+    <button id="restartBtn" type="button">إعادة اللعب</button>
   </div>
+  <div id="status">جاري تحميل المجسم من الكود...</div>
 
-  <div id="status">جاهز — اختر ملف .glb أو اسحبه إلى النافذة</div>
+  <div id="touchControls">
+    <div class="dpad">
+      <div class="empty-slot"></div>
+      <button class="pad-btn" data-dir="up" type="button">▲</button>
+      <div class="empty-slot"></div>
+      <button class="pad-btn" data-dir="left" type="button">◀</button>
+      <button class="pad-btn" data-dir="down" type="button">▼</button>
+      <button class="pad-btn" data-dir="right" type="button">▶</button>
+    </div>
+    <button id="jumpBtn" type="button">قفز</button>
+  </div>
 
   <script type="module">
     import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    const statusEl = document.getElementById('status');
-    const glbInput = document.getElementById('glbInput');
-    const scaleInput = document.getElementById('scaleInput');
-    const posXInput = document.getElementById('posXInput');
-    const posYInput = document.getElementById('posYInput');
-    const posZInput = document.getElementById('posZInput');
-    const resetCameraBtn = document.getElementById('resetCameraBtn');
-    const clearModelsBtn = document.getElementById('clearModelsBtn');
+    // ==========================================
+    // 1. إعدادات إضافة المجسم عبر الكود
+    // ==========================================
+    // ضع ملف الـ GLB بجانب index.html وغيّر الاسم هنا إذا لزم الأمر
+    const PLAYER_GLB_URL = './model.glb';
+    const PLAYER_SCALE = 0.65;
+    const ARENA_HALF_SIZE = 18;
 
-    // 1. إعداد المشهد والكاميرا والرندر
+    const statusEl = document.getElementById('status');
+    const scoreEl = document.getElementById('score');
+    const restartBtn = document.getElementById('restartBtn');
+
+    // ==========================================
+    // 2. المشهد والكاميرا والإضاءة (متوافق مع Safari)
+    // ==========================================
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x12151c);
+    scene.background = new THREE.Color(0x0d1118);
+    scene.fog = new THREE.Fog(0x0d1118, 18, 45);
 
     const camera = new THREE.PerspectiveCamera(
-      50,
+      55,
       window.innerWidth / window.innerHeight,
       0.1,
-      1000
+      120
     );
-    const defaultCamPos = new THREE.Vector3(3.5, 2.5, 4.5);
-    camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance'
     });
-    // تحديد pixelRatio بحد أقصى 2 لتحسين الأداء والحرارة في Safari
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-
-    // 2. الإضاءة والأرضية
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.1);
-    scene.add(hemiLight);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.15));
 
     const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    dirLight.position.set(5, 8, 5);
+    dirLight.position.set(8, 14, 8);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
     scene.add(dirLight);
 
+    // أرضية اللعبة والشبكة
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(30, 30),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+      new THREE.PlaneGeometry(ARENA_HALF_SIZE * 2, ARENA_HALF_SIZE * 2),
+      new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.85 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(30, 30, 0x475569, 0x263244);
+    const grid = new THREE.GridHelper(ARENA_HALF_SIZE * 2, 36, 0x38bdf8, 0x1e293b);
+    grid.position.y = 0.01;
     scene.add(grid);
 
-    // 3. تحميل وإضافة المجسمات المرفقة
-    const loader = new GLTFLoader();
-    const addedModels = [];
+    // ==========================================
+    // 3. اللاعب (حاوية حركة + مجسم GLB مرفوع على الأرض)
+    // ==========================================
+    const playerRoot = new THREE.Group();
+    const playerVisual = new THREE.Group();
+    playerRoot.add(playerVisual);
+    scene.add(playerRoot);
 
-    function addGlbFromUrl(url, fileName = 'model.glb') {
-      const scale = parseFloat(scaleInput.value) || 1;
-      const x = parseFloat(posXInput.value) || 0;
-      const y = parseFloat(posYInput.value) || 0;
-      const z = parseFloat(posZInput.value) || 0;
+    let playerRadius = 0.6;
+    let velocityY = 0;
+    let isGrounded = true;
+    let score = 0;
 
-      statusEl.textContent = `جاري تحميل ${fileName}...`;
+    function createFallbackMesh() {
+      const mesh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.45, 1.0, 6, 12),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+      );
+      mesh.position.y = 0.95;
+      mesh.castShadow = true;
+      return mesh;
+    }
 
+    function loadPlayerModelFromCode(url) {
+      const loader = new GLTFLoader();
       loader.load(
         url,
         (gltf) => {
           const model = gltf.scene;
-          model.scale.setScalar(scale);
-          model.position.set(x, y, z);
+          model.scale.setScalar(PLAYER_SCALE);
 
           model.traverse((child) => {
             if (child.isMesh) {
@@ -217,75 +239,231 @@
             }
           });
 
-          scene.add(model);
-          addedModels.push(model);
-
-          // ضبط الكاميرا لتشمل المجسم تلقائياً عند أول إضافة
+          // حساب الصندوق المحيط ورفع المجسم ليقف بدقة على y = 0 دون غوص
           const box = new THREE.Box3().setFromObject(model);
           if (!box.isEmpty()) {
-            const center = box.getCenter(new THREE.Vector3());
+            const minY = box.min.y;
+            model.position.y -= minY;
             const size = box.getSize(new THREE.Vector3());
-            const maxDim = Math.max(size.x, size.y, size.z) || 2;
-            controls.target.copy(center);
-            camera.position.set(center.x + maxDim * 1.4, center.y + maxDim * 0.9, center.z + maxDim * 1.4);
-            controls.update();
+            playerRadius = Math.max(0.4, Math.min(size.x, size.z) * 0.45);
           }
 
-          statusEl.textContent = `تمت إضافة "${fileName}" بنجاح (المجموع: ${addedModels.length})`;
-          if (url.startsWith('blob:')) {
-            URL.revokeObjectURL(url);
-          }
+          playerVisual.clear();
+          playerVisual.add(model);
+          statusEl.textContent = `تم تحميل المجسم (${url}) — تحرك للجمع وتجنب المكعبات الحمراء`;
         },
         undefined,
-        (err) => {
-          console.error(err);
-          statusEl.textContent = `تعذر تحميل "${fileName}" — تأكد من سلامة ملف GLB`;
+        () => {
+          // في حال لم يجد الملف أثناء الاختبار يضع مجسماً بديلاً مؤقتاً
+          playerVisual.clear();
+          playerVisual.add(createFallbackMesh());
+          statusEl.textContent = 'لم يُعثر على ملف GLB بالمسار المحدد؛ تم تشغيل مجسم بديل';
         }
       );
     }
 
-    glbInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const blobUrl = URL.createObjectURL(file);
-      addGlbFromUrl(blobUrl, file.name);
-      glbInput.value = '';
+    loadPlayerModelFromCode(PLAYER_GLB_URL);
+
+    // ==========================================
+    // 4. أهداف (مكعبات ذهبية) وعوائق (مكعبات حمراء)
+    // ==========================================
+    const collectibles = [];
+    const obstacles = [];
+
+    const coinGeo = new THREE.OctahedronGeometry(0.45, 0);
+    const coinMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0x854d0e,
+      roughness: 0.25
     });
 
-    // دعم السحب والإفلات
-    window.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      document.body.classList.add('dragover');
-    });
-    window.addEventListener('dragleave', () => {
-      document.body.classList.remove('dragover');
-    });
-    window.addEventListener('drop', (e) => {
-      e.preventDefault();
-      document.body.classList.remove('dragover');
-      const file = e.dataTransfer?.files?.[0];
-      if (!file) return;
-      const blobUrl = URL.createObjectURL(file);
-      addGlbFromUrl(blobUrl, file.name);
+    const hazardGeo = new THREE.BoxGeometry(1.3, 1.3, 1.3);
+    const hazardMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      roughness: 0.4
     });
 
-    resetCameraBtn.addEventListener('click', () => {
-      camera.position.copy(defaultCamPos);
-      controls.target.set(0, 0, 0);
-      controls.update();
-    });
+    function randomArenaPos(minDistFromPlayer = 3) {
+      let x = 0, z = 0;
+      do {
+        x = (Math.random() * 2 - 1) * (ARENA_HALF_SIZE - 2);
+        z = (Math.random() * 2 - 1) * (ARENA_HALF_SIZE - 2);
+      } while (Math.hypot(x - playerRoot.position.x, z - playerRoot.position.z) < minDistFromPlayer);
+      return { x, z };
+    }
 
-    clearModelsBtn.addEventListener('click', () => {
-      while (addedModels.length > 0) {
-        const m = addedModels.pop();
-        scene.remove(m);
+    function spawnCoin() {
+      const pos = randomArenaPos(2.5);
+      const mesh = new THREE.Mesh(coinGeo, coinMat);
+      mesh.position.set(pos.x, 0.8, pos.z);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      collectibles.push(mesh);
+    }
+
+    function spawnHazard() {
+      const pos = randomArenaPos(4);
+      const mesh = new THREE.Mesh(hazardGeo, hazardMat);
+      mesh.position.set(pos.x, 0.65, pos.z);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      obstacles.push(mesh);
+    }
+
+    function initWorld() {
+      score = 0;
+      scoreEl.textContent = score;
+      playerRoot.position.set(0, 0, 0);
+      velocityY = 0;
+      isGrounded = true;
+
+      collectibles.forEach((c) => scene.remove(c));
+      obstacles.forEach((o) => scene.remove(o));
+      collectibles.length = 0;
+      obstacles.length = 0;
+
+      for (let i = 0; i < 8; i++) spawnCoin();
+      for (let i = 0; i < 6; i++) spawnHazard();
+    }
+
+    initWorld();
+    restartBtn.addEventListener('click', initWorld);
+
+    // ==========================================
+    // 5. التحكم (لوحة المفاتيح + أزرار اللمس في Safari)
+    // ==========================================
+    const inputState = { up: false, down: false, left: false, right: false };
+
+    function triggerJump() {
+      if (isGrounded) {
+        velocityY = 8.5;
+        isGrounded = false;
       }
-      statusEl.textContent = 'تمت إزالة جميع المجسمات من المشهد';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') inputState.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') inputState.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = true;
+      if (e.code === 'Space') triggerJump();
     });
 
-    // 4. تشغيل الملف المرفق مباشرة إذا وضعته بجانب index.html باسم model.glb
-    // يمكنك تفعيل السطر التالي عند تشغيل الصفحة عبر خادم محلي (مثل Live Server أو python3 -m http.server):
-    // addGlbFromUrl('./model.glb', 'model.glb');
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') inputState.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') inputState.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = false;
+    });
+
+    document.querySelectorAll('.pad-btn[data-dir]').forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const setDir = (val) => {
+        inputState[dir] = val;
+        btn.classList.toggle('active', val);
+      };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
+      btn.addEventListener('pointerup', () => setDir(false));
+      btn.addEventListener('pointerleave', () => setDir(false));
+      btn.addEventListener('pointercancel', () => setDir(false));
+    });
+
+    document.getElementById('jumpBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerJump();
+    });
+
+    // ==========================================
+    // 6. حلقة اللعبة الرئيسية
+    // ==========================================
+    const clock = new THREE.Clock();
+    const moveSpeed = 7.5;
+    const gravity = -22;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      let moveX = 0;
+      let moveZ = 0;
+      if (inputState.right) moveX += 1;
+      if (inputState.left) moveX -= 1;
+      if (inputState.down) moveZ += 1;
+      if (inputState.up) moveZ -= 1;
+
+      if (moveX !== 0 || moveZ !== 0) {
+        const len = Math.hypot(moveX, moveZ);
+        moveX /= len;
+        moveZ /= len;
+
+        playerRoot.position.x += moveX * moveSpeed * dt;
+        playerRoot.position.z += moveZ * moveSpeed * dt;
+
+        // تدوير المجسم باتجاه الحركة
+        const targetAngle = Math.atan2(moveX, moveZ);
+        playerVisual.rotation.y = targetAngle;
+      }
+
+      // حدود الساحة
+      const limit = ARENA_HALF_SIZE - 1;
+      playerRoot.position.x = Math.max(-limit, Math.min(limit, playerRoot.position.x));
+      playerRoot.position.z = Math.max(-limit, Math.min(limit, playerRoot.position.z));
+
+      // الجاذبية والقفز
+      velocityY += gravity * dt;
+      playerRoot.position.y += velocityY * dt;
+      if (playerRoot.position.y <= 0) {
+        playerRoot.position.y = 0;
+        velocityY = 0;
+        isGrounded = true;
+      }
+
+      // تدوير الأهداف وفحص الجمع
+      for (let i = collectibles.length - 1; i >= 0; i--) {
+        const coin = collectibles[i];
+        coin.rotation.y += 2.5 * dt;
+        const dist = Math.hypot(
+          playerRoot.position.x - coin.position.x,
+          playerRoot.position.z - coin.position.z
+        );
+        if (dist < playerRadius + 0.55 && playerRoot.position.y < 1.5) {
+          score += 10;
+          scoreEl.textContent = score;
+          scene.remove(coin);
+          collectibles.splice(i, 1);
+          spawnCoin();
+        }
+      }
+
+      // فحص التصادم مع المكعبات الحمراء
+      for (const hazard of obstacles) {
+        const dist = Math.hypot(
+          playerRoot.position.x - hazard.position.x,
+          playerRoot.position.z - hazard.position.z
+        );
+        if (dist < playerRadius + 0.65 && playerRoot.position.y < 1.2) {
+          score = Math.max(0, score - 5);
+          scoreEl.textContent = score;
+          // دفع اللاعب للخلف لتفادي التكرار السريع
+          const dx = playerRoot.position.x - hazard.position.x || 0.1;
+          const dz = playerRoot.position.z - hazard.position.z || 0.1;
+          const dLen = Math.hypot(dx, dz);
+          playerRoot.position.x += (dx / dLen) * 1.4;
+          playerRoot.position.z += (dz / dLen) * 1.4;
+        }
+      }
+
+      // ملاحقة الكاميرا للاعب بسلاسة
+      const desiredCamPos = new THREE.Vector3(
+        playerRoot.position.x,
+        playerRoot.position.y + 6.5,
+        playerRoot.position.z + 8.5
+      );
+      camera.position.lerp(desiredCamPos, 0.12);
+      camera.lookAt(playerRoot.position.x, playerRoot.position.y + 1.0, playerRoot.position.z);
+
+      renderer.render(scene, camera);
+    }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -293,11 +471,6 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    }
     animate();
   </script>
 </body>
