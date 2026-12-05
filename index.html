@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>عارض وتفاعل النموذج ثلاثي الأبعاد - Three.js</title>
+  <title>التحكم بشخصية الفارمر - Three.js</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,20 +14,13 @@
 
     body {
       overflow: hidden;
-      background: #0f131a;
-      color: #f3f6fb;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #101520;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
       touch-action: none;
     }
 
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-
-    /* الشريط العلوي للمعلومات والحالة */
-    #top-bar {
+    #hud {
       position: fixed;
       top: 12px;
       right: 12px;
@@ -36,132 +29,61 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
     }
 
     .badge {
       pointer-events: auto;
-      background: rgba(18, 23, 33, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(10px);
-      padding: 8px 14px;
-      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 8px 12px;
+      border-radius: 10px;
       font-size: 12.5px;
-      line-height: 1.4;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
-    #status-text {
-      color: #7dd3fc;
+    #status {
+      color: #38bdf8;
       font-weight: 600;
     }
 
-    /* لوحة التحكم السفلية للجوال والكمبيوتر */
-    #controls-panel {
+    #controls {
       position: fixed;
       bottom: 14px;
       right: 12px;
       left: 12px;
       z-index: 20;
-      background: rgba(18, 23, 33, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(12px);
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 44vh;
-      overflow-y: auto;
-    }
-
-    .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .group-title {
-      font-size: 11.5px;
-      color: #94a3b8;
-      margin-bottom: 2px;
-      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      padding: 10px;
+      border-radius: 14px;
     }
 
     button {
-      flex: 1 1 auto;
-      min-width: 82px;
-      background: rgba(30, 41, 59, 0.9);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      flex: 1 1 110px;
+      padding: 10px 12px;
       border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 12.5px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.95);
+      color: #f8fafc;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
     }
 
     button:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
 
     button.active {
       background: #0284c7;
       border-color: #38bdf8;
       color: #ffffff;
-    }
-
-    .slider-box {
-      flex: 1 1 140px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      background: rgba(15, 23, 42, 0.65);
-      padding: 7px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    .slider-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.5px;
-      color: #cbd5e1;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #38bdf8;
-      cursor: pointer;
-    }
-
-    /* رسالة منبثقة عند النقر/اللمس على النموذج */
-    #toast {
-      position: fixed;
-      top: 66px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      background: rgba(2, 132, 199, 0.94);
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 30;
-      white-space: nowrap;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
     }
   </style>
 
@@ -175,47 +97,16 @@
   </script>
 </head>
 <body>
-  <div id="top-bar">
-    <div class="badge">
-      الحالة: <span id="status-text">جاري تحميل النموذج...</span>
-    </div>
-    <div class="badge">
-      لمس/سحب للتدوير • اصبعان للتحريك • نقر للتفاعل
-    </div>
+  <div id="hud">
+    <div class="badge">الحالة: <span id="status">جاري تحميل farmer.glb...</span></div>
+    <div class="badge">سحب للتدوير • اصبعان للتحريك</div>
   </div>
 
-  <div id="toast">تم التفاعل مع النموذج!</div>
-
-  <div id="controls-panel">
-    <div class="group-title">الحركة والتحكم بالموقع</div>
-    <div class="row">
-      <button id="btn-spin">دوران تلقائي</button>
-      <button id="btn-walk">مشي ذهاب/إياب</button>
-      <button id="btn-anim">حركة الملف (GLB)</button>
-      <button id="btn-reset-cam">إعادة الكاميرا</button>
-    </div>
-
-    <div class="group-title">خصائص الخامة (PBR) والتوهج</div>
-    <div class="row">
-      <div class="slider-box">
-        <div class="slider-label">
-          <span>الخشونة (Roughness)</span>
-          <span id="val-roughness">0.60</span>
-        </div>
-        <input id="slider-roughness" type="range" min="0.05" max="1" step="0.01" value="0.60" />
-      </div>
-
-      <div class="slider-box">
-        <div class="slider-label">
-          <span>المعدنية (Metalness)</span>
-          <span id="val-metalness">0.15</span>
-        </div>
-        <input id="slider-metalness" type="range" min="0" max="1" step="0.01" value="0.15" />
-      </div>
-
-      <button id="btn-emissive">توهج إضاءة</button>
-      <button id="btn-reset-mat">إعادة الخامة</button>
-    </div>
+  <div id="controls">
+    <button id="btn-walk">مشي الفارمر</button>
+    <button id="btn-spin">دوران الفارمر</button>
+    <button id="btn-anim">حركة الملف (GLB)</button>
+    <button id="btn-reset">إعادة الوضع والكاميرا</button>
   </div>
 
   <script type="module">
@@ -223,30 +114,29 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // 1. إعداد المشهد والكاميرا والرندر
+    const statusEl = document.getElementById('status');
+
+    // 1. المشهد والكاميرا والرندر
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111622);
-    scene.fog = new THREE.Fog(0x111622, 12, 35);
+    scene.background = new THREE.Color(0x131a26);
+    scene.fog = new THREE.Fog(0x131a26, 12, 35);
 
     const camera = new THREE.PerspectiveCamera(
       50,
       window.innerWidth / window.innerHeight,
       0.1,
-      100
+      200
     );
-    const defaultCamPos = new THREE.Vector3(2.8, 2.2, 4.2);
+    const defaultCamPos = new THREE.Vector3(2.6, 1.9, 4.0);
     const defaultTarget = new THREE.Vector3(0, 1.0, 0);
     camera.position.copy(defaultCamPos);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
@@ -255,280 +145,147 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02; // منع الكاميرا من النزول تحت الأرض
-    controls.minDistance = 1.0;
-    controls.maxDistance = 18.0;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controls.target.copy(defaultTarget);
 
     // 3. الإضاءة والأرضية
-    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.15);
-    hemiLight.position.set(0, 20, 0);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 2.3);
+    const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
     dirLight.position.set(5, 9, 6);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 25;
-    const d = 6;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
-    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const groundMesh = new THREE.Mesh(
+    const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 40),
-      new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.88,
-        metalness: 0.06
-      })
+      new THREE.MeshStandardMaterial({ color: 0x243042, roughness: 0.9, metalness: 0.05 })
     );
-    groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.receiveShadow = true;
-    scene.add(groundMesh);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-    const gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
-    gridHelper.position.y = 0.002;
-    scene.add(gridHelper);
-
-    // 4. متغيرات الحالة والحركة والخامات
-    const statusText = document.getElementById('status-text');
-    const toastEl = document.getElementById('toast');
-
-    let model = null;
+    // 4. متغيرات شخصية الفارمر والحركة
+    let farmer = null;
     let mixer = null;
-    let gltfAction = null;
-    const modelMaterials = [];
-    const initialMatProps = [];
-
-    let isSpinning = false;
-    let isWalking = false;
-    let isEmissiveOn = false;
-    let walkTime = 0;
+    let glbAction = null;
     let baseY = 0;
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        toastEl.classList.remove('show');
-      }, 1800);
-    }
+    let isWalking = false;
+    let isSpinning = false;
+    let walkPhase = 0;
 
-    // 5. تحميل ملف GLB
     const loader = new GLTFLoader();
-    loader.load(
-      './model.glb', // غيّر المسار إذا كان ملفك باسم أو مجلد آخر
-      (gltf) => {
-        model = gltf.scene;
 
-        model.traverse((child) => {
+    // غيّر './farmer.glb' إلى مسار ملف الشخصية الفعلي في مستودع GitHub
+    loader.load(
+      './farmer.glb',
+      (gltf) => {
+        farmer = gltf.scene;
+
+        farmer.traverse((child) => {
           if (child.isMesh) {
             child.castShadow = true;
             child.receiveShadow = true;
-
-            if (child.material) {
-              const mats = Array.isArray(child.material) ? child.material : [child.material];
-              mats.forEach((mat) => {
-                if (!modelMaterials.includes(mat)) {
-                  modelMaterials.push(mat);
-                  initialMatProps.push({
-                    mat,
-                    roughness: mat.roughness !== undefined ? mat.roughness : 0.6,
-                    metalness: mat.metalness !== undefined ? mat.metalness : 0.15,
-                    emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
-                    emissiveIntensity: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0
-                  });
-                }
-              });
-            }
           }
         });
 
-        // توسيط النموذج وتثبيته على الأرض
-        const box = new THREE.Box3().setFromObject(model);
+        // توسيط الشخصية وتثبيتها على الأرض
+        const box = new THREE.Box3().setFromObject(farmer);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
 
-        model.position.x -= center.x;
-        model.position.z -= center.z;
-        model.position.y -= box.min.y;
-        baseY = model.position.y;
+        farmer.position.x -= center.x;
+        farmer.position.z -= center.z;
+        farmer.position.y -= box.min.y;
+        baseY = farmer.position.y;
 
-        scene.add(model);
+        scene.add(farmer);
 
-        // ضبط هدف الكاميرا ليتناسب مع ارتفاع النموذج
-        const targetY = Math.max(0.6, size.y * 0.45);
-        defaultTarget.set(0, targetY, 0);
+        defaultTarget.set(0, Math.max(0.8, size.y * 0.5), 0);
         controls.target.copy(defaultTarget);
         controls.update();
 
-        // إعداد الحركات المدمجة داخل الملف إن وجدت
+        // إعداد أول حركة مدمجة داخل ملف GLB إن وجدت
         if (gltf.animations && gltf.animations.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
-          gltfAction = mixer.clipAction(gltf.animations[0]);
-          gltfAction.play();
-          document.getElementById('btn-anim').classList.add('active');
+          console.log('الحركات المتوفرة:', gltf.animations.map((a) => a.name));
+          mixer = new THREE.AnimationMixer(farmer);
+          glbAction = mixer.clipAction(gltf.animations[0]);
+          glbAction.play();
+          btnAnim.classList.add('active');
+          statusEl.textContent = `تم التحميل (حركة: ${gltf.animations[0].name || 'Default'})`;
         } else {
-          document.getElementById('btn-anim').textContent = 'لا توجد حركة مدمجة';
-          document.getElementById('btn-anim').disabled = true;
+          btnAnim.textContent = 'لا توجد حركة بالملف';
+          btnAnim.disabled = true;
+          statusEl.textContent = 'تم التحميل (جاهز للتحريك)';
         }
-
-        statusText.textContent = 'جاهز للتفاعل';
       },
       (xhr) => {
         if (xhr.total > 0) {
-          const pct = Math.round((xhr.loaded / xhr.total) * 100);
-          statusText.textContent = `جاري التحميل ${pct}%`;
+          statusEl.textContent = `جاري التحميل ${Math.round((xhr.loaded / xhr.total) * 100)}%`;
         }
       },
-      (err) => {
-        console.error('خطأ أثناء تحميل النموذج:', err);
-        statusText.textContent = 'تعذر تحميل ./model.glb';
-        showToast('تأكد من وجود ملف model.glb في نفس المجلد');
+      (error) => {
+        console.error('خطأ تحميل farmer.glb:', error);
+        statusEl.textContent = 'تعذر تحميل ./farmer.glb (تحقق من اسم الملف ومساره)';
       }
     );
 
-    // 6. التفاعل بالنقر أو اللمس على النموذج (Raycaster)
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
-
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-    });
-
-    renderer.domElement.addEventListener('pointerup', (e) => {
-      if (!model) return;
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      // تجاهل السحب وتنفيذ التفاعل فقط عند النقر/اللمس السريع
-      if (Math.hypot(dx, dy) > 8) return;
-
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(model, true);
-
-      if (hits.length > 0) {
-        // قفزة خفيفة استجابة للنقر
-        model.position.y = baseY + 0.14;
-        setTimeout(() => {
-          if (model) model.position.y = baseY;
-        }, 160);
-        showToast('تم لمس النموذج بنجاح!');
-      }
-    });
-
-    // 7. أزرار ومنزلقات لوحة التحكم
-    const btnSpin = document.getElementById('btn-spin');
+    // 5. أزرار التحكم بالحركة والكاميرا
     const btnWalk = document.getElementById('btn-walk');
+    const btnSpin = document.getElementById('btn-spin');
     const btnAnim = document.getElementById('btn-anim');
-    const btnEmissive = document.getElementById('btn-emissive');
-    const sliderRoughness = document.getElementById('slider-roughness');
-    const sliderMetalness = document.getElementById('slider-metalness');
-    const valRoughness = document.getElementById('val-roughness');
-    const valMetalness = document.getElementById('val-metalness');
-
-    btnSpin.addEventListener('click', () => {
-      isSpinning = !isSpinning;
-      btnSpin.classList.toggle('active', isSpinning);
-      statusText.textContent = isSpinning ? 'دوران تلقائي نشط' : 'جاهز للتفاعل';
-    });
+    const btnReset = document.getElementById('btn-reset');
 
     btnWalk.addEventListener('click', () => {
       isWalking = !isWalking;
       btnWalk.classList.toggle('active', isWalking);
-      if (!isWalking && model) {
-        model.position.z = 0;
-        model.position.y = baseY;
+      if (!isWalking && farmer) {
+        farmer.position.z = 0;
+        farmer.position.y = baseY;
+        farmer.rotation.y = 0;
       }
-      statusText.textContent = isWalking ? 'وضع المشي نشط' : 'جاهز للتفاعل';
+      statusEl.textContent = isWalking ? 'الفارمر يمشي' : 'جاهز';
+    });
+
+    btnSpin.addEventListener('click', () => {
+      isSpinning = !isSpinning;
+      btnSpin.classList.toggle('active', isSpinning);
+      statusEl.textContent = isSpinning ? 'دوران الفارمر نشط' : 'جاهز';
     });
 
     btnAnim.addEventListener('click', () => {
-      if (!gltfAction) return;
-      gltfAction.paused = !gltfAction.paused;
-      btnAnim.classList.toggle('active', !gltfAction.paused);
+      if (!glbAction) return;
+      glbAction.paused = !glbAction.paused;
+      btnAnim.classList.toggle('active', !glbAction.paused);
     });
 
-    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+    btnReset.addEventListener('click', () => {
+      isWalking = false;
+      isSpinning = false;
+      walkPhase = 0;
+      btnWalk.classList.remove('active');
+      btnSpin.classList.remove('active');
+
+      if (farmer) {
+        farmer.position.set(0, baseY, 0);
+        farmer.rotation.set(0, 0, 0);
+      }
+
       camera.position.copy(defaultCamPos);
       controls.target.copy(defaultTarget);
       controls.update();
-      showToast('تمت إعادة ضبط الكاميرا');
+      statusEl.textContent = 'تمت إعادة الضبط';
     });
 
-    sliderRoughness.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value);
-      valRoughness.textContent = val.toFixed(2);
-      modelMaterials.forEach((mat) => {
-        if ('roughness' in mat) {
-          mat.roughness = val;
-          mat.needsUpdate = true;
-        }
-      });
-    });
-
-    sliderMetalness.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value);
-      valMetalness.textContent = val.toFixed(2);
-      modelMaterials.forEach((mat) => {
-        if ('metalness' in mat) {
-          mat.metalness = val;
-          mat.needsUpdate = true;
-        }
-      });
-    });
-
-    btnEmissive.addEventListener('click', () => {
-      isEmissiveOn = !isEmissiveOn;
-      btnEmissive.classList.toggle('active', isEmissiveOn);
-      modelMaterials.forEach((mat) => {
-        if (mat.emissive) {
-          mat.emissive.setHex(isEmissiveOn ? 0x38bdf8 : 0x000000);
-          mat.emissiveIntensity = isEmissiveOn ? 0.35 : 0.0;
-          mat.needsUpdate = true;
-        }
-      });
-    });
-
-    document.getElementById('btn-reset-mat').addEventListener('click', () => {
-      isEmissiveOn = false;
-      btnEmissive.classList.remove('active');
-
-      initialMatProps.forEach((item) => {
-        if ('roughness' in item.mat) item.mat.roughness = item.roughness;
-        if ('metalness' in item.mat) item.mat.metalness = item.metalness;
-        if (item.mat.emissive) {
-          item.mat.emissive.copy(item.emissive);
-          item.mat.emissiveIntensity = item.emissiveIntensity;
-        }
-        item.mat.needsUpdate = true;
-      });
-
-      sliderRoughness.value = '0.60';
-      valRoughness.textContent = '0.60';
-      sliderMetalness.value = '0.15';
-      valMetalness.textContent = '0.15';
-      showToast('تمت إعادة الخامة الأصلية');
-    });
-
-    // 8. استجابة تغيير أبعاد الشاشة أو تدوير الجوال
+    // 6. استجابة تغيير أبعاد الشاشة وحلقة الرسم
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // 9. حلقة الرسم والحركة المستمرة
     const clock = new THREE.Clock();
 
     function animate() {
@@ -539,26 +296,22 @@
         mixer.update(delta);
       }
 
-      if (model) {
-        if (isSpinning) {
-          model.rotation.y += delta * 0.9;
+      if (farmer) {
+        if (isWalking) {
+          walkPhase += delta * 2.0;
+          farmer.position.z = Math.sin(walkPhase) * 2.5;
+          farmer.rotation.y = Math.cos(walkPhase) >= 0 ? 0 : Math.PI;
+          farmer.position.y = baseY + Math.abs(Math.sin(walkPhase * 3.0)) * 0.05;
         }
 
-        if (isWalking) {
-          walkTime += delta * 2.0;
-          model.position.z = Math.sin(walkTime) * 2.2;
-          // توجيه النموذج حسب اتجاه الحركة
-          const forwardDir = Math.cos(walkTime) >= 0 ? 0 : Math.PI;
-          model.rotation.y = forwardDir;
-          // حركة ارتداد خفيفة أثناء المشي
-          model.position.y = baseY + Math.abs(Math.sin(walkTime * 3.0)) * 0.06;
+        if (isSpinning) {
+          farmer.rotation.y += delta * 1.1;
         }
       }
 
       controls.update();
       renderer.render(scene, camera);
     }
-
     animate();
   </script>
 </body>
