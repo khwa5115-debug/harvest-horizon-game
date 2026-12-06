@@ -25,12 +25,12 @@ canvas{display:block;touch-action:none}
 <div id="hud"><div class="b" id="ms"></div><div class="b" id="st"></div></div>
 <div id="toast"></div>
 <div id="ctl">
-<div class="js" id="jl"><small>مشي</small><div class="kn"></div></div>
-<div class="js" id="jr"><small>الكاميرا والرأس</small><div class="kn"></div></div>
+<div class="js" id="jl"><small>مشي / قيادة</small><div class="kn"></div></div>
+<div class="js" id="jr"><small>الاتجاهات والكاميرا</small><div class="kn"></div></div>
 <button class="bt" id="bE">تفاعل</button><button class="bt" id="bF">أطعم</button><button class="bt" id="bR">ركض</button>
 </div>
 <div id="ov"><h1>🌾 مزرعة والتر</h1>
-<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: تدوير الكاميرا (والرأس يتبعها)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الماوس + E + F)</div>
+<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: جويستك الاتجاهات والكاميرا (والرأس والقدمان يتبعان الحركة)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
 <button id="go" disabled>جارٍ تحميل النماذج...</button></div>
 <div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -43,9 +43,24 @@ const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a
 const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/touch/.test(location.search);
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
-/* ====== أسماء ملفات النماذج (ضعها بجانب هذا الملف) ====== */
-const F={farmer:'farmer_1.glb',boy:'anime-style-boy-character.glb',suv:'blue-crossover-suv.glb',sheep:'dorper-sheep.glb',
-chicken:'دجاجه.glb',duck:'بطة.glb',bird:'طير.glb',plane:'طياره.glb',alba:'البا.glb'};
+
+/* ====== أسماء ملفات النماذج (مضمّن ملف glTF المرفق + أسماء حيوانات من عندي) ====== */
+const F={
+  farmer:'farmer_1.glb',
+  boy:'anime-style-boy-character.glb',
+  suv:'blue-crossover-suv.glb',
+  sheep:'dorper-sheep.glb',
+  chicken:'دجاجه.glb',
+  duck:'بطة.glb',
+  bird:'طير.glb',
+  plane:'طياره.glb',
+  alba:'البا.glb',
+  gltfModel:'glTF.glb',
+  cow:'cow_farm.glb',
+  horse:'horse_farm.glb',
+  pig:'pig_farm.glb',
+  goat:'goat_farm.glb'
+};
 const FACE=0;        // اتجاه باقي النماذج (غيّره إلى Math.PI إذا كانت تنظر للخلف)
 const FARMER_FACE=0; // اتجاه المزارع (غيّره إلى Math.PI إذا كان ينظر للخلف)
 
@@ -144,67 +159,239 @@ const rim=new T.Mesh(new T.CylinderGeometry(r*.55,r*.55,w+.02,16),M({color:0xc02
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.5,metalness:.4}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,0,-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-/* ====== تحميل النماذج ====== */
+/* ====== تحميل النماذج والحركة التشريحية حسب نوع الجسم ====== */
 const LM=new T.LoadingManager();LM.onLoad=()=>{$('go').disabled=false;$('go').textContent='ابدأ اللعب'};
 const L=new GLTFLoader(LM),mixers=[];
-function loadModel(file,h,cb,fb,useMax,face){L.load(encodeURI(file),g=>{const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
-o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));b.setFromObject(o);const c=b.getCenter(new T.Vector3());o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
-o.rotation.y=face??FACE;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=8}});
-const w=new T.Group();w.add(o);cb(w,g.animations)},undefined,()=>{const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);cb(w,[])})}
-function spawn(file,h,n,fn,fb,mx){loadModel(file,h,(w,cl)=>{for(let i=0;i<n;i++){const c=i?SU.clone(w):w;if(cl.length){const m=new T.AnimationMixer(c);m.clipAction(cl[0]).play().time=rnd(0,2);mixers.push(m)}S.add(c);fn(c,i)}},fb,mx)}
 
-/* ====== المزارع + دوران الرأس (بالشيدر لأن النموذج بلا عظام) ====== */
-const HU={uYaw:{value:0}};
-function headRig(o){let mesh;o.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;
-const p=mesh.geometry.attributes.position;let y0=1e9,y1=-1e9;
-for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y}
-const H=y1-y0,ny=y0+H*.845;let sx=0,sz=0,n=0;
-for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-ny)<H*.02){sx+=p.getX(i);sz+=p.getZ(i);n++}
-const px=(n?sx/n:0).toFixed(5),pz=(n?sz/n:0).toFixed(5),bl=H*.025,a=(ny-bl).toFixed(5),b=(ny+bl).toFixed(5);
-mesh.material.onBeforeCompile=s=>{s.uniforms.uYaw=HU.uYaw;
-s.vertexShader='uniform float uYaw;\n'+s.vertexShader
-.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-float hw=smoothstep(${a},${b},position.y);float ha=uYaw*hw,hc=cos(ha),hs=sin(ha);
-objectNormal=vec3(objectNormal.x*hc+objectNormal.z*hs,objectNormal.y,-objectNormal.x*hs+objectNormal.z*hc);`)
-.replace('#include <begin_vertex>',`#include <begin_vertex>
-{vec3 q=transformed-vec3(${px},0.0,${pz});transformed=vec3(q.x*hc+q.z*hs,q.y,-q.x*hs+q.z*hc)+vec3(${px},0.0,${pz});}`)};
-mesh.material.needsUpdate=true}
-const player=new T.Group();S.add(player);player.position.set(0,0,0);let pm;
-loadModel(F.farmer,1.8,w=>{pm=w;player.add(w);headRig(w)},0x3355aa,false,FARMER_FACE);
-let walter;spawn(F.boy,1.75,1,w=>{walter=w;w.position.set(8,0,8);w.add(label('والتر',2.4))},0xaa8855);
-let suv;spawn(F.suv,1.7,1,w=>{suv=w;w.position.set(-18,0,-12);w.rotation.y=.4;w.add(label('التاجر',3))},0x2244aa,true);
-const animals=[],mk=(cx,cz,r,sp)=>(w,i)=>{w.position.set(cx+rnd(-r,r),0,cz+rnd(-r,r));animals.push({o:w,tx:w.position.x,tz:w.position.z,sp,cx,cz,r,wait:0})};
-spawn(F.sheep,1,5,mk(PX,PZ,9,.9),0xeeeeee);spawn(F.chicken,.5,5,mk(PX,PZ,9,1.2),0xdd8844);
-spawn(F.duck,.4,3,mk(PX,PZ,9,.8),0xeedd55);spawn(F.alba,1.2,1,mk(PX,PZ,8,.7),0xaa7755);
-let bird,plane;spawn(F.bird,1.2,1,w=>bird=w,0x444444,true);spawn(F.plane,7,1,w=>plane=w,0xcccccc,true);
+function cloneMatForRig(mesh){
+  if(!mesh.material)return null;
+  if(Array.isArray(mesh.material))mesh.material=mesh.material.map(m=>m.clone());
+  else mesh.material=mesh.material.clone();
+  return Array.isArray(mesh.material)?mesh.material:[mesh.material];
+}
+
+// تحريك الرأس والقدمين/الأطراف/الجسم بالـ Shader للنماذج ذات الشبكة المدمجة
+function applyMotionShader(root,opts){
+  const uYaw={value:0},uWalk={value:0},uPhase={value:0},uTurn={value:0};
+  const hStart=(opts.headStart??.82).toFixed(5),hEnd=(opts.headEnd??.87).toFixed(5);
+  const legMax=(opts.legMax??.46).toFixed(5);
+  const px=(opts.pivotX??0).toFixed(5),pz=(opts.pivotZ??0).toFixed(5);
+  const legAmp=(opts.legAmp??.42).toFixed(5);
+  const bodyBob=(opts.bodyBob??.03).toFixed(5);
+  const bodyRoll=(opts.bodyRoll??.03).toFixed(5);
+  const bodyPitch=(opts.bodyPitch??.02).toFixed(5);
+  const isQuad=opts.kind==='quad';
+  const isBiped=opts.kind==='biped';
+
+  root.traverse(m=>{
+    if(!m.isMesh)return;
+    const mats=cloneMatForRig(m);
+    if(!mats)return;
+    for(const mat of mats){
+      mat.onBeforeCompile=s=>{
+        s.uniforms.uYaw=uYaw;
+        s.uniforms.uWalk=uWalk;
+        s.uniforms.uPhase=uPhase;
+        s.uniforms.uTurn=uTurn;
+        s.vertexShader=`
+uniform float uYaw;
+uniform float uWalk;
+uniform float uPhase;
+uniform float uTurn;
+vec3 rotY(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x*c+v.z*sn,v.y,-v.x*sn+v.z*c);}
+vec3 rotX(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x,v.y*c-v.z*sn,v.y*sn+v.z*c);}
+vec3 rotZ(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x*c-v.y*sn,v.x*sn+v.y*c,v.z);}
+`+s.vertexShader
+        .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+float _hw=smoothstep(${hStart},${hEnd},position.y);
+objectNormal=rotY(objectNormal,uYaw*_hw);
+`+(isBiped?`float _lw=1.0-smoothstep(0.32,${legMax},position.y);
+float _ls=position.x>=0.0?1.0:-1.0;
+objectNormal=rotX(objectNormal,sin(uPhase)*${legAmp}*_lw*_ls*uWalk);
+`:'')+(isQuad?`float _qw=1.0-smoothstep(0.35,${legMax},position.y);
+float _side=(position.x>=0.0?1.0:-1.0)*sign(position.z+0.0001);
+objectNormal=rotX(objectNormal,sin(uPhase)*${legAmp}*_qw*_side*uWalk);
+`:'')+`objectNormal=rotZ(objectNormal,sin(uPhase*2.0)*${bodyRoll}*uWalk);`)
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+float _hw2=smoothstep(${hStart},${hEnd},position.y);
+vec3 _hpiv=vec3(${px},0.0,${pz});
+transformed=rotY(transformed-_hpiv,uYaw*_hw2)+_hpiv;
+`+(isBiped?`float _lw2=1.0-smoothstep(0.32,${legMax},position.y);
+float _ls2=position.x>=0.0?1.0:-1.0;
+float _la=sin(uPhase)*${legAmp}*_lw2*_ls2*uWalk;
+transformed.yz=mat2(cos(_la),-sin(_la),sin(_la),cos(_la))*transformed.yz;
+transformed.y+=abs(sin(uPhase))*${bodyBob}*uWalk*(1.0-_lw2*0.5);
+`:'')+(isQuad?`float _qw2=1.0-smoothstep(0.35,${legMax},position.y);
+float _side2=(position.x>=0.0?1.0:-1.0)*sign(position.z+0.0001);
+float _qa=sin(uPhase)*${legAmp}*_qw2*_side2*uWalk;
+transformed.yz=mat2(cos(_qa),-sin(_qa),sin(_qa),cos(_qa))*transformed.yz;
+transformed.y+=abs(sin(uPhase))*${bodyBob}*uWalk;
+transformed.x+=sin(uTurn)*${bodyRoll}*0.4*(1.0-_qw2);
+`:'')+`transformed.y+=abs(sin(uPhase))*${bodyBob}*uWalk;
+transformed.z=rotZ(vec3(0.0,transformed.y,transformed.z),sin(uPhase*2.0)*${bodyRoll}*uWalk).z;
+transformed.y+=sin(uPhase*2.0)*${bodyPitch}*uWalk;`);
+      };
+      mat.needsUpdate=true;
+    }
+  });
+  return {uYaw,uWalk,uPhase,uTurn};
+}
+
+function loadModel(file,h,cb,fb,useMax,face){
+  L.load(encodeURI(file),g=>{
+    const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
+    o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));
+    b.setFromObject(o);
+    const c=b.getCenter(new T.Vector3());
+    o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
+    o.rotation.y=face??FACE;
+    o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=8}});
+    const w=new T.Group();w.add(o);cb(w,g.animations);
+  },undefined,()=>{
+    const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));
+    m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);cb(w,[]);
+  });
+}
+
+function spawn(file,h,n,fn,fb,mx,rigOpts){
+  loadModel(file,h,(w,cl)=>{
+    for(let i=0;i<n;i++){
+      const c=i?SU.clone(w):w;
+      const rig=rigOpts?applyMotionShader(c,rigOpts):null;
+      if(cl.length){
+        const m=new T.AnimationMixer(c);
+        m.clipAction(cl[0]).play().time=rnd(0,2);
+        mixers.push(m);
+      }
+      S.add(c);fn(c,i,rig);
+    }
+  },fb,mx);
+}
+
+/* ====== المزارع + والتر + التاجر + النموذج glTF + الحيوانات والطيور والطائرة ====== */
+const player=new T.Group();S.add(player);player.position.set(0,0,0);
+let pm,playerRig;
+loadModel(F.farmer,1.8,w=>{
+  pm=w;
+  playerRig=applyMotionShader(w,{kind:'biped',headStart:.82,headEnd:.87,legMax:.46,legAmp:.48,bodyBob:.035,bodyRoll:.025,bodyPitch:.015});
+  player.add(w);
+},0x3355aa,false,FARMER_FACE);
+
+let walter,walterRig;
+spawn(F.boy,1.75,1,(w,_,rig)=>{
+  walter=w;walterRig=rig;
+  w.position.set(8,0,8);w.add(label('والتر',2.4));
+},0xaa8855,false,{kind:'biped',headStart:.80,headEnd:.86,legMax:.45,legAmp:.32,bodyBob:.02,bodyRoll:.02});
+
+let suv;
+spawn(F.suv,1.7,1,w=>{
+  suv=w;w.position.set(-18,0,-12);w.rotation.y=.4;w.add(label('التاجر',3));
+},0x2244aa,true);
+
+// تضمين نموذج glTF المرفق في المزرعة مع حركة تفاعلية
+spawn(F.gltfModel,1.8,1,(w,_,rig)=>{
+  w.position.set(4,0,-5);w.add(label('نموذج glTF',2.5));
+  animals.push({
+    o:w,rig,kind:'biped',legAmp:.35,bodyBob:.025,bodyRoll:.025,
+    tx:4,tz:-5,sp:.7,cx:4,cz:-5,r:3,
+    wait:1,phase:0,moving:false,headYaw:0
+  });
+},0x5588aa,false,{kind:'biped',headStart:.78,headEnd:.88,legMax:.45,legAmp:.35,bodyBob:.025,bodyRoll:.025});
+
+const animals=[];
+const mk=(cx,cz,r,sp,kind,legAmp=.42,bodyBob=.03,bodyRoll=.035)=>(w,_,rig)=>{
+  w.position.set(cx+rnd(-r,r),0,cz+rnd(-r,r));
+  animals.push({
+    o:w,rig,kind,legAmp,bodyBob,bodyRoll,
+    tx:w.position.x,tz:w.position.z,sp,cx,cz,r,
+    wait:0,phase:rnd(0,6.28),moving:false,headYaw:0
+  });
+};
+
+const PX=-30,PZ=28;
+spawn(F.sheep,1.0,5,mk(PX,PZ,9,.9,'quad',.44,.03,.04),0xeeeeee,false,{kind:'quad',legMax:.42,legAmp:.44,bodyBob:.03,bodyRoll:.04});
+spawn(F.chicken,.55,5,mk(PX,PZ,9,1.25,'biped',.52,.045,.05),0xdd8844,false,{kind:'biped',headStart:.72,headEnd:.85,legMax:.22,legAmp:.52,bodyBob:.045,bodyRoll:.05});
+spawn(F.duck,.48,3,mk(PX,PZ,9,.85,'biped',.46,.035,.06),0xeedd55,false,{kind:'biped',headStart:.70,headEnd:.84,legMax:.20,legAmp:.46,bodyBob:.035,bodyRoll:.06});
+spawn(F.alba,1.25,1,mk(PX,PZ,8,.75,'quad',.38,.025,.035),0xaa7755,false,{kind:'quad',legMax:.48,legAmp:.38,bodyBob:.025,bodyRoll:.035});
+
+// حيوانات إضافية بأسماء من عندي (cow_farm.glb, horse_farm.glb, pig_farm.glb, goat_farm.glb)
+spawn(F.cow,1.55,3,mk(PX-4,PZ-2,8,.65,'quad',.34,.025,.03),0xd8d8d8,false,{kind:'quad',legMax:.55,legAmp:.34,bodyBob:.025,bodyRoll:.03});
+spawn(F.horse,1.75,2,mk(PX+5,PZ-3,8,1.35,'quad',.52,.045,.035),0x7a4b2a,false,{kind:'quad',legMax:.62,legAmp:.52,bodyBob:.045,bodyRoll:.035});
+spawn(F.pig,.72,3,mk(PX+2,PZ+4,7,.75,'quad',.40,.03,.045),0xf0a6b0,false,{kind:'quad',legMax:.32,legAmp:.40,bodyBob:.03,bodyRoll:.045});
+spawn(F.goat,1.05,3,mk(PX-3,PZ+5,8,1.05,'quad',.46,.035,.04),0xc8b89a,false,{kind:'quad',legMax:.44,legAmp:.46,bodyBob:.035,bodyRoll:.04});
+
+let bird,plane;
+spawn(F.bird,1.2,1,w=>bird=w,0x444444,true);
+spawn(F.plane,7,1,w=>plane=w,0xcccccc,true);
 const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,0,PZ-12);S.add(pen);
 
 /* ====== اللعبة ====== */
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
-const MS=[['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],['اركب الجرار','اقترب من الجرار واضغط «اركب»'],['احرث الحقل','قُد الجرار فوق الحقل'],['ازرع القمح','قُد فوق الأرض المحروثة'],
-['أطعم الحيوانات','انزل من الجرار، اقترب من الحظيرة واضغط «أطعم» ثلاث مرات'],['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],['احصد المحصول','اركب الجرار واحصد القمح الناضج'],['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط «بِع»'],['🎉 أحسنت!','لقد أنهيت موسم الحصاد بنجاح']];
-const SAY=['والتر: أهلاً بك! قبل أن نزرع، يجب أن نحرث الأرض. اركب الجرار.','والتر: ممتاز! اذهب للحقل الأصفر وابدأ بالحراثة.','والتر: التربة جاهزة! الآن ازرع البذور.','والتر: رائع! لا تنس إطعام الحيوانات في الحظيرة.','والتر: أحسنت، الحيوانات سعيدة. الآن ننتظر نضج القمح.','والتر: القمح نضج! اركب الجرار واحصد.','والتر: محصول ممتاز! بعه للتاجر.','والتر: أنت مزارع حقيقي!'];
+const MS=[
+  ['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],
+  ['اركب الجرار','اقترب من الجرار واضغط «اركب»'],
+  ['احرث الحقل','قُد الجرار فوق الحقل'],
+  ['ازرع القمح','قُد فوق الأرض المحروثة'],
+  ['أطعم الحيوانات','انزل من الجرار، اقترب من الحظيرة واضغط «أطعم» ثلاث مرات'],
+  ['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],
+  ['احصد المحصول','اركب الجرار واحصد القمح الناضج'],
+  ['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط «بِع»'],
+  ['🎉 أحسنت!','لقد أنهيت موسم الحصاد بنجاح']
+];
+const SAY=[
+  'والتر: أهلاً بك! قبل أن نزرع، يجب أن نحرث الأرض. اركب الجرار.',
+  'والتر: ممتاز! اذهب للحقل الأصفر وابدأ بالحراثة.',
+  'والتر: التربة جاهزة! الآن ازرع البذور.',
+  'والتر: رائع! لا تنس إطعام الحيوانات في الحظيرة.',
+  'والتر: أحسنت، الحيوانات سعيدة. الآن ننتظر نضج القمح.',
+  'والتر: القمح نضج! اركب الجرار واحصد.',
+  'والتر: محصول ممتاز! بعه للتاجر.',
+  'والتر: أنت مزارع حقيقي!'
+];
 const tk=$('toast');let tt;function say(s){tk.textContent=s;tk.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tk.style.opacity=0,5000)}
 const next=()=>{G.m++;if(SAY[G.m-1])say(SAY[G.m-1])};
 const keys={},pos=()=>G.mode=='tractor'?tractor.position:player.position,dist=o=>o?Math.hypot(o.position.x-pos().x,o.position.z-pos().z):999;
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')interact();if(e.code=='KeyF')feed()});addEventListener('keyup',e=>keys[e.code]=0);
-function interact(){if(G.mode=='tractor'){G.mode='foot';player.visible=true;player.position.set(tractor.position.x+2.5*Math.cos(h),0,tractor.position.z-2.5*Math.sin(h));return}
-const dt=dist(tractor),dw=dist(walter),ds=dist(suv),mn=Math.min(dt,dw,ds);if(mn>7)return;
-if(mn==dt){G.mode='tractor';player.visible=false}else if(mn==dw){G.talked=true;say(G.m==0?'والتر: أهلاً بك في المزرعة! هيا نبدأ العمل.':'والتر: واصل العمل، المحصول ينتظرك!')}
-else if(G.m==7&&G.wheat>0){G.money+=G.wheat*4;G.wheat=0;G.sold=true;say('التاجر: صفقة رائعة! تفضّل أموالك.')}else say('التاجر: أحضر لي المحصول أولاً.')}
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')interact();if(e.code=='KeyF')feed()});
+addEventListener('keyup',e=>keys[e.code]=0);
+
+function interact(){
+  if(G.mode=='tractor'){
+    G.mode='foot';player.visible=true;
+    player.position.set(tractor.position.x+2.5*Math.cos(h),0,tractor.position.z-2.5*Math.sin(h));
+    return;
+  }
+  const dt=dist(tractor),dw=dist(walter),ds=dist(suv),mn=Math.min(dt,dw,ds);if(mn>7)return;
+  if(mn==dt){G.mode='tractor';player.visible=false}
+  else if(mn==dw){G.talked=true;say(G.m==0?'والتر: أهلاً بك في المزرعة! هيا نبدأ العمل.':'والتر: واصل العمل، المحصول ينتظرك!')}
+  else if(G.m==7&&G.wheat>0){G.money+=G.wheat*4;G.wheat=0;G.sold=true;say('التاجر: صفقة رائعة! تفضّل أموالك.')}
+  else say('التاجر: أحضر لي المحصول أولاً.')
+}
 const nearPen=()=>G.mode=='foot'&&Math.hypot(player.position.x-PX,player.position.z-PZ)<16;
 function feed(){if(nearPen()){G.fed++;say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)')}}
+
 let h=1,tv=0,cy=0,pt=.3,RUN=false;
 
-/* ====== عصي التحكم باللمس ====== */
-function stick(id){const el=$(id),kn=el.querySelector('.kn'),s={x:0,y:0,id:null};
-function mv(e){const r=el.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy),m=r.width/2*.7;if(d>m){dx*=m/d;dy*=m/d}
-kn.style.transform=`translate(${dx}px,${dy}px)`;const x=dx/m,y=dy/m,l=Math.hypot(x,y);if(l<.12){s.x=s.y=0}else{s.x=x;s.y=y}}
-el.addEventListener('pointerdown',e=>{e.preventDefault();s.id=e.pointerId;el.setPointerCapture(e.pointerId);mv(e)});
-el.addEventListener('pointermove',e=>{if(e.pointerId==s.id)mv(e)});
-const end=e=>{if(e.pointerId==s.id){s.id=null;s.x=s.y=0;kn.style.transform='translate(0,0)'}};
-el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);return s}
-const JL=stick('jl'),JR=stick('jr');
+/* ====== عصي التحكم باللمس (اليسار: مشي/قيادة، اليمين: جويستك الاتجاهات والكاميرا) ====== */
+function stick(id){
+  const el=$(id),kn=el.querySelector('.kn'),s={x:0,y:0,id:null};
+  function mv(e){
+    const r=el.getBoundingClientRect();
+    let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const d=Math.hypot(dx,dy),m=r.width/2*.7;
+    if(d>m){dx*=m/d;dy*=m/d}
+    kn.style.transform=`translate(${dx}px,${dy}px)`;
+    const x=dx/m,y=dy/m,l=Math.hypot(x,y);
+    if(l<.12){s.x=s.y=0}else{s.x=x;s.y=y}
+  }
+  el.addEventListener('pointerdown',e=>{e.preventDefault();s.id=e.pointerId;el.setPointerCapture(e.pointerId);mv(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId==s.id)mv(e)});
+  const end=e=>{if(e.pointerId==s.id){s.id=null;s.x=s.y=0;kn.style.transform='translate(0,0)'}};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  return s;
+}
+const JL=stick('jl');
+const JR=stick('jr');
+
 const press=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});
 press('bE',()=>interact());press('bF',()=>feed());
 $('bR').addEventListener('pointerdown',e=>{e.preventDefault();RUN=true});
@@ -216,51 +403,192 @@ if(MOB){try{await document.documentElement.requestFullscreen?.();await screen.or
 else R.domElement.requestPointerLock?.()};
 if(!MOB)R.domElement.onclick=()=>R.domElement.requestPointerLock?.();
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+
 const TASK={2:'plow',3:'sow',6:'harvest'},IC={plow:0x555555,sow:0xb02020,harvest:0xe0b018};
-function work(){const task=TASK[G.m];imp.visible=G.mode=='tractor'&&!!task;if(!imp.visible)return;imp.material.color.set(IC[task]);
-const ix=tractor.position.x-Math.sin(h)*3.6,iz=tractor.position.z-Math.cos(h)*3.6;let ch=0;
-for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(Math.hypot(FX-FS/2+(i+.5)*CS-ix,FZ-FS/2+(j+.5)*CS-iz)>3.6)continue;const s=st[i][j];
-if(task=='plow'&&(s==0||s==4)){st[i][j]=1;G.nPlow++;ch=1;drawCell(i,j)}
-else if(task=='sow'&&s==1){st[i][j]=2;gr[i][j]=0;G.nSow++;ch=1;drawCell(i,j)}
-else if(task=='harvest'&&s==2&&gr[i][j]>=1){st[i][j]=4;G.nHarv++;G.wheat+=25;ch=1;drawCell(i,j)}}
-if(ch)wd=1}
-let wd=0,wt=0,bob=0;const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+function work(){
+  const task=TASK[G.m];imp.visible=G.mode=='tractor'&&!!task;if(!imp.visible)return;
+  imp.material.color.set(IC[task]);
+  const ix=tractor.position.x-Math.sin(h)*3.6,iz=tractor.position.z-Math.cos(h)*3.6;let ch=0;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    if(Math.hypot(FX-FS/2+(i+.5)*CS-ix,FZ-FS/2+(j+.5)*CS-iz)>3.6)continue;
+    const s=st[i][j];
+    if(task=='plow'&&(s==0||s==4)){st[i][j]=1;G.nPlow++;ch=1;drawCell(i,j)}
+    else if(task=='sow'&&s==1){st[i][j]=2;gr[i][j]=0;G.nSow++;ch=1;drawCell(i,j)}
+    else if(task=='harvest'&&s==2&&gr[i][j]>=1){st[i][j]=4;G.nHarv++;G.wheat+=25;ch=1;drawCell(i,j)}
+  }
+  if(ch)wd=1;
+}
+
+let wd=0,wt=0,walkPhase=0;
+const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const ck=new T.Clock();
-function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;mixers.forEach(m=>m.update(dt));
-const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1),sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1),run=keys.ShiftLeft||RUN;
-/* الكاميرا بعصا اليمين */
-cy-=JR.x*dt*2.4;pt=cl(pt+JR.y*dt*1.4,.05,1.1);
-if(keys.ArrowLeft)cy+=dt*1.5;if(keys.ArrowRight)cy-=dt*1.5;
-let moving=false;
-if(G.mode=='tractor'){tv+=((fw*(run?14:8))-tv)*Math.min(1,dt*1.5);if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
-tractor.rotation.y=h;tractor.position.x+=Math.sin(h)*tv*dt;tractor.position.z+=Math.cos(h)*tv*dt;wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);
-if(!JR.id&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*1.2);work()}
-else{tv=0;imp.visible=false;const sp=run?8:4,rx=-Math.cos(cy),rz=Math.sin(cy);
-let mx=Math.sin(cy)*fw+rx*sd,mz=Math.cos(cy)*fw+rz*sd;const l=Math.hypot(mx,mz);
-if(l>.01){moving=true;const k=Math.min(1,l);mx/=l;mz/=l;player.position.x+=mx*sp*k*dt;player.position.z+=mz*sp*k*dt;player.rotation.y+=ang(player.rotation.y,Math.atan2(mx,mz))*Math.min(1,dt*10)}
-else{const rel=ang(player.rotation.y,cy);if(Math.abs(rel)>1.3)player.rotation.y+=(rel-Math.sign(rel)*1.3)*Math.min(1,dt*6)}
-/* الرأس يتبع الكاميرا */
-const rel=cl(ang(player.rotation.y,cy),-1.3,1.3);HU.uYaw.value+=(rel-HU.uYaw.value)*Math.min(1,dt*10);
-if(pm){if(moving){bob+=dt*(run?14:9);pm.position.y=Math.abs(Math.sin(bob))*.06;pm.rotation.z=Math.sin(bob)*.04}else{pm.position.y*=.8;pm.rotation.z*=.8}}}
-for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
-if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
-for(const a of animals){const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
-if(d<.3){a.wait-=dt;if(a.wait<0){a.wait=rnd(1,5);a.tx=a.cx+rnd(-a.r,a.r);a.tz=a.cz+rnd(-a.r,a.r)}}else{a.o.position.x+=dx/d*a.sp*dt;a.o.position.z+=dz/d*a.sp*dt;a.o.rotation.y+=ang(a.o.rotation.y,Math.atan2(dx,dz))*Math.min(1,dt*5)}}
-if(walter){walter.rotation.y=Math.atan2(pos().x-walter.position.x,pos().z-walter.position.z)}
-if(bird){const a=t*.25;bird.position.set(Math.cos(a)*60,22+Math.sin(a*3)*2,Math.sin(a)*60);bird.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a))}
-if(plane){const a=-t*.05;plane.position.set(Math.cos(a)*220,70,Math.sin(a)*220);plane.rotation.set(0,Math.atan2(-Math.sin(a),Math.cos(a)),.25,'YXZ')}
-/* المهمات */
-const tp=G.mode=='tractor',ripe=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
-if(G.m==0&&G.talked)next();else if(G.m==1&&tp)next();else if(G.m==2&&G.nPlow>=TOT*.85)next();else if(G.m==3&&G.nSow>=TOT*.85)next();
-else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripe>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
-const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripe/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
-$('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
-$('st').innerHTML='💰 '+G.money+'<br>🌾 '+G.wheat;
-const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
-$('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
-/* الكاميرا والظل */
-const p=pos(),d=tp?11:5.5,hh=tp?2.5:1.6;C.position.set(p.x-Math.sin(cy)*Math.cos(pt)*d,Math.max(.6,p.y+hh+Math.sin(pt)*d),p.z-Math.cos(cy)*Math.cos(pt)*d);C.lookAt(p.x,p.y+(tp?2:1.5),p.z);
-dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
-R.render(S,C)}
+
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
+  mixers.forEach(m=>m.update(dt));
+
+  const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1);
+  const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
+  const run=keys.ShiftLeft||RUN;
+
+  const dirMag=Math.hypot(JR.x,JR.y);
+  if(dirMag>.05){
+    cy-=JR.x*dt*2.6;
+    pt=cl(pt+JR.y*dt*1.5,.05,1.1);
+  }
+  if(keys.ArrowLeft)cy+=dt*1.6;
+  if(keys.ArrowRight)cy-=dt*1.6;
+
+  let moving=false;
+  if(G.mode=='tractor'){
+    tv+=((fw*(run?14:8))-tv)*Math.min(1,dt*1.5);
+    if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
+    tractor.rotation.y=h;
+    tractor.position.x+=Math.sin(h)*tv*dt;
+    tractor.position.z+=Math.cos(h)*tv*dt;
+    wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);
+    const trActive=Math.min(1,Math.abs(tv)/8);
+    tractor.position.y=Math.abs(Math.sin(t*18))*.025*trActive;
+    tractor.rotation.z=Math.sin(t*18)*.012*trActive;
+    if(dirMag<=.05&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*1.2);
+    work();
+  }else{
+    tv=0;imp.visible=false;
+    tractor.position.y*=.8;tractor.rotation.z*=.8;
+
+    const sp=run?8:4;
+    const rx=-Math.cos(cy),rz=Math.sin(cy);
+
+    const moveFw=fw!==0?fw:(dirMag>.35?-JR.y:0);
+    const moveSd=sd!==0?sd:(dirMag>.35?JR.x:0);
+
+    let mx=Math.sin(cy)*moveFw+rx*moveSd;
+    let mz=Math.cos(cy)*moveFw+rz*moveSd;
+    const l=Math.hypot(mx,mz);
+
+    if(l>.02){
+      moving=true;
+      const k=Math.min(1,l);
+      mx/=l;mz/=l;
+      player.position.x+=mx*sp*k*dt;
+      player.position.z+=mz*sp*k*dt;
+      const targetYaw=Math.atan2(mx,mz);
+      player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*11);
+    }else if(dirMag>.15){
+      const aimX=Math.sin(cy)*(-JR.y)+rx*JR.x;
+      const aimZ=Math.cos(cy)*(-JR.y)+rz*JR.x;
+      if(Math.hypot(aimX,aimZ)>.05){
+        player.rotation.y+=ang(player.rotation.y,Math.atan2(aimX,aimZ))*Math.min(1,dt*9);
+      }
+    }else{
+      const rel=ang(player.rotation.y,cy);
+      if(Math.abs(rel)>1.35)player.rotation.y+=(rel-Math.sign(rel)*1.35)*Math.min(1,dt*6);
+    }
+
+    if(moving){
+      walkPhase+=dt*(run?13.5:8.5);
+    }else{
+      walkPhase+=dt*1.5;
+    }
+    const walkBlend=moving?(run?1.25:1.0):0.0;
+    const relHead=cl(ang(player.rotation.y,cy),-1.25,1.25);
+
+    if(playerRig){
+      playerRig.uYaw.value+=(relHead-playerRig.uYaw.value)*Math.min(1,dt*10);
+      playerRig.uWalk.value+=(walkBlend-playerRig.uWalk.value)*Math.min(1,dt*12);
+      playerRig.uPhase.value=walkPhase;
+    }
+    if(pm){
+      if(moving){
+        pm.position.y=Math.abs(Math.sin(walkPhase))*.065;
+        pm.rotation.z=Math.sin(walkPhase)*.035;
+        pm.rotation.x=(run?.08:.03);
+      }else{
+        pm.position.y*=.82;pm.rotation.z*=.82;pm.rotation.x*=.82;
+      }
+    }
+  }
+
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
+  if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
+
+  for(const a of animals){
+    const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
+    if(d<.3){
+      a.moving=false;
+      a.wait-=dt;
+      if(a.wait<0){
+        a.wait=rnd(1.2,4.5);
+        a.tx=a.cx+rnd(-a.r,a.r);
+        a.tz=a.cz+rnd(-a.r,a.r);
+      }
+    }else{
+      a.moving=true;
+      const vx=dx/d,vz=dz/d;
+      a.o.position.x+=vx*a.sp*dt;
+      a.o.position.z+=vz*a.sp*dt;
+      const desiredYaw=Math.atan2(vx,vz);
+      const turnDiff=ang(a.o.rotation.y,desiredYaw);
+      a.o.rotation.y+=turnDiff*Math.min(1,dt*5.5);
+      a.phase+=dt*(a.kind==='quad'?a.sp*7.5:a.sp*10.5);
+    }
+    if(a.rig){
+      const targetWalk=a.moving?1.0:0.0;
+      a.rig.uWalk.value+=(targetWalk-a.rig.uWalk.value)*Math.min(1,dt*8);
+      a.rig.uPhase.value=a.phase;
+      const lookTarget=a.moving?cl(ang(a.o.rotation.y,Math.atan2(dx,dz)),-.45,.45):Math.sin(t*1.4+a.phase)*.25;
+      a.rig.uYaw.value+=(lookTarget-a.rig.uYaw.value)*Math.min(1,dt*5);
+    }
+    a.o.position.y=a.moving?Math.abs(Math.sin(a.phase))*a.bodyBob:0;
+  }
+
+  if(walter){
+    const wx=pos().x-walter.position.x,wz=pos().z-walter.position.z;
+    const wDist=Math.hypot(wx,wz);
+    const targetWY=Math.atan2(wx,wz);
+    const wDiff=ang(walter.rotation.y,targetWY);
+    walter.rotation.y+=wDiff*Math.min(1,dt*4);
+    const wMoving=wDist>4.2&&wDist<24;
+    if(wMoving){
+      walter.position.x+=(wx/wDist)*1.6*dt;
+      walter.position.z+=(wz/wDist)*1.6*dt;
+    }
+    if(walterRig){
+      walterRig.uWalk.value+=(wMoving?.65:0.0-walterRig.uWalk.value)*Math.min(1,dt*6);
+      walterRig.uPhase.value=t*7;
+      walterRig.uYaw.value=cl(wDiff,-.6,.6);
+    }
+    walter.position.y=wMoving?Math.abs(Math.sin(t*7))*.03:0;
+  }
+
+  if(bird){
+    const a=t*.25;
+    bird.position.set(Math.cos(a)*60,22+Math.sin(a*3)*2,Math.sin(a)*60);
+    const dirY=Math.atan2(-Math.sin(a),Math.cos(a));
+    bird.rotation.set(Math.sin(t*12)*.14,dirY,.32+Math.cos(t*12)*.18,'YXZ');
+  }
+
+  if(plane){
+    const a=-t*.05;
+    plane.position.set(Math.cos(a)*220,70,Math.sin(a)*220);
+    plane.rotation.set(Math.sin(t*.4)*.03,Math.atan2(-Math.sin(a),Math.cos(a)),.25+Math.cos(t*.4)*.03,'YXZ');
+  }
+
+  const tp=G.mode=='tractor',ripe=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
+  if(G.m==0&&G.talked)next();else if(G.m==1&&tp)next();else if(G.m==2&&G.nPlow>=TOT*.85)next();else if(G.m==3&&G.nSow>=TOT*.85)next();
+  else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripe>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
+  const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripe/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
+  $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
+  $('st').innerHTML='💰 '+G.money+'<br>🌾 '+G.wheat;
+  const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
+  $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
+
+  const p=pos(),d=tp?11:5.5,hh=tp?2.5:1.6;
+  C.position.set(p.x-Math.sin(cy)*Math.cos(pt)*d,Math.max(.6,p.y+hh+Math.sin(pt)*d),p.z-Math.cos(cy)*Math.cos(pt)*d);
+  C.lookAt(p.x,p.y+(tp?2:1.5),p.z);
+  dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
+  R.render(S,C);
+}
 loop();
 </script></body></html>
