@@ -160,7 +160,18 @@ const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.5
 tractor.position.set(10,0,-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
 /* ====== تحميل النماذج والحركة التشريحية حسب نوع الجسم ====== */
-const LM=new T.LoadingManager();LM.onLoad=()=>{$('go').disabled=false;$('go').textContent='ابدأ اللعب'};
+const LM=new T.LoadingManager();
+let gameReady=false;
+function unlockStart(){
+  if(gameReady)return;
+  gameReady=true;
+  $('go').disabled=false;
+  $('go').textContent='ابدأ اللعب';
+}
+LM.onLoad=unlockStart;
+LM.onError=()=>setTimeout(unlockStart,1500);
+setTimeout(unlockStart,6000);
+
 const L=new GLTFLoader(LM),mixers=[];
 
 function cloneMatForRig(mesh){
@@ -238,19 +249,24 @@ transformed.y+=sin(uPhase*2.0)*${bodyPitch}*uWalk;`);
 }
 
 function loadModel(file,h,cb,fb,useMax,face){
-  L.load(encodeURI(file),g=>{
-    const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
-    o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));
-    b.setFromObject(o);
-    const c=b.getCenter(new T.Vector3());
-    o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
-    o.rotation.y=face??FACE;
-    o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=8}});
-    const w=new T.Group();w.add(o);cb(w,g.animations);
-  },undefined,()=>{
+  const fallback=()=>{
     const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));
     m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);cb(w,[]);
-  });
+  };
+  L.load(encodeURI(file),g=>{
+    try{
+      const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
+      o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));
+      b.setFromObject(o);
+      const c=b.getCenter(new T.Vector3());
+      o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
+      o.rotation.y=face??FACE;
+      o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material?.map)m.material.map.anisotropy=8}});
+      const w=new T.Group();w.add(o);cb(w,g.animations||[]);
+    }catch(err){
+      fallback();
+    }
+  },undefined,fallback);
 }
 
 function spawn(file,h,n,fn,fb,mx,rigOpts){
