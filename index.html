@@ -131,7 +131,7 @@ const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/tou
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-// ==================== نظام الصوت (أصوات الحيوانات + الكلام + التفاعل، بدون صوت مشي) ====================
+// ==================== نظام الصوت (أصوات الحيوانات عند الاقتراب من الحظيرة + الكلام + التفاعل) ====================
 const SFX=(()=>{
   let ctx=null,muted=false;
   function ensureCtx(){
@@ -205,20 +205,20 @@ const SFX=(()=>{
     },
     animalVoice(kind,distFactor=1){
       const v=cl(distFactor,0,1);
-      if(v<=.04)return;
+      if(v<=.03)return;
       if(kind==='sheep'){
-        playTone({type:'sawtooth',f0:280*rnd(.92,1.08),f1:220,dur:.38,gain:.09*v,q:3.2,filterType:'bandpass'});
-        playTone({type:'triangle',f0:340*rnd(.92,1.08),f1:250,dur:.3,gain:.06*v,delay:.12});
+        playTone({type:'sawtooth',f0:280*rnd(.92,1.08),f1:220,dur:.42,gain:.11*v,q:3.2,filterType:'bandpass'});
+        playTone({type:'triangle',f0:340*rnd(.92,1.08),f1:250,dur:.34,gain:.075*v,delay:.12});
       }else if(kind==='alba'){
-        playTone({type:'sine',f0:165*rnd(.92,1.06),f1:135,dur:.44,gain:.095*v,q:2,filterType:'lowpass'});
+        playTone({type:'sine',f0:165*rnd(.92,1.06),f1:135,dur:.46,gain:.115*v,q:2,filterType:'lowpass'});
       }else if(kind==='chicken'){
         for(let i=0;i<3;i++){
           const f=(560+i*90)*rnd(.94,1.08);
-          playTone({type:'square',f0:f,f1:f*1.12,dur:.07,gain:.045*v,delay:i*.08,q:3,filterType:'bandpass'});
+          playTone({type:'square',f0:f,f1:f*1.12,dur:.075,gain:.055*v,delay:i*.08,q:3,filterType:'bandpass'});
         }
       }else if(kind==='duck'){
         for(let i=0;i<2;i++){
-          playTone({type:'sawtooth',f0:320*rnd(.92,1.06),f1:210,dur:.14,gain:.06*v,delay:i*.15,q:3.5,filterType:'bandpass'});
+          playTone({type:'sawtooth',f0:320*rnd(.92,1.06),f1:210,dur:.15,gain:.075*v,delay:i*.15,q:3.5,filterType:'bandpass'});
         }
       }else if(kind==='bird'){
         playTone({type:'sine',f0:1350*rnd(.9,1.15),f1:1950,dur:.09,gain:.04*v});
@@ -364,12 +364,12 @@ const tireT=tex(512,(x,w)=>{
 
 const M=o=>new T.MeshStandardMaterial(o);
 
-// تعريف حظائر مستقلة لكل مجموعة حيوانات
+// تعريف حظائر مستقلة لكل مجموعة حيوانات (١٥ حيواناً في كل حظيرة)
 const PENS={
-  sheep:{x:-30,z:28,w:18,d:16,label:'حظيرة الأغنام'},
-  chicken:{x:-52,z:28,w:14,d:14,label:'حظيرة الدجاج'},
-  duck:{x:-72,z:28,w:14,d:14,label:'حظيرة البط'},
-  alba:{x:-30,z:48,w:16,d:16,label:'حظيرة الألبا'}
+  sheep:{id:'sheep',x:-30,z:28,w:22,d:20,count:15,voiceKind:'sheep',label:'حظيرة الأغنام (١٥)'},
+  chicken:{id:'chicken',x:-56,z:28,w:20,d:18,count:15,voiceKind:'chicken',label:'حظيرة الدجاج (١٥)'},
+  duck:{id:'duck',x:-80,z:28,w:20,d:18,count:15,voiceKind:'duck',label:'حظيرة البط (١٥)'},
+  alba:{id:'alba',x:-30,z:52,w:22,d:20,count:15,voiceKind:'alba',label:'حظيرة الألبا (١٥)'}
 };
 
 function terrainHeight(x,z){
@@ -523,7 +523,7 @@ for(let i=0;i<(MOB?95:175);i++){
   let nearAnyPen=false;
   for(const k in PENS){
     const p=PENS[k];
-    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)+6){nearAnyPen=true;break;}
+    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)+7){nearAnyPen=true;break;}
   }
   if(nearAnyPen)continue;
   if(i%2===0)pineTree(x,z,rnd(.95,1.75));
@@ -543,14 +543,13 @@ const hay=new T.CylinderGeometry(.9,.9,1.2,20),hm=M({color:0xc9a94e,roughness:.9
 for(let i=0;i<5;i++){const h=new T.Mesh(hay,hm);h.rotation.z=1.57;const hx=-36+i*1.9,hz=-24;h.position.set(hx,terrainHeight(hx,hz)+.9,hz);h.castShadow=true;S.add(h)}
 
 function label(t,y){
-  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
-  x.font='bold 34px sans-serif';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,256,64);
-  x.fillStyle='#fff';x.textAlign='center';x.fillText(t,128,44);
+  const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d');
+  x.font='bold 30px sans-serif';x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,320,64);
+  x.fillStyle='#fff';x.textAlign='center';x.fillText(t,160,42);
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));
-  s.scale.set(4,1,1);s.position.y=y;return s;
+  s.scale.set(4.5,1,1);s.position.y=y;return s;
 }
 
-// بناء سياج ولافتة لكل حظيرة مستقلة
 const wm=M({map:woodT('#7a5a3a'),roughness:.92});
 function buildPenFence(cfg){
   const cx=cfg.x,cz=cfg.z,hw=cfg.w*.5,hd=cfg.d*.5;
@@ -609,10 +608,6 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-// نظام حركة مخصص:
-// - حركة اليدين من المرفق إلى الأسفل فقط (الكتف والذراع العلوي ثابتان؛ الساعد/الرسغ/اليد يتحركان للأسفل)
-// - خصوصية حركة الجسم لكل كائن (إنسان / رباعي / طائر)
-// - خصوصية حركة الملابس والردن والسترة
 function buildSpecializedRig(root,species){
   const rig={
     root,
@@ -635,7 +630,6 @@ function buildSpecializedRig(root,species){
   const reHead=/(head|neck|beak)/i;
   const reFoot=/(foot|feet|ankle|toe|paw|hoof|talon|sole)/i;
   const reLeg=/(leg|thigh|shin|calf|knee|hip|hind)/i;
-  // مفاصل من المرفق إلى الأسفل فقط (forearm, lower_arm, elbow, hand, wrist, palm, finger)
   const reLowerArmHand=/(forearm|lower_?arm|elbow|hand|wrist|palm|finger|thumb|fist)/i;
   const reSleeve=/(sleeve|cuff|wing)/i;
   const reCloth=/(jacket|coat|vest|shirt|robe|cape|scarf|cloth|fabric|skirt|hem|tail)/i;
@@ -702,7 +696,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
   const s2=Math.sin(phase*2);
   const smooth=Math.min(1,dt*15);
 
-  // 1) خصوصية حركة الجسم لكل نوع
   if(rig.species==='human'){
     const lean=k*(isRunning?.15:.075)+Math.sin(timeNow*2.1)*.008*(1-k*.5);
     const twist=s*k*(isRunning?.12:.075);
@@ -728,7 +721,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     rig.root.position.y+=(rig.basePosY+bob-rig.root.position.y)*smooth;
   }
 
-  // 2) مفاصل الجسم والقدمين واليدين والملابس
   rig.bodyNodes.forEach((item,i)=>{
     const w=(i+1)/Math.max(1,rig.bodyNodes.length);
     item.node.rotation.y+=(item.by+(s*k*.11*w)-item.node.rotation.y)*smooth;
@@ -758,7 +750,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     item.node.position.y+=(item.py+fLift-item.node.position.y)*smooth;
   });
 
-  // حركة اليدين من المرفق إلى الأسفل فقط (انحناء وحركة من المرفق للأسفل دون تحريك الكتف الأعلى)
   rig.forearmHandNodes.forEach((item,i)=>{
     const dir=(i%2===0)?-1:1;
     const lowerSwing=s*k*(isRunning?.45:.28)*dir;
@@ -766,7 +757,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     item.node.rotation.x+=(item.bx+lowerSwing-elbowDrop-item.node.rotation.x)*smooth;
   });
 
-  // خصوصية حركة الملابس والسترة والردن
   const flutter=Math.sin(phase*1.7+timeNow*4.5)*k*.07;
   rig.coatClothNodes.forEach((item,i)=>{
     const dir=(i%2===0)?1:-1;
@@ -780,8 +770,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     item.node.rotation.z+=(item.bz+(flutter*dir)-item.node.rotation.z)*smooth;
   });
 
-  // 3) حركة الرؤوس للنماذج المدمجة:
-  // في الإنسان: اليدين تتحرك فقط من المرفق للأسفل (الجزء السفلي من الذراع/اليد، relY < .52 في نطاق الذراع الجانبي)، بينما الكتف والذراع العلوي ثابتان
   if(rig.meshParts.length){
     for(const mp of rig.meshParts){
       const arr=mp.posAttr.array;
@@ -799,7 +787,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
         const distFromCenterX=Math.abs(bx-midX);
 
         if(rig.species==='human'){
-          // اليدين من المرفق إلى الأسفل فقط (الجزء السفلي للذراع/الكف، مع تثبيت الجزء العلوي للكتف/الذراع)
           const isLowerHandZone=mp.isExplicitLowerHand||(relY>=.34&&relY<=.52&&distFromCenterX>spanX*.23);
           const isClothZone=mp.isExplicitCloth||mp.isExplicitSleeve||(relY>=.46&&relY<=.72&&distFromCenterX>spanX*.16&&distFromCenterX<=spanX*.23);
 
@@ -810,7 +797,6 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
             arr[i+1]=by+Math.max(0,Math.cos(lPhase))*stepY*legW;
             arr[i+2]=bz+Math.sin(lPhase)*stepZ*legW;
           }else if(isLowerHandZone){
-            // وزن يتزايد كلما نزلنا من المرفق نحو اليد/الأسفل فقط
             const downW=cl((.52-relY)/.18,.15,1);
             const hPhase=phase+(side>0?Math.PI:0);
             arr[i]=bx;
@@ -965,8 +951,8 @@ spawn(F.suv,1.7,1,w=>{
 
 const animals=[];
 function pickPenSpot(penCfg){
-  const rx=Math.max(1.2,penCfg.w*.5-1.6);
-  const rz=Math.max(1.2,penCfg.d*.5-1.6);
+  const rx=Math.max(1.5,penCfg.w*.5-1.6);
+  const rz=Math.max(1.5,penCfg.d*.5-1.6);
   return {
     x:cl(penCfg.x+rnd(-rx,rx),penCfg.x-rx,penCfg.x+rx),
     z:cl(penCfg.z+rnd(-rz,rz),penCfg.z-rz,penCfg.z+rz)
@@ -981,15 +967,20 @@ const mkPen=(penCfg,sp,species,bobAmp=.02)=>(w,_,rig,clipPack)=>{
     o:w,rig,clipPack,species,bobAmp,
     pen:penCfg,
     tx:t0.x,tz:t0.z,sp,
-    wait:rnd(.5,2.2),stride:rnd(0,6.28),
-    voiceTimer:rnd(1.5,5.5),moving:false
+    wait:rnd(.4,2.0),stride:rnd(0,6.28),
+    moving:false
   });
 };
 
-spawn(F.sheep,1.0,6,mkPen(PENS.sheep,.85,'quad',.018),false,'quad');
-spawn(F.chicken,.55,5,mkPen(PENS.chicken,1.15,'bird2',.024),false,'bird2');
-spawn(F.duck,.48,3,mkPen(PENS.duck,.8,'bird2',.02),false,'bird2');
-spawn(F.alba,1.25,2,mkPen(PENS.alba,.72,'quad',.018),false,'quad');
+// ١٥ حيواناً خاصاً بكل حظيرة
+spawn(F.sheep,1.0,PENS.sheep.count,mkPen(PENS.sheep,.85,'quad',.018),false,'quad');
+spawn(F.chicken,.55,PENS.chicken.count,mkPen(PENS.chicken,1.15,'bird2',.024),false,'bird2');
+spawn(F.duck,.48,PENS.duck.count,mkPen(PENS.duck,.8,'bird2',.02),false,'bird2');
+spawn(F.alba,1.25,PENS.alba.count,mkPen(PENS.alba,.72,'quad',.018),false,'quad');
+
+// مؤقت صوت لكل حظيرة بحيث تسمع صوت الحظيرة الخاصة عند الاقتراب منها
+const penVoiceTimers={};
+for(const k in PENS)penVoiceTimers[k]=rnd(.8,2.2);
 
 let bird,plane,birdVoiceTimer=3;
 spawn(F.bird,1.2,1,w=>bird=w,true,'bird2');
@@ -1046,7 +1037,7 @@ function nearPen(){
   if(G.mode!=='foot')return false;
   for(const k in PENS){
     const p=PENS[k];
-    if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<Math.max(p.w,p.d)*.9+5)return true;
+    if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<Math.max(p.w,p.d)*.75+5)return true;
   }
   return false;
 }
@@ -1187,18 +1178,17 @@ function loop(){
     for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
     if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
 
+    // تحديث حركة كل حيوان داخل حظيرته الخاصة فقط
     for(const a of animals){
-      const rx=Math.max(1.2,a.pen.w*.5-1.4);
-      const rz=Math.max(1.2,a.pen.d*.5-1.4);
+      const rx=Math.max(1.5,a.pen.w*.5-1.5);
+      const rz=Math.max(1.5,a.pen.d*.5-1.5);
       const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
-      const dToPlayer=Math.hypot(a.o.position.x-pos().x,a.o.position.z-pos().z);
-      const att=cl(1-dToPlayer/28,0,1);
 
       if(d<.35){
         a.moving=false;
         a.wait-=dt;
         if(a.wait<=0){
-          a.wait=rnd(1.5,4.2);
+          a.wait=rnd(1.4,3.8);
           const nxt=pickPenSpot(a.pen);
           a.tx=nxt.x;a.tz=nxt.z;
         }
@@ -1214,12 +1204,6 @@ function loop(){
         a.stride+=dt*(a.species==='quad'?a.sp*6.8:a.sp*9.0);
       }
 
-      a.voiceTimer-=dt;
-      if(a.voiceTimer<=0){
-        a.voiceTimer=rnd(3.2,8.0);
-        if(att>.1)SFX.animalVoice(a.species,att);
-      }
-
       if(a.clipPack){
         a.clipPack.actions.forEach(act=>{act.timeScale=a.moving?1:.15;});
         a.clipPack.mixer.update(dt);
@@ -1228,6 +1212,20 @@ function loop(){
       const bob=a.moving?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
       a.o.position.y+=(gy+bob-a.o.position.y)*Math.min(1,dt*10);
       applySpecializedMotion(a.rig,a.stride,a.moving?1:0,false,t,dt);
+    }
+
+    // تشغيل صوت كل حظيرة عندما يقترب اللاعب منها
+    const curPos=pos();
+    for(const k in PENS){
+      const p=PENS[k];
+      const dPen=Math.hypot(curPos.x-p.x,curPos.z-p.z);
+      const hearRadius=Math.max(p.w,p.d)*.85+12;
+      const prox=cl(1-(dPen-Math.max(p.w,p.d)*.4)/hearRadius,0,1);
+      penVoiceTimers[k]-=dt;
+      if(penVoiceTimers[k]<=0){
+        penVoiceTimers[k]=rnd(2.6,5.2);
+        if(prox>.05)SFX.animalVoice(p.voiceKind,prox);
+      }
     }
 
     if(walter){
