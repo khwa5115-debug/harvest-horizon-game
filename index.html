@@ -131,12 +131,11 @@ const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/tou
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-// ==================== إعدادات الذكاء الاصطناعي والصوت الواقعي ====================
+// ==================== محرك التصميم والطقس الذكي (AI Design & Weather Core) ====================
 const AI_CONFIG={
-  endpoint:'', // يمكنك ربط نقطة نهاية ذكاء اصطناعي لتوليد الحوارات أو تقارير الجو والمزرعة
+  endpoint:'', // ضع رابط خدمة ذكاء اصطناعي هنا لتوليد تصميمات جوية وحوارات مباشرة من سحابة الذكاء الاصطناعي
   enabled:true,
-  dynamicAtmosphere:true,
-  sculptCharacters:true
+  autoRedesignInterval:14
 };
 
 const AUDIO_SOURCES={
@@ -145,7 +144,9 @@ const AUDIO_SOURCES={
   duck:['duck.mp3','duck.wav','بطة.mp3'],
   alba:['alba.mp3','llama.mp3','ألبا.mp3'],
   bird:['bird.mp3','طير.mp3'],
-  tractor:['tractor.mp3','جرار.mp3']
+  tractor:['tractor.mp3','جرار.mp3'],
+  barn:['barn.mp3','حظيرة.mp3'],
+  wind:['wind.mp3','رياح.mp3']
 };
 
 const SFX=(()=>{
@@ -283,27 +284,13 @@ const SFX=(()=>{
       for(let i=0;i<count;i++){
         const d=i*.14;
         const p=(isWalter?215:148)*rnd(.9,1.12);
-        organicCall({
-          fStart:p,
-          fMid:p*rnd(1.04,1.18),
-          fEnd:p*rnd(.82,.96),
-          dur:.11,
-          vol:isWalter?.065:.055,
-          delay:d,
-          vibratoHz:5.5,
-          vibratoAmt:6,
-          breathGain:.012,
-          formant:isWalter?680:460
-        });
+        organicCall({fStart:p,fMid:p*rnd(1.04,1.18),fEnd:p*rnd(.82,.96),dur:.11,vol:isWalter?.065:.055,delay:d,vibratoHz:5.5,vibratoAmt:6,breathGain:.012,formant:isWalter?680:460});
       }
       try{
         if('speechSynthesis' in window&&clean){
           window.speechSynthesis.cancel();
           const u=new SpeechSynthesisUtterance(clean);
-          u.lang='ar-SA';
-          u.pitch=isWalter?1.08:.86;
-          u.rate=1.0;
-          u.volume=.82;
+          u.lang='ar-SA';u.pitch=isWalter?1.08:.86;u.rate=1.0;u.volume=.82;
           window.speechSynthesis.speak(u);
         }
       }catch(_){}
@@ -312,99 +299,37 @@ const SFX=(()=>{
       const v=cl(distFactor,0,1);
       if(v<=.03)return;
       if(playBuffer(kind,v*.75,rnd(.94,1.06)))return;
-
-      if(kind==='sheep'){
-        organicCall({
-          fStart:225*rnd(.94,1.06),
-          fMid:275*rnd(.94,1.06),
-          fEnd:185,
-          dur:.52,
-          vol:.13*v,
-          vibratoHz:11,
-          vibratoAmt:18,
-          breathGain:.035*v,
-          formant:540
-        });
-      }else if(kind==='alba'){
-        organicCall({
-          fStart:145*rnd(.94,1.06),
-          fMid:172,
-          fEnd:118,
-          dur:.58,
-          vol:.13*v,
-          vibratoHz:7.5,
-          vibratoAmt:10,
-          breathGain:.04*v,
-          formant:420
-        });
-      }else if(kind==='chicken'){
-        for(let i=0;i<3;i++){
-          const f=(460+i*65)*rnd(.94,1.08);
-          organicCall({
-            fStart:f,
-            fMid:f*1.16,
-            fEnd:f*.86,
-            dur:.09,
-            vol:.07*v,
-            delay:i*.11,
-            vibratoHz:14,
-            vibratoAmt:12,
-            breathGain:.018*v,
-            formant:1150
-          });
-        }
-      }else if(kind==='duck'){
-        for(let i=0;i<2;i++){
-          organicCall({
-            fStart:260*rnd(.94,1.06),
-            fMid:295,
-            fEnd:165,
-            dur:.18,
-            vol:.095*v,
-            delay:i*.2,
-            vibratoHz:9,
-            vibratoAmt:14,
-            breathGain:.025*v,
-            formant:640
-          });
-        }
-      }else if(kind==='bird'){
-        organicCall({
-          fStart:1280*rnd(.92,1.1),
-          fMid:1820,
-          fEnd:1480,
-          dur:.14,
-          vol:.05*v,
-          vibratoHz:16,
-          vibratoAmt:24,
-          breathGain:.01*v,
-          formant:2100
-        });
-      }
+      if(kind==='sheep')organicCall({fStart:225*rnd(.94,1.06),fMid:275*rnd(.94,1.06),fEnd:185,dur:.52,vol:.13*v,vibratoHz:11,vibratoAmt:18,breathGain:.035*v,formant:540});
+      else if(kind==='alba')organicCall({fStart:145*rnd(.94,1.06),fMid:172,fEnd:118,dur:.58,vol:.13*v,vibratoHz:7.5,vibratoAmt:10,breathGain:.04*v,formant:420});
+      else if(kind==='chicken')for(let i=0;i<3;i++){const f=(460+i*65)*rnd(.94,1.08);organicCall({fStart:f,fMid:f*1.16,fEnd:f*.86,dur:.09,vol:.07*v,delay:i*.11,vibratoHz:14,vibratoAmt:12,breathGain:.018*v,formant:1150});}
+      else if(kind==='duck')for(let i=0;i<2;i++){organicCall({fStart:260*rnd(.94,1.06),fMid:295,fEnd:165,dur:.18,vol:.095*v,delay:i*.2,vibratoHz:9,vibratoAmt:14,breathGain:.025*v,formant:640});}
+      else if(kind==='bird')organicCall({fStart:1280*rnd(.92,1.1),fMid:1820,fEnd:1480,dur:.14,vol:.05*v,vibratoHz:16,vibratoAmt:24,breathGain:.01*v,formant:2100});
     },
     tractorPulse(speedRatio=0){
       const k=cl(speedRatio,0,1);
       if(playBuffer('tractor',.12+k*.25,.85+k*.35))return;
-      organicCall({
-        fStart:48+k*28,
-        fMid:56+k*32,
-        fEnd:42+k*22,
-        dur:.13,
-        vol:.06+k*.045,
-        vibratoHz:18,
-        vibratoAmt:5,
-        breathGain:.022*(.4+k),
-        formant:190+k*120
-      });
+      organicCall({fStart:48+k*28,fMid:56+k*32,fEnd:42+k*22,dur:.13,vol:.06+k*.045,vibratoHz:18,vibratoAmt:5,breathGain:.022*(.4+k),formant:190+k*120});
+    },
+    ambientPulse(kind='wind',strength=.4){
+      const v=cl(strength,0,1);
+      if(v<=.03)return;
+      if(playBuffer(kind,v*.35,rnd(.92,1.08)))return;
+      const c=ensureCtx();if(!c||!noiseBuf)return;
+      const t0=c.currentTime,dur=kind==='barn'?.26:.55;
+      const nSrc=c.createBufferSource();nSrc.buffer=noiseBuf;
+      const flt=c.createBiquadFilter();flt.type='bandpass';
+      flt.frequency.setValueAtTime(kind==='barn'?380:520+v*240,t0);
+      flt.Q.setValueAtTime(kind==='barn'?2.2:1.2,t0);
+      const g=c.createGain();g.gain.setValueAtTime(.0001,t0);
+      g.gain.linearRampToValueAtTime(.032*v,t0+dur*.35);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+      nSrc.connect(flt);flt.connect(g);g.connect(c.destination);
+      nSrc.start(t0);nSrc.stop(t0+dur+.02);
     },
     actionPing(kind='feed'){
-      if(kind==='feed'){
-        organicCall({fStart:320,fMid:440,fEnd:520,dur:.15,vol:.09,vibratoHz:5,vibratoAmt:4,breathGain:.01,formant:760});
-      }else if(kind==='sell'){
-        organicCall({fStart:440,fMid:660,fEnd:880,dur:.22,vol:.1,vibratoHz:4,vibratoAmt:3,breathGain:.008,formant:950});
-      }else{
-        organicCall({fStart:210,fMid:260,fEnd:180,dur:.12,vol:.07,vibratoHz:4,vibratoAmt:3,breathGain:.01,formant:500});
-      }
+      if(kind==='feed')organicCall({fStart:320,fMid:440,fEnd:520,dur:.15,vol:.09,vibratoHz:5,vibratoAmt:4,breathGain:.01,formant:760});
+      else if(kind==='sell')organicCall({fStart:440,fMid:660,fEnd:880,dur:.22,vol:.1,vibratoHz:4,vibratoAmt:3,breathGain:.008,formant:950});
+      else organicCall({fStart:210,fMid:260,fEnd:180,dur:.12,vol:.07,vibratoHz:4,vibratoAmt:3,breathGain:.01,formant:500});
     }
   };
 })();
@@ -462,71 +387,122 @@ S.add(dl,dl.target);
 const hemiLight=new T.HemisphereLight(0xc9e1ff,0x4a632b,1.5);
 S.add(hemiLight);
 
-// ==================== محرك الجو الذكي (AI Atmosphere Director) ====================
-const ATMOSPHERE={
-  label:'صباح مشمس معتدل',
-  windSpeed:1.0,
+// ==================== نظام الذكاء الاصطناعي لتصميم الجو والبيئة والكيانات ====================
+const AI_DESIGN={
+  preset:'صباح مزرعة ذهبي',
+  windSpeed:1.05,
   windAngle:.4,
   sunElevation:54,
   sunAzimuth:142,
   turbidity:3.2,
   fogDensity:.0015,
   exposure:.88,
-  moodTimer:0
+  sunColor:new T.Color(0xfff2de),
+  hemiSky:new T.Color(0xc9e1ff),
+  hemiGround:new T.Color(0x4a632b),
+  fogColor:new T.Color(0xc3d8e6),
+  designTimer:0,
+  designCount:1,
+  sculptedRoots:[]
 };
 
-function updateAIAtmosphere(dt,elapsed,missionIdx,ripeRatio){
-  if(!AI_CONFIG.dynamicAtmosphere)return;
-  ATMOSPHERE.moodTimer-=dt;
-  if(ATMOSPHERE.moodTimer<=0){
-    ATMOSPHERE.moodTimer=18;
-    const cycle=Math.floor(elapsed/18)%4;
-    if(ripeRatio>.5){
-      ATMOSPHERE.label='نسمات حصاد ذهبية دافئة';
-      ATMOSPHERE.sunElevation=42;
-      ATMOSPHERE.turbidity=4.2;
-      ATMOSPHERE.windSpeed=1.35;
-      ATMOSPHERE.exposure=.92;
-    }else if(cycle===0){
-      ATMOSPHERE.label='صباح مشمس صافٍ';
-      ATMOSPHERE.sunElevation=54;
-      ATMOSPHERE.turbidity=3.0;
-      ATMOSPHERE.windSpeed=.95;
-      ATMOSPHERE.exposure=.88;
-    }else if(cycle===1){
-      ATMOSPHERE.label='نسيم مزرعة منعش';
-      ATMOSPHERE.sunElevation=61;
-      ATMOSPHERE.turbidity=3.6;
-      ATMOSPHERE.windSpeed=1.45;
-      ATMOSPHERE.exposure=.9;
-    }else if(cycle===2){
-      ATMOSPHERE.label='شمس الظهيرة المشرقة';
-      ATMOSPHERE.sunElevation=68;
-      ATMOSPHERE.turbidity=2.6;
-      ATMOSPHERE.windSpeed=.8;
-      ATMOSPHERE.exposure=.85;
-    }else{
-      ATMOSPHERE.label='أصيل ربيعي هادئ';
-      ATMOSPHERE.sunElevation=36;
-      ATMOSPHERE.turbidity=4.8;
-      ATMOSPHERE.windSpeed=1.15;
-      ATMOSPHERE.exposure=.91;
+const WEATHER_PROFILES=[
+  {name:'صباح مزرعة ذهبي',elev:52,az:135,turb:3.1,fog:.0014,wind:.95,exp:.89,sun:0xfff0d4,sky:0xc6e2ff,gnd:0x4b6829,fogC:0xc5dbee},
+  {name:'نسيم حصاد منعش',elev:44,az:158,turb:3.9,fog:.0017,wind:1.55,exp:.92,sun:0xffe4b5,sky:0xb8d6f2,gnd:0x526e2c,fogC:0xc2d5e3},
+  {name:'شمس الظهيرة المشرقة',elev:68,az:145,turb:2.5,fog:.0012,wind:.75,exp:.85,sun:0xffffff,sky:0xd4eaff,gnd:0x446126,fogC:0xcce0ee},
+  {name:'أصيل الغسق الدافئ',elev:28,az:168,turb:5.2,fog:.0021,wind:1.25,exp:.94,sun:0xffbe7a,sky:0xa7c2e6,gnd:0x485826,fogC:0xbcc6d8}
+];
+
+function applyMaterialAIDesign(root,species){
+  if(!root)return;
+  if(!AI_DESIGN.sculptedRoots.includes(root))AI_DESIGN.sculptedRoots.push(root);
+  root.traverse(m=>{
+    if(!m.isMesh||!m.material)return;
+    const mats=Array.isArray(m.material)?m.material:[m.material];
+    mats.forEach(mat=>{
+      if(!mat)return;
+      if('roughness' in mat){
+        if(species==='human')mat.roughness=cl((mat.roughness??.72)*1.03,.46,.9);
+        else if(species==='quad')mat.roughness=cl((mat.roughness??.85)*1.04,.68,.98);
+        else mat.roughness=cl((mat.roughness??.78)*1.02,.56,.94);
+      }
+      if('metalness' in mat)mat.metalness=cl((mat.metalness??0)*.3,0,.22);
+      if('envMapIntensity' in mat)mat.envMapIntensity=.52+.25*AI_DESIGN.windSpeed;
+    });
+  });
+}
+
+async function queryExternalAIDesign(contextPayload){
+  if(!AI_CONFIG.enabled||!AI_CONFIG.endpoint)return null;
+  try{
+    const res=await fetch(AI_CONFIG.endpoint,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(contextPayload)
+    });
+    if(res.ok){
+      const j=await res.json();
+      if(j&&typeof j==='object')return j;
     }
+  }catch(_){}
+  return null;
+}
+
+function updateAIDesignAndWeather(dt,elapsed,missionIdx,ripeRatio,playerPos){
+  if(!AI_CONFIG.enabled)return;
+  AI_DESIGN.designTimer-=dt;
+  if(AI_DESIGN.designTimer<=0){
+    AI_DESIGN.designTimer=AI_CONFIG.autoRedesignInterval;
+    AI_DESIGN.designCount++;
+    const idx=(ripeRatio>.55)?1:(Math.floor(elapsed/AI_CONFIG.autoRedesignInterval)%WEATHER_PROFILES.length);
+    const prof=WEATHER_PROFILES[idx];
+    const zoneHint=playerPos.x>35?'أجواء الحقل المفتوح':(playerPos.x<-22?'أجواء الحظائر والمزرعة':'أجواء ساحة المزرعة');
+    AI_DESIGN.preset=`${prof.name} · ${zoneHint}`;
+    AI_DESIGN.sunElevation=prof.elev;
+    AI_DESIGN.sunAzimuth=prof.az;
+    AI_DESIGN.turbidity=prof.turb;
+    AI_DESIGN.fogDensity=prof.fog;
+    AI_DESIGN.windSpeed=prof.wind;
+    AI_DESIGN.exposure=prof.exp;
+    AI_DESIGN.sunColor.setHex(prof.sun);
+    AI_DESIGN.hemiSky.setHex(prof.sky);
+    AI_DESIGN.hemiGround.setHex(prof.gnd);
+    AI_DESIGN.fogColor.setHex(prof.fogC);
+
+    for(const r of AI_DESIGN.sculptedRoots)applyMaterialAIDesign(r,'quad');
+
+    queryExternalAIDesign({
+      action:'redesign_weather_and_world',
+      mission:missionIdx,
+      ripeRatio,
+      currentPreset:AI_DESIGN.preset
+    }).then(ai=>{
+      if(!ai)return;
+      if(ai.presetName)AI_DESIGN.preset=String(ai.presetName);
+      if(typeof ai.windSpeed==='number')AI_DESIGN.windSpeed=cl(ai.windSpeed,.3,2.5);
+      if(typeof ai.sunElevation==='number')AI_DESIGN.sunElevation=cl(ai.sunElevation,20,78);
+      if(typeof ai.fogDensity==='number')AI_DESIGN.fogDensity=cl(ai.fogDensity,.0005,.004);
+      if(typeof ai.exposure==='number')AI_DESIGN.exposure=cl(ai.exposure,.7,1.1);
+    });
   }
 
-  ATMOSPHERE.windAngle+=dt*.12;
-  const targetElev=ATMOSPHERE.sunElevation+Math.sin(elapsed*.06)*4;
-  sun.setFromSphericalCoords(1,T.MathUtils.degToRad(cl(targetElev,22,78)),T.MathUtils.degToRad(ATMOSPHERE.sunAzimuth));
+  AI_DESIGN.windAngle+=dt*(.14+AI_DESIGN.windSpeed*.08);
+  const elev=AI_DESIGN.sunElevation+Math.sin(elapsed*.08)*3.5;
+  sun.setFromSphericalCoords(1,T.MathUtils.degToRad(cl(elev,20,78)),T.MathUtils.degToRad(AI_DESIGN.sunAzimuth));
 
   if(skyUniforms){
-    skyUniforms.sunPosition.value.lerp(sun,Math.min(1,dt*1.5));
-    skyUniforms.turbidity.value+=(ATMOSPHERE.turbidity-skyUniforms.turbidity.value)*Math.min(1,dt*1.2);
+    skyUniforms.sunPosition.value.lerp(sun,Math.min(1,dt*1.6));
+    skyUniforms.turbidity.value+=(AI_DESIGN.turbidity-skyUniforms.turbidity.value)*Math.min(1,dt*1.4);
   }
-  R.toneMappingExposure+=(ATMOSPHERE.exposure-R.toneMappingExposure)*Math.min(1,dt*1.5);
+  dl.color.lerp(AI_DESIGN.sunColor,Math.min(1,dt*1.5));
+  hemiLight.color.lerp(AI_DESIGN.hemiSky,Math.min(1,dt*1.5));
+  hemiLight.groundColor.lerp(AI_DESIGN.hemiGround,Math.min(1,dt*1.5));
+  R.toneMappingExposure+=(AI_DESIGN.exposure-R.toneMappingExposure)*Math.min(1,dt*1.6);
   if(S.fog&&S.fog.isFogExp2){
-    S.fog.density+=(ATMOSPHERE.fogDensity-S.fog.density)*Math.min(1,dt*1.2);
+    S.fog.color.lerp(AI_DESIGN.fogColor,Math.min(1,dt*1.5));
+    S.fog.density+=(AI_DESIGN.fogDensity-S.fog.density)*Math.min(1,dt*1.4);
   }
-  dl.intensity=3.1+Math.sin(elapsed*.25)*.18+(missionIdx===5?.15:0);
+  dl.intensity=3.05+Math.sin(elapsed*.3)*.2+(missionIdx===5?.18:0);
 }
 
 const TEX_RES=MOB?1024:2048;
@@ -625,6 +601,56 @@ function terrainHeight(x,z){
   return Math.max(0,h1+h2+ridge*14);
 }
 
+const colliders=[];
+function addColliderCircle(x,z,r){colliders.push({type:'circle',x,z,r});}
+function addColliderBox(x,z,hx,hz){colliders.push({type:'box',x,z,hx,hz});}
+
+function resolveSmoothMovement(posVec,dx,dz,radius){
+  let nx=posVec.x+dx;
+  let nz=posVec.z+dz;
+  for(let iter=0;iter<2;iter++){
+    for(const c of colliders){
+      if(c.type==='circle'){
+        const vx=nx-c.x,vz=nz-c.z;
+        const dist=Math.hypot(vx,vz);
+        const minD=radius+c.r;
+        if(dist<minD){
+          const inv=dist>.0001?1/dist:0;
+          const pushX=dist>.0001?vx*inv:1;
+          const pushZ=dist>.0001?vz*inv:0;
+          const pen=minD-dist;
+          nx+=pushX*pen;
+          nz+=pushZ*pen;
+        }
+      }else if(c.type==='box'){
+        const closestX=cl(nx,c.x-c.hx,c.x+c.hx);
+        const closestZ=cl(nz,c.z-c.hz,c.z+c.hz);
+        const vx=nx-closestX;
+        const vz=nz-closestZ;
+        const dSq=vx*vx+vz*vz;
+        if(dSq<radius*radius){
+          const d=Math.sqrt(dSq);
+          if(d>.0001){
+            const pen=radius-d;
+            nx+=(vx/d)*pen;
+            nz+=(vz/d)*pen;
+          }else{
+            const ox=c.hx+radius-Math.abs(nx-c.x);
+            const oz=c.hz+radius-Math.abs(nz-c.z);
+            if(ox<oz)nx+=(nx>=c.x?ox:-ox);
+            else nz+=(nz>=c.z?oz:-oz);
+          }
+        }
+      }
+    }
+  }
+  const movedX=nx-posVec.x;
+  const movedZ=nz-posVec.z;
+  posVec.x=nx;
+  posVec.z=nz;
+  return {movedX,movedZ};
+}
+
 const groundGeo=new T.PlaneGeometry(2400,2400,180,180);
 groundGeo.rotateX(-Math.PI/2);
 {
@@ -681,7 +707,7 @@ const wp=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<BL;k++)wp.push
 const dm=new T.Object3D(),col=new T.Color(),cG=new T.Color(.22,.48,.12),cY=new T.Color(.86,.69,.28);
 function updW(windPhase=0){
   let n=0;
-  const gust=Math.sin(windPhase)*ATMOSPHERE.windSpeed*.08;
+  const gust=Math.sin(windPhase)*AI_DESIGN.windSpeed*.085;
   for(const p of wp){
     const s=st[p[5]][p[6]],g=gr[p[5]][p[6]],h=s==2?(.09+g*.98)*p[4]:.0001;
     dm.position.set(p[0],.05,p[1]);dm.scale.set(1+g*.32,h,1+g*.32);dm.rotation.set(p[2]+gust*(.4+g*.6),p[3],p[2]*g+gust*.5);dm.updateMatrix();
@@ -733,6 +759,7 @@ function pineTree(x,z,s){
   }
   g.position.set(x,terrainHeight(x,z),z);
   S.add(g);
+  addColliderCircle(x,z,.55*s);
 }
 
 function leafyTree(x,z,s){
@@ -752,6 +779,7 @@ function leafyTree(x,z,s){
   }
   g.position.set(x,terrainHeight(x,z),z);
   S.add(g);
+  addColliderCircle(x,z,.65*s);
 }
 
 for(let i=0;i<(MOB?95:175);i++){
@@ -777,6 +805,7 @@ const rf=M({color:0x3a3a3e,roughness:.45,metalness:.55});
 for(const s of[-1,1]){const r=new T.Mesh(new T.BoxGeometry(11.4,.3,14.8),rf);r.position.set(s*5,9.35,0);r.rotation.z=-s*.4228;barn.add(r)}
 const dr=new T.Mesh(new T.BoxGeometry(6,5,.3),M({color:0x2a1a12,roughness:.85}));dr.position.set(0,2.5,7.1);
 barn.add(wl,gb,dr);barn.traverse(o=>{o.castShadow=o.receiveShadow=true});barn.position.set(-48,terrainHeight(-48,-30),-30);S.add(barn);
+addColliderBox(-48,-30,10.2,7.2);
 
 const hay=new T.CylinderGeometry(.9,.9,1.2,20),hm=M({color:0xc9a94e,roughness:.95});
 for(let i=0;i<5;i++){const h=new T.Mesh(hay,hm);h.rotation.z=1.57;const hx=-36+i*1.9,hz=-24;h.position.set(hx,terrainHeight(hx,hz)+.9,hz);h.castShadow=true;S.add(h)}
@@ -790,13 +819,19 @@ function label(t,y){
 }
 
 const wm=M({map:woodT('#7a5a3a'),roughness:.92});
+const gateMat=M({map:woodT('#9e6b3b'),roughness:.84});
+const latchMat=M({color:0xd8ab16,roughness:.35,metalness:.6});
+
 function buildPenFence(cfg){
   const cx=cfg.x,cz=cfg.z,hw=cfg.w*.5,hd=cfg.d*.5;
+  const gateHalfW=2.1;
   const postsX=Math.max(2,Math.round(cfg.w/3));
   const postsZ=Math.max(2,Math.round(cfg.d/3));
+
   for(let i=0;i<=postsX;i++){
     const px=-hw+(cfg.w/postsX)*i;
     for(const pz of[-hd,hd]){
+      if(pz===-hd&&Math.abs(px)<gateHalfW-.25)continue;
       const post=new T.Mesh(new T.BoxGeometry(.22,1.45,.22),wm);
       const wx=cx+px,wz=cz+pz;
       post.position.set(wx,terrainHeight(wx,wz)+.725,wz);
@@ -812,13 +847,20 @@ function buildPenFence(cfg){
       post.castShadow=true;S.add(post);
     }
   }
+
   for(const y of[.55,1.1]){
-    for(const zOff of[-hd,hd]){
-      const rail=new T.Mesh(new T.BoxGeometry(cfg.w,.1,.1),wm);
-      const wx=cx,wz=cz+zOff;
-      rail.position.set(wx,terrainHeight(wx,wz)+y,wz);
-      rail.castShadow=true;S.add(rail);
+    const backRail=new T.Mesh(new T.BoxGeometry(cfg.w,.1,.1),wm);
+    backRail.position.set(cx,terrainHeight(cx,cz+hd)+y,cz+hd);
+    backRail.castShadow=true;S.add(backRail);
+
+    const sideLen=Math.max(.4,hw-gateHalfW);
+    for(const side of[-1,1]){
+      const rx=cx+side*(gateHalfW+sideLen*.5);
+      const frontRail=new T.Mesh(new T.BoxGeometry(sideLen,.1,.1),wm);
+      frontRail.position.set(rx,terrainHeight(rx,cz-hd)+y,cz-hd);
+      frontRail.castShadow=true;S.add(frontRail);
     }
+
     for(const xOff of[-hw,hw]){
       const rail=new T.Mesh(new T.BoxGeometry(.1,.1,cfg.d),wm);
       const wx=cx+xOff,wz=cz;
@@ -826,8 +868,48 @@ function buildPenFence(cfg){
       rail.castShadow=true;S.add(rail);
     }
   }
-  const tag=label(cfg.label,2.7);
-  tag.position.set(cx,terrainHeight(cx,cz-hd)+.2,cz-hd);
+
+  for(const side of[-1,1]){
+    const gx=cx+side*gateHalfW,gz=cz-hd;
+    const gPost=new T.Mesh(new T.BoxGeometry(.28,1.7,.28),gateMat);
+    gPost.position.set(gx,terrainHeight(gx,gz)+.85,gz);
+    gPost.castShadow=true;S.add(gPost);
+
+    const cap=new T.Mesh(new T.BoxGeometry(.36,.12,.36),latchMat);
+    cap.position.set(gx,terrainHeight(gx,gz)+1.74,gz);
+    S.add(cap);
+
+    const doorLeaf=new T.Group();
+    const leafW=gateHalfW*.92;
+    for(const ry of[.35,.72,1.08]){
+      const bar=new T.Mesh(new T.BoxGeometry(leafW,.09,.08),gateMat);
+      bar.position.set(side>0?-leafW*.5:leafW*.5,ry,0);
+      bar.castShadow=true;doorLeaf.add(bar);
+    }
+    const brace=new T.Mesh(new T.BoxGeometry(leafW*1.02,.08,.07),gateMat);
+    brace.position.set(side>0?-leafW*.5:leafW*.5,.72,.02);
+    brace.rotation.z=side*.42;
+    doorLeaf.add(brace);
+
+    const handle=new T.Mesh(new T.BoxGeometry(.08,.22,.14),latchMat);
+    handle.position.set(side>0?-(leafW-.1):(leafW-.1),.75,.05);
+    doorLeaf.add(handle);
+
+    doorLeaf.position.set(gx,terrainHeight(gx,gz),gz);
+    doorLeaf.rotation.y=side*.38;
+    S.add(doorLeaf);
+  }
+
+  const wallT=.35;
+  addColliderBox(cx,cz+hd,hw,wallT);
+  addColliderBox(cx-hw,cz,wallT,hd);
+  addColliderBox(cx+hw,cz,wallT,hd);
+  const sideLen=Math.max(.4,hw-gateHalfW);
+  addColliderBox(cx-(gateHalfW+sideLen*.5),cz-hd,sideLen*.5,wallT);
+  addColliderBox(cx+(gateHalfW+sideLen*.5),cz-hd,sideLen*.5,wallT);
+
+  const tag=label(cfg.label,2.8);
+  tag.position.set(cx,terrainHeight(cx,cz-hd)+.25,cz-hd);
   S.add(tag);
 }
 Object.values(PENS).forEach(buildPenFence);
@@ -847,31 +929,6 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-// ==================== إعادة تشكيل وصقل شكل الإنسان والحيوان بالذكاء الاصطناعي ====================
-function sculptCharacterOrAnimal(root,species){
-  if(!AI_CONFIG.sculptCharacters||!root)return;
-  root.traverse(m=>{
-    if(!m.isMesh||!m.material)return;
-    const mats=Array.isArray(m.material)?m.material:[m.material];
-    mats.forEach(mat=>{
-      if(!mat)return;
-      if('roughness' in mat){
-        if(species==='human')mat.roughness=cl((mat.roughness??.72)*1.04,.45,.92);
-        else if(species==='quad')mat.roughness=cl((mat.roughness??.85)*1.05,.65,.98);
-        else mat.roughness=cl((mat.roughness??.78)*1.03,.55,.95);
-      }
-      if('metalness' in mat)mat.metalness=cl((mat.metalness??0)*.35,0,.25);
-      if('envMapIntensity' in mat)mat.envMapIntensity=.65;
-      if(mat.color&&species==='quad'){
-        // تنويع طبيعي طفيف في درجات الألوان بين أفراد القطيع
-        const hsl={h:0,s:0,l:0};
-        mat.color.getHSL(hsl);
-        mat.color.setHSL(hsl.h,cl(hsl.s*1.06,0,1),cl(hsl.l*rnd(.94,1.06),0,1));
-      }
-    });
-  });
-}
-
 function buildSpecializedRig(root,species){
   const rig={
     root,
@@ -887,10 +944,7 @@ function buildSpecializedRig(root,species){
     baseRotX:root.rotation.x,
     baseRotY:root.rotation.y,
     baseRotZ:root.rotation.z,
-    basePosY:root.position.y,
-    lookYaw:0,
-    lookPitch:0,
-    turnLean:0
+    basePosY:root.position.y
   };
 
   const reBody=/(spine|hips|pelvis|waist|torso|chest|abdomen|back|body)/i;
@@ -1026,7 +1080,7 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt,aiCont
     item.node.rotation.x+=(item.bx+lowerSwing-elbowDrop-item.node.rotation.x)*smooth;
   });
 
-  const windBoost=1+ATMOSPHERE.windSpeed*.25;
+  const windBoost=1+AI_DESIGN.windSpeed*.25;
   const flutter=Math.sin(phase*1.7+timeNow*4.5*windBoost)*(.015+k*.065)*windBoost;
   rig.coatClothNodes.forEach((item,i)=>{
     const dir=(i%2===0)?1:-1;
@@ -1150,7 +1204,7 @@ function loadModel(candidates,h,cb,useMax,face,species){
           const c=b.getCenter(new T.Vector3());
           o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
           o.rotation.y=face??FACE;
-          sculptCharacterOrAnimal(o,species||'human');
+          applyMaterialAIDesign(o,species||'human');
           o.traverse(m=>{
             if(m.isMesh){
               m.castShadow=m.receiveShadow=true;
@@ -1186,7 +1240,7 @@ function spawn(file,h,n,fn,mx,species){
     if(!w)return;
     for(let i=0;i<n;i++){
       const c=i?SU.clone(w):w;
-      sculptCharacterOrAnimal(c,species||'quad');
+      applyMaterialAIDesign(c,species||'quad');
       const rig=buildSpecializedRig(c,species||'quad');
       const clipPack=attachClips(c,cl);
       S.add(c);
@@ -1216,6 +1270,7 @@ spawn(F.boy,1.75,1,(w,_,rig,clipPack)=>{
 let suv;
 spawn(F.suv,1.7,1,w=>{
   suv=w;w.position.set(-18,terrainHeight(-18,-12),-12);w.rotation.y=.4;w.add(label('التاجر',3));
+  addColliderCircle(-18,-12,2.1);
 },true,'quad');
 
 const animals=[];
@@ -1238,7 +1293,6 @@ const mkPen=(penCfg,sp,species,bobAmp=.02)=>(w,_,rig,clipPack)=>{
     tx:t0.x,tz:t0.z,sp,
     wait:rnd(.4,2.0),stride:rnd(0,6.28),
     moving:false,
-    prevYaw:w.rotation.y,
     idleLookTimer:rnd(.8,2.5),
     idleHeadYaw:0
   });
@@ -1251,6 +1305,7 @@ spawn(F.alba,1.25,PENS.alba.count,mkPen(PENS.alba,.72,'quad',.018),false,'quad')
 
 const penVoiceTimers={};
 for(const k in PENS)penVoiceTimers[k]=rnd(.8,2.2);
+let ambientVoiceTimer=2.5;
 
 let bird,plane,birdVoiceTimer=3;
 spawn(F.bird,1.2,1,w=>bird=w,true,'bird2');
@@ -1282,7 +1337,7 @@ const SAY=[
 async function generateAIDialogue(fallbackText,speaker='walter'){
   if(!AI_CONFIG.enabled||!AI_CONFIG.endpoint){
     const stageHints=[
-      `أهلاً بك! الجو اليوم (${ATMOSPHERE.label}) مثالي للعمل في المزرعة، اركب الجرار لنبدأ.`,
+      `أهلاً بك! الجو الآن (${AI_DESIGN.preset})، اركب الجرار لنبدأ العمل.`,
       'الجرار جاهز الآن، توجه إلى الحقل وابدأ بحراثة التربة.',
       'التربة محروثة جيداً، حان وقت بذر القمح.',
       'لا تنسَ المرور على الحظائر وإطعام الحيوانات.',
@@ -1296,22 +1351,13 @@ async function generateAIDialogue(fallbackText,speaker='walter'){
     }
     return fallbackText;
   }
-  try{
-    const resp=await fetch(AI_CONFIG.endpoint,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        speaker,
-        atmosphere:ATMOSPHERE.label,
-        state:{mission:G.m,money:G.money,wheat:G.wheat,fed:G.fed,mode:G.mode},
-        fallback:fallbackText
-      })
-    });
-    if(resp.ok){
-      const data=await resp.json();
-      if(data&&data.reply)return String(data.reply);
-    }
-  }catch(_){}
+  const data=await queryExternalAIDesign({
+    speaker,
+    weather:AI_DESIGN.preset,
+    state:{mission:G.m,money:G.money,wheat:G.wheat,fed:G.fed,mode:G.mode},
+    fallback:fallbackText
+  });
+  if(data&&data.reply)return String(data.reply);
   return fallbackText;
 }
 
@@ -1335,8 +1381,9 @@ addEventListener('keyup',e=>keys[e.code]=0);
 function interact(){
   if(G.mode=='tractor'){
     G.mode='foot';player.visible=true;
-    const nx=tractor.position.x+2.6*Math.cos(h),nz=tractor.position.z-2.6*Math.sin(h);
-    player.position.set(nx,terrainHeight(nx,nz),nz);
+    player.position.set(tractor.position.x,terrainHeight(tractor.position.x,tractor.position.z),tractor.position.z);
+    resolveSmoothMovement(player.position,2.6*Math.cos(h),-2.6*Math.sin(h),.55);
+    player.position.y=terrainHeight(player.position.x,player.position.z);
     SFX.actionPing('step');
     return;
   }
@@ -1417,7 +1464,7 @@ function work(){
   if(ch)wd=1;
 }
 
-let wd=0,wt=0,walkStride=0,walterStride=0,tractorSoundTimer=0,prevPlayerYaw=0;
+let wd=0,wt=0,walkStride=0,walterStride=0,tractorSoundTimer=0;
 const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const ck=new T.Clock();
 const camLookTarget=new T.Vector3();
@@ -1430,7 +1477,8 @@ function loop(){
 
     const ripeCount=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
     const ripeRatio=G.nSow>0?ripeCount/G.nSow:0;
-    updateAIAtmosphere(dt,t,G.m,ripeRatio);
+    const activePos=pos();
+    updateAIDesignAndWeather(dt,t,G.m,ripeRatio,activePos);
 
     const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1);
     const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
@@ -1448,18 +1496,18 @@ function loop(){
     let moveMag=0;
     let playerTurnRate=0;
     if(G.mode=='tractor'){
-      tv+=((fw*(run?12:7))-tv)*Math.min(1,dt*2);
-      if(Math.abs(tv)>.25)h-=sd*dt*.85*Math.sign(tv);
+      tv+=((fw*(run?12:7))-tv)*Math.min(1,dt*2.4);
+      if(Math.abs(tv)>.25)h-=sd*dt*.88*Math.sign(tv);
       tractor.rotation.y=h;
-      tractor.position.x+=Math.sin(h)*tv*dt;
-      tractor.position.z+=Math.cos(h)*tv*dt;
+      const slide=resolveSmoothMovement(tractor.position,Math.sin(h)*tv*dt,Math.cos(h)*tv*dt,1.85);
+      const actualSpeed=Math.hypot(slide.movedX,slide.movedZ)/Math.max(.004,dt);
       tractor.position.y=terrainHeight(tractor.position.x,tractor.position.z);
-      wheels.forEach(w=>w.rotation.x+=tv*dt*1.1);
+      wheels.forEach(w=>w.rotation.x+=actualSpeed*dt*1.1*Math.sign(tv||1));
       if(dirMag<=.08&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*.6);
       tractorSoundTimer-=dt;
       if(tractorSoundTimer<=0){
         tractorSoundTimer=.14;
-        SFX.tractorPulse(Math.min(1,Math.abs(tv)/12));
+        SFX.tractorPulse(Math.min(1,actualSpeed/12));
       }
       work();
     }else{
@@ -1473,17 +1521,18 @@ function loop(){
       const l=Math.hypot(mx,mz);
 
       if(l>.03){
-        moving=true;
         moveMag=Math.min(1,l);
         mx/=l;mz/=l;
-        player.position.x+=mx*sp*moveMag*dt;
-        player.position.z+=mz*sp*moveMag*dt;
-        const targetYaw=Math.atan2(mx,mz);
-        const deltaYaw=ang(player.rotation.y,targetYaw)*Math.min(1,dt*7.5);
-        player.rotation.y+=deltaYaw;
-        playerTurnRate=cl(deltaYaw/Math.max(.004,dt)/3.5,-1,1);
+        const slide=resolveSmoothMovement(player.position,mx*sp*moveMag*dt,mz*sp*moveMag*dt,.55);
+        const actualSpeed=Math.hypot(slide.movedX,slide.movedZ)/Math.max(.004,dt);
+        moving=actualSpeed>.15;
+        if(moving){
+          const targetYaw=Math.atan2(slide.movedX||mx,slide.movedZ||mz);
+          const deltaYaw=ang(player.rotation.y,targetYaw)*Math.min(1,dt*8.5);
+          player.rotation.y+=deltaYaw;
+          playerTurnRate=cl(deltaYaw/Math.max(.004,dt)/3.5,-1,1);
+        }
       }
-      prevPlayerYaw=player.rotation.y;
       player.position.y=terrainHeight(player.position.x,player.position.z);
 
       if(moving){
@@ -1497,7 +1546,7 @@ function loop(){
     }
 
     for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
-    if((wt+=dt)>.45){updW(t*ATMOSPHERE.windSpeed);wd=0;wt=0}
+    if((wt+=dt)>.45){updW(t*AI_DESIGN.windSpeed);wd=0;wt=0}
 
     for(const a of animals){
       const rx=Math.max(1.5,a.pen.w*.5-1.5);
@@ -1559,6 +1608,17 @@ function loop(){
       }
     }
 
+    ambientVoiceTimer-=dt;
+    if(ambientVoiceTimer<=0){
+      ambientVoiceTimer=rnd(3.2,6.0);
+      const dBarn=Math.hypot(curPos.x+48,curPos.z+30);
+      if(dBarn<28){
+        SFX.ambientPulse('barn',cl(1-dBarn/28,0,1));
+      }else{
+        SFX.ambientPulse('wind',cl(AI_DESIGN.windSpeed*.45,0,1));
+      }
+    }
+
     if(walter){
       const wx=pos().x-walter.position.x,wz=pos().z-walter.position.z;
       const wDist=Math.hypot(wx,wz);
@@ -1567,8 +1627,7 @@ function loop(){
       walter.rotation.y+=dWYaw;
       const wMoving=wDist>4.5&&wDist<22;
       if(wMoving){
-        walter.position.x+=(wx/wDist)*1.45*dt;
-        walter.position.z+=(wz/wDist)*1.45*dt;
+        resolveSmoothMovement(walter.position,(wx/wDist)*1.45*dt,(wz/wDist)*1.45*dt,.5);
         walterStride+=dt*6.4;
       }
       if(walterClipPack){
@@ -1608,7 +1667,7 @@ function loop(){
     else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripeCount>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
     const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripeCount/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
     $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
-    $('st').innerHTML='💰 '+G.money+' · 🌾 '+G.wheat+'<br>🌤️ '+ATMOSPHERE.label;
+    $('st').innerHTML='💰 '+G.money+' · 🌾 '+G.wheat+'<br>🤖 '+AI_DESIGN.preset;
     const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
     $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
 
