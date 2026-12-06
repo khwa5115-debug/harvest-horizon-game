@@ -15,13 +15,17 @@ canvas{display:block;touch-action:none}
 .bt{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:68px;height:68px;border:2px solid rgba(255,255,255,.6);background:rgba(229,184,26,.8);color:#000;font-size:14px;font-weight:bold;font-family:inherit;padding:0}
 .bt.off{opacity:.45}
 #bE{right:190px;bottom:28px}#bF{right:190px;bottom:108px}#bR{left:190px;bottom:28px;background:rgba(80,160,255,.8)}
+#bFS{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto;touch-action:manipulation;border:2px solid rgba(255,255,255,.65);background:rgba(20,30,15,.75);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer}
 #ov{position:fixed;inset:0;background:linear-gradient(#274a1f,#0e1b0b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;z-index:50}
 #ov h1{margin:0;font-size:28px}
 #ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer;font-family:inherit;touch-action:manipulation;position:relative;z-index:55}
 #ov button:disabled{opacity:.5}
+#errBox{display:none;position:fixed;top:52px;left:12px;right:12px;background:rgba(140,15,15,.92);color:#fff;padding:10px 14px;border-radius:8px;font-size:12px;z-index:80;direction:ltr;text-align:left;word-break:break-word}
 #rot{display:none;position:fixed;inset:0;background:#111;color:#fff;z-index:99;align-items:center;justify-content:center;flex-direction:column;font-size:24px;text-align:center;gap:10px}
 @media (orientation:portrait){#rot{display:flex}}
 </style></head><body>
+<div id="errBox"></div>
+<button id="bFS" type="button">⛶ تكبير</button>
 <div id="hud"><div class="b" id="ms"></div><div class="b" id="st"></div></div>
 <div id="toast"></div>
 <div id="ctl">
@@ -30,14 +34,65 @@ canvas{display:block;touch-action:none}
 <button class="bt" id="bE">تفاعل</button><button class="bt" id="bF">أطعم</button><button class="bt" id="bR">ركض</button>
 </div>
 <div id="ov"><h1>🌾 مزرعة والتر</h1>
-<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: جويستك الاتجاهات والكاميرا (والرأس والقدمان يتبعان الحركة)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
+<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: جويستك الاتجاهات والكاميرا (والرأس والقدمان يتبعان الحركة)<br>الأزرار: تفاعل · إطعام · ركض · تكبير<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
 <div id="loadInfo" style="font-size:13px;opacity:.85">جاهز للبدء — النماذج تُحمّل في الخلفية</div>
 <button id="go" type="button">ابدأ اللعب</button></div>
 <div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
 
 <script>
-// ربط فوري ومستقل لزر ابدأ اللعب حتى لا يتعطل مهما حدث في وحدة Three.js
 (function(){
+  const errBox=document.getElementById('errBox');
+  window.__SHOW_ERR__=function(msg){
+    if(!errBox)return;
+    errBox.style.display='block';
+    errBox.textContent='Error: '+String(msg);
+  };
+  window.addEventListener('error',function(ev){
+    window.__SHOW_ERR__((ev.message||'Script error')+' @ '+(ev.lineno||''));
+  });
+  window.addEventListener('unhandledrejection',function(ev){
+    window.__SHOW_ERR__(ev.reason&&ev.reason.message?ev.reason.message:ev.reason);
+  });
+
+  function isFullscreenNow(){
+    return !!(document.fullscreenElement||document.webkitFullscreenElement);
+  }
+  function updateFsBtn(){
+    const btn=document.getElementById('bFS');
+    if(!btn)return;
+    btn.textContent=isFullscreenNow()?'🗗 تصغير':'⛶ تكبير';
+  }
+  async function toggleFullscreen(){
+    const root=document.documentElement;
+    try{
+      if(!isFullscreenNow()){
+        if(root.requestFullscreen){
+          await root.requestFullscreen();
+        }else if(root.webkitRequestFullscreen){
+          root.webkitRequestFullscreen();
+        }
+      }else{
+        if(document.exitFullscreen){
+          await document.exitFullscreen();
+        }else if(document.webkitExitFullscreen){
+          document.webkitExitFullscreen();
+        }
+      }
+    }catch(_){
+      updateFsBtn();
+    }
+    updateFsBtn();
+  }
+  window.__TOGGLE_FS__=toggleFullscreen;
+
+  const fsBtn=document.getElementById('bFS');
+  if(fsBtn){
+    fsBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleFullscreen();});
+    fsBtn.addEventListener('touchend',function(e){e.preventDefault();e.stopPropagation();toggleFullscreen();},{passive:false});
+  }
+  document.addEventListener('fullscreenchange',updateFsBtn);
+  document.addEventListener('webkitfullscreenchange',updateFsBtn);
+
   const goBtn=document.getElementById('go');
   const ovEl=document.getElementById('ov');
   function startGameNow(e){
@@ -49,7 +104,7 @@ canvas{display:block;touch-action:none}
     }
     window.__GAME_STARTED__=true;
     if(typeof window.__ON_START_GAME__==='function'){
-      try{window.__ON_START_GAME__();}catch(_){}
+      try{window.__ON_START_GAME__();}catch(err){window.__SHOW_ERR__(err.message||err);}
     }
   }
   if(goBtn){
@@ -68,12 +123,12 @@ import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
 import*as SU from 'three/addons/utils/SkeletonUtils.js';
 import{Sky}from 'three/addons/objects/Sky.js';
 
+try{
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/touch/.test(location.search);
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-/* ====== أسماء ملفات النماذج المطابقة للمستودع مع بدائل تلقائية ====== */
 const F={
   farmer:['farmer.glb','farmer_1.glb'],
   boy:['anime-style-boy-character.glb'],
@@ -93,17 +148,29 @@ const F={
 const FACE=0;
 const FARMER_FACE=0;
 
-const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.5;
+const R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));
+R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.75;
 document.body.appendChild(R.domElement);
-const S=new T.Scene();S.fog=new T.FogExp2(0xc4d4de,.004);
+
+const S=new T.Scene();
+S.background=new T.Color(0x9ec5e8);
+S.fog=new T.FogExp2(0xc4d4de,.003);
+
 const C=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,3000);
-const sky=new Sky();sky.scale.setScalar(5000);S.add(sky);
+C.position.set(0,3,8);
+
 const sun=new T.Vector3().setFromSphericalCoords(1,T.MathUtils.degToRad(62),T.MathUtils.degToRad(150));
-const u=sky.material.uniforms;u.sunPosition.value.copy(sun);u.turbidity.value=4;u.rayleigh.value=1.6;u.mieCoefficient.value=.005;
+try{
+  const sky=new Sky();sky.scale.setScalar(5000);S.add(sky);
+  const u=sky.material.uniforms;u.sunPosition.value.copy(sun);u.turbidity.value=4;u.rayleigh.value=1.6;u.mieCoefficient.value=.005;
+}catch(_){}
+
 const dl=new T.DirectionalLight(0xfff0d8,3.2);dl.castShadow=true;dl.shadow.mapSize.set(MOB?1024:2048,MOB?1024:2048);dl.shadow.bias=-.0004;
 Object.assign(dl.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:400});S.add(dl,dl.target);
-S.add(new T.HemisphereLight(0xbcd8ff,0x4a5a30,1.3));
+S.add(new T.HemisphereLight(0xbcd8ff,0x4a5a30,1.4));
 
 function tex(w,draw,rep){const c=document.createElement('canvas');c.width=c.height=w;draw(c.getContext('2d'),w);
 const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
@@ -141,7 +208,7 @@ updW();
 {const pos=[];for(let b=0;b<7;b++){const a=rnd(0,6.28),r=rnd(0,.25),x=Math.cos(a)*r,z=Math.sin(a)*r,h=rnd(.35,.8),l=rnd(-.2,.2),w=.035;
 pos.push(x-w,0,z,x+w,0,z,x+l,h,z+rnd(-.1,.1))}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
-const n=MOB?14000:30000,G=new T.InstancedMesh(g,M({side:T.DoubleSide,roughness:1}),n);let k=0;const d=new T.Object3D(),c=new T.Color();
+const n=MOB?12000:28000,G=new T.InstancedMesh(g,M({side:T.DoubleSide,roughness:1}),n);let k=0;const d=new T.Object3D(),c=new T.Color();
 while(k<n){const x=rnd(-140,200),z=rnd(-140,140);if(Math.abs(x-FX)<FS/2+2&&Math.abs(z-FZ)<FS/2+2)continue;if(Math.abs(z+4)<3.5&&x<28)continue;
 d.position.set(x,0,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(rnd(.8,1.5));d.updateMatrix();G.setMatrixAt(k,d.matrix);G.setColorAt(k++,c.setHSL(rnd(.2,.29),rnd(.45,.65),rnd(.2,.38)))}
 G.receiveShadow=true;S.add(G)}
@@ -181,7 +248,6 @@ const rim=new T.Mesh(new T.CylinderGeometry(r*.55,r*.55,w+.02,16),M({color:0xc02
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.5,metalness:.4}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,0,-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-/* ====== تحميل النماذج والحركة التشريحية حسب نوع الجسم ====== */
 const L=new GLTFLoader(),mixers=[];
 let totalModels=0,doneModels=0;
 function updateLoadInfo(){
@@ -216,12 +282,13 @@ function applyMotionShader(root,opts){
     const mats=cloneMatForRig(m);
     if(!mats)return;
     for(const mat of mats){
-      mat.onBeforeCompile=s=>{
-        s.uniforms.uYaw=uYaw;
-        s.uniforms.uWalk=uWalk;
-        s.uniforms.uPhase=uPhase;
-        s.uniforms.uTurn=uTurn;
-        s.vertexShader=`
+      try{
+        mat.onBeforeCompile=s=>{
+          s.uniforms.uYaw=uYaw;
+          s.uniforms.uWalk=uWalk;
+          s.uniforms.uPhase=uPhase;
+          s.uniforms.uTurn=uTurn;
+          s.vertexShader=`
 uniform float uYaw;
 uniform float uWalk;
 uniform float uPhase;
@@ -230,7 +297,7 @@ vec3 rotY(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x*c+v.z*sn,v.y,
 vec3 rotX(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x,v.y*c-v.z*sn,v.y*sn+v.z*c);}
 vec3 rotZ(vec3 v,float a){float c=cos(a),sn=sin(a);return vec3(v.x*c-v.y*sn,v.x*sn+v.y*c,v.z);}
 `+s.vertexShader
-        .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+          .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 float _hw=smoothstep(${hStart},${hEnd},position.y);
 objectNormal=rotY(objectNormal,uYaw*_hw);
 `+(isBiped?`float _lw=1.0-smoothstep(0.32,${legMax},position.y);
@@ -240,7 +307,7 @@ objectNormal=rotX(objectNormal,sin(uPhase)*${legAmp}*_lw*_ls*uWalk);
 float _side=(position.x>=0.0?1.0:-1.0)*sign(position.z+0.0001);
 objectNormal=rotX(objectNormal,sin(uPhase)*${legAmp}*_qw*_side*uWalk);
 `:'')+`objectNormal=rotZ(objectNormal,sin(uPhase*2.0)*${bodyRoll}*uWalk);`)
-        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          .replace('#include <begin_vertex>',`#include <begin_vertex>
 float _hw2=smoothstep(${hStart},${hEnd},position.y);
 vec3 _hpiv=vec3(${px},0.0,${pz});
 transformed=rotY(transformed-_hpiv,uYaw*_hw2)+_hpiv;
@@ -258,8 +325,9 @@ transformed.x+=sin(uTurn)*${bodyRoll}*0.4*(1.0-_qw2);
 `:'')+`transformed.y+=abs(sin(uPhase))*${bodyBob}*uWalk;
 transformed.z=rotZ(vec3(0.0,transformed.y,transformed.z),sin(uPhase*2.0)*${bodyRoll}*uWalk).z;
 transformed.y+=sin(uPhase*2.0)*${bodyPitch}*uWalk;`);
-      };
-      mat.needsUpdate=true;
+        };
+        mat.needsUpdate=true;
+      }catch(_){}
     }
   });
   return {uYaw,uWalk,uPhase,uTurn};
@@ -281,7 +349,7 @@ function loadModel(candidates,h,cb,fb,useMax,face){
     const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));
     m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);finish(w,[]);
   };
-  const guard=setTimeout(fallback,6000);
+  const guard=setTimeout(fallback,5000);
   function tryIdx(idx){
     if(settled||idx>=list.length){clearTimeout(guard);fallback();return;}
     try{
@@ -457,7 +525,10 @@ window.__ON_START_GAME__=function(){
 };
 if($('go'))$('go').onclick=window.__ON_START_GAME__;
 if(!MOB)R.domElement.onclick=()=>{if(document.pointerLockElement===null&&R.domElement.requestPointerLock)try{R.domElement.requestPointerLock()}catch(_){}};
-addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+function onResize(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',onResize);
+addEventListener('fullscreenchange',onResize);
+addEventListener('webkitfullscreenchange',onResize);
 
 const TASK={2:'plow',3:'sow',6:'harvest'},IC={plow:0x555555,sow:0xb02020,harvest:0xe0b018};
 function work(){
@@ -480,170 +551,177 @@ const ck=new T.Clock();
 
 function loop(){
   requestAnimationFrame(loop);
-  const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
-  mixers.forEach(m=>m.update(dt));
+  try{
+    const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
+    mixers.forEach(m=>m.update(dt));
 
-  const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1);
-  const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
-  const run=keys.ShiftLeft||RUN;
+    const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1);
+    const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
+    const run=keys.ShiftLeft||RUN;
 
-  const dirMag=Math.hypot(JR.x,JR.y);
-  if(dirMag>.05){
-    cy-=JR.x*dt*2.6;
-    pt=cl(pt+JR.y*dt*1.5,.05,1.1);
-  }
-  if(keys.ArrowLeft)cy+=dt*1.6;
-  if(keys.ArrowRight)cy-=dt*1.6;
+    const dirMag=Math.hypot(JR.x,JR.y);
+    if(dirMag>.05){
+      cy-=JR.x*dt*2.6;
+      pt=cl(pt+JR.y*dt*1.5,.05,1.1);
+    }
+    if(keys.ArrowLeft)cy+=dt*1.6;
+    if(keys.ArrowRight)cy-=dt*1.6;
 
-  let moving=false;
-  if(G.mode=='tractor'){
-    tv+=((fw*(run?14:8))-tv)*Math.min(1,dt*1.5);
-    if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
-    tractor.rotation.y=h;
-    tractor.position.x+=Math.sin(h)*tv*dt;
-    tractor.position.z+=Math.cos(h)*tv*dt;
-    wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);
-    const trActive=Math.min(1,Math.abs(tv)/8);
-    tractor.position.y=Math.abs(Math.sin(t*18))*.025*trActive;
-    tractor.rotation.z=Math.sin(t*18)*.012*trActive;
-    if(dirMag<=.05&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*1.2);
-    work();
-  }else{
-    tv=0;imp.visible=false;
-    tractor.position.y*=.8;tractor.rotation.z*=.8;
-
-    const sp=run?8:4;
-    const rx=-Math.cos(cy),rz=Math.sin(cy);
-
-    const moveFw=fw!==0?fw:(dirMag>.35?-JR.y:0);
-    const moveSd=sd!==0?sd:(dirMag>.35?JR.x:0);
-
-    let mx=Math.sin(cy)*moveFw+rx*moveSd;
-    let mz=Math.cos(cy)*moveFw+rz*moveSd;
-    const l=Math.hypot(mx,mz);
-
-    if(l>.02){
-      moving=true;
-      const k=Math.min(1,l);
-      mx/=l;mz/=l;
-      player.position.x+=mx*sp*k*dt;
-      player.position.z+=mz*sp*k*dt;
-      const targetYaw=Math.atan2(mx,mz);
-      player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*11);
-    }else if(dirMag>.15){
-      const aimX=Math.sin(cy)*(-JR.y)+rx*JR.x;
-      const aimZ=Math.cos(cy)*(-JR.y)+rz*JR.x;
-      if(Math.hypot(aimX,aimZ)>.05){
-        player.rotation.y+=ang(player.rotation.y,Math.atan2(aimX,aimZ))*Math.min(1,dt*9);
-      }
+    let moving=false;
+    if(G.mode=='tractor'){
+      tv+=((fw*(run?14:8))-tv)*Math.min(1,dt*1.5);
+      if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
+      tractor.rotation.y=h;
+      tractor.position.x+=Math.sin(h)*tv*dt;
+      tractor.position.z+=Math.cos(h)*tv*dt;
+      wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);
+      const trActive=Math.min(1,Math.abs(tv)/8);
+      tractor.position.y=Math.abs(Math.sin(t*18))*.025*trActive;
+      tractor.rotation.z=Math.sin(t*18)*.012*trActive;
+      if(dirMag<=.05&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*1.2);
+      work();
     }else{
-      const rel=ang(player.rotation.y,cy);
-      if(Math.abs(rel)>1.35)player.rotation.y+=(rel-Math.sign(rel)*1.35)*Math.min(1,dt*6);
-    }
+      tv=0;imp.visible=false;
+      tractor.position.y*=.8;tractor.rotation.z*=.8;
 
-    if(moving){
-      walkPhase+=dt*(run?13.5:8.5);
-    }else{
-      walkPhase+=dt*1.5;
-    }
-    const walkBlend=moving?(run?1.25:1.0):0.0;
-    const relHead=cl(ang(player.rotation.y,cy),-1.25,1.25);
+      const sp=run?8:4;
+      const rx=-Math.cos(cy),rz=Math.sin(cy);
 
-    if(playerRig){
-      playerRig.uYaw.value+=(relHead-playerRig.uYaw.value)*Math.min(1,dt*10);
-      playerRig.uWalk.value+=(walkBlend-playerRig.uWalk.value)*Math.min(1,dt*12);
-      playerRig.uPhase.value=walkPhase;
-    }
-    if(pm){
-      if(moving){
-        pm.position.y=Math.abs(Math.sin(walkPhase))*.065;
-        pm.rotation.z=Math.sin(walkPhase)*.035;
-        pm.rotation.x=(run?.08:.03);
+      const moveFw=fw!==0?fw:(dirMag>.35?-JR.y:0);
+      const moveSd=sd!==0?sd:(dirMag>.35?JR.x:0);
+
+      let mx=Math.sin(cy)*moveFw+rx*moveSd;
+      let mz=Math.cos(cy)*moveFw+rz*moveSd;
+      const l=Math.hypot(mx,mz);
+
+      if(l>.02){
+        moving=true;
+        const k=Math.min(1,l);
+        mx/=l;mz/=l;
+        player.position.x+=mx*sp*k*dt;
+        player.position.z+=mz*sp*k*dt;
+        const targetYaw=Math.atan2(mx,mz);
+        player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*11);
+      }else if(dirMag>.15){
+        const aimX=Math.sin(cy)*(-JR.y)+rx*JR.x;
+        const aimZ=Math.cos(cy)*(-JR.y)+rz*JR.x;
+        if(Math.hypot(aimX,aimZ)>.05){
+          player.rotation.y+=ang(player.rotation.y,Math.atan2(aimX,aimZ))*Math.min(1,dt*9);
+        }
       }else{
-        pm.position.y*=.82;pm.rotation.z*=.82;pm.rotation.x*=.82;
+        const rel=ang(player.rotation.y,cy);
+        if(Math.abs(rel)>1.35)player.rotation.y+=(rel-Math.sign(rel)*1.35)*Math.min(1,dt*6);
+      }
+
+      if(moving){
+        walkPhase+=dt*(run?13.5:8.5);
+      }else{
+        walkPhase+=dt*1.5;
+      }
+      const walkBlend=moving?(run?1.25:1.0):0.0;
+      const relHead=cl(ang(player.rotation.y,cy),-1.25,1.25);
+
+      if(playerRig){
+        playerRig.uYaw.value+=(relHead-playerRig.uYaw.value)*Math.min(1,dt*10);
+        playerRig.uWalk.value+=(walkBlend-playerRig.uWalk.value)*Math.min(1,dt*12);
+        playerRig.uPhase.value=walkPhase;
+      }
+      if(pm){
+        if(moving){
+          pm.position.y=Math.abs(Math.sin(walkPhase))*.065;
+          pm.rotation.z=Math.sin(walkPhase)*.035;
+          pm.rotation.x=(run?.08:.03);
+        }else{
+          pm.position.y*=.82;pm.rotation.z*=.82;pm.rotation.x*=.82;
+        }
       }
     }
-  }
 
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
-  if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
+    if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
 
-  for(const a of animals){
-    const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
-    if(d<.3){
-      a.moving=false;
-      a.wait-=dt;
-      if(a.wait<0){
-        a.wait=rnd(1.2,4.5);
-        a.tx=a.cx+rnd(-a.r,a.r);
-        a.tz=a.cz+rnd(-a.r,a.r);
+    for(const a of animals){
+      const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
+      if(d<.3){
+        a.moving=false;
+        a.wait-=dt;
+        if(a.wait<0){
+          a.wait=rnd(1.2,4.5);
+          a.tx=a.cx+rnd(-a.r,a.r);
+          a.tz=a.cz+rnd(-a.r,a.r);
+        }
+      }else{
+        a.moving=true;
+        const vx=dx/d,vz=dz/d;
+        a.o.position.x+=vx*a.sp*dt;
+        a.o.position.z+=vz*a.sp*dt;
+        const desiredYaw=Math.atan2(vx,vz);
+        const turnDiff=ang(a.o.rotation.y,desiredYaw);
+        a.o.rotation.y+=turnDiff*Math.min(1,dt*5.5);
+        a.phase+=dt*(a.kind==='quad'?a.sp*7.5:a.sp*10.5);
       }
-    }else{
-      a.moving=true;
-      const vx=dx/d,vz=dz/d;
-      a.o.position.x+=vx*a.sp*dt;
-      a.o.position.z+=vz*a.sp*dt;
-      const desiredYaw=Math.atan2(vx,vz);
-      const turnDiff=ang(a.o.rotation.y,desiredYaw);
-      a.o.rotation.y+=turnDiff*Math.min(1,dt*5.5);
-      a.phase+=dt*(a.kind==='quad'?a.sp*7.5:a.sp*10.5);
+      if(a.rig){
+        const targetWalk=a.moving?1.0:0.0;
+        a.rig.uWalk.value+=(targetWalk-a.rig.uWalk.value)*Math.min(1,dt*8);
+        a.rig.uPhase.value=a.phase;
+        const lookTarget=a.moving?cl(ang(a.o.rotation.y,Math.atan2(dx,dz)),-.45,.45):Math.sin(t*1.4+a.phase)*.25;
+        a.rig.uYaw.value+=(lookTarget-a.rig.uYaw.value)*Math.min(1,dt*5);
+      }
+      a.o.position.y=a.moving?Math.abs(Math.sin(a.phase))*a.bodyBob:0;
     }
-    if(a.rig){
-      const targetWalk=a.moving?1.0:0.0;
-      a.rig.uWalk.value+=(targetWalk-a.rig.uWalk.value)*Math.min(1,dt*8);
-      a.rig.uPhase.value=a.phase;
-      const lookTarget=a.moving?cl(ang(a.o.rotation.y,Math.atan2(dx,dz)),-.45,.45):Math.sin(t*1.4+a.phase)*.25;
-      a.rig.uYaw.value+=(lookTarget-a.rig.uYaw.value)*Math.min(1,dt*5);
+
+    if(walter){
+      const wx=pos().x-walter.position.x,wz=pos().z-walter.position.z;
+      const wDist=Math.hypot(wx,wz);
+      const targetWY=Math.atan2(wx,wz);
+      const wDiff=ang(walter.rotation.y,targetWY);
+      walter.rotation.y+=wDiff*Math.min(1,dt*4);
+      const wMoving=wDist>4.2&&wDist<24;
+      if(wMoving){
+        walter.position.x+=(wx/wDist)*1.6*dt;
+        walter.position.z+=(wz/wDist)*1.6*dt;
+      }
+      if(walterRig){
+        walterRig.uWalk.value+=(wMoving?.65:0.0-walterRig.uWalk.value)*Math.min(1,dt*6);
+        walterRig.uPhase.value=t*7;
+        walterRig.uYaw.value=cl(wDiff,-.6,.6);
+      }
+      walter.position.y=wMoving?Math.abs(Math.sin(t*7))*.03:0;
     }
-    a.o.position.y=a.moving?Math.abs(Math.sin(a.phase))*a.bodyBob:0;
-  }
 
-  if(walter){
-    const wx=pos().x-walter.position.x,wz=pos().z-walter.position.z;
-    const wDist=Math.hypot(wx,wz);
-    const targetWY=Math.atan2(wx,wz);
-    const wDiff=ang(walter.rotation.y,targetWY);
-    walter.rotation.y+=wDiff*Math.min(1,dt*4);
-    const wMoving=wDist>4.2&&wDist<24;
-    if(wMoving){
-      walter.position.x+=(wx/wDist)*1.6*dt;
-      walter.position.z+=(wz/wDist)*1.6*dt;
+    if(bird){
+      const a=t*.25;
+      bird.position.set(Math.cos(a)*60,22+Math.sin(a*3)*2,Math.sin(a)*60);
+      const dirY=Math.atan2(-Math.sin(a),Math.cos(a));
+      bird.rotation.set(Math.sin(t*12)*.14,dirY,.32+Math.cos(t*12)*.18,'YXZ');
     }
-    if(walterRig){
-      walterRig.uWalk.value+=(wMoving?.65:0.0-walterRig.uWalk.value)*Math.min(1,dt*6);
-      walterRig.uPhase.value=t*7;
-      walterRig.uYaw.value=cl(wDiff,-.6,.6);
+
+    if(plane){
+      const a=-t*.05;
+      plane.position.set(Math.cos(a)*220,70,Math.sin(a)*220);
+      plane.rotation.set(Math.sin(t*.4)*.03,Math.atan2(-Math.sin(a),Math.cos(a)),.25+Math.cos(t*.4)*.03,'YXZ');
     }
-    walter.position.y=wMoving?Math.abs(Math.sin(t*7))*.03:0;
+
+    const tp=G.mode=='tractor',ripe=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
+    if(G.m==0&&G.talked)next();else if(G.m==1&&tp)next();else if(G.m==2&&G.nPlow>=TOT*.85)next();else if(G.m==3&&G.nSow>=TOT*.85)next();
+    else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripe>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
+    const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripe/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
+    $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
+    $('st').innerHTML='💰 '+G.money+'<br>🌾 '+G.wheat;
+    const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
+    $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
+
+    const p=pos(),d=tp?11:5.5,hh=tp?2.5:1.6;
+    C.position.set(p.x-Math.sin(cy)*Math.cos(pt)*d,Math.max(.6,p.y+hh+Math.sin(pt)*d),p.z-Math.cos(cy)*Math.cos(pt)*d);
+    C.lookAt(p.x,p.y+(tp?2:1.5),p.z);
+    dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
+    R.render(S,C);
+  }catch(err){
+    window.__SHOW_ERR__(err.message||err);
   }
-
-  if(bird){
-    const a=t*.25;
-    bird.position.set(Math.cos(a)*60,22+Math.sin(a*3)*2,Math.sin(a)*60);
-    const dirY=Math.atan2(-Math.sin(a),Math.cos(a));
-    bird.rotation.set(Math.sin(t*12)*.14,dirY,.32+Math.cos(t*12)*.18,'YXZ');
-  }
-
-  if(plane){
-    const a=-t*.05;
-    plane.position.set(Math.cos(a)*220,70,Math.sin(a)*220);
-    plane.rotation.set(Math.sin(t*.4)*.03,Math.atan2(-Math.sin(a),Math.cos(a)),.25+Math.cos(t*.4)*.03,'YXZ');
-  }
-
-  const tp=G.mode=='tractor',ripe=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
-  if(G.m==0&&G.talked)next();else if(G.m==1&&tp)next();else if(G.m==2&&G.nPlow>=TOT*.85)next();else if(G.m==3&&G.nSow>=TOT*.85)next();
-  else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripe>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
-  const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripe/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
-  $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
-  $('st').innerHTML='💰 '+G.money+'<br>🌾 '+G.wheat;
-  const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
-  $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
-
-  const p=pos(),d=tp?11:5.5,hh=tp?2.5:1.6;
-  C.position.set(p.x-Math.sin(cy)*Math.cos(pt)*d,Math.max(.6,p.y+hh+Math.sin(pt)*d),p.z-Math.cos(cy)*Math.cos(pt)*d);
-  C.lookAt(p.x,p.y+(tp?2:1.5),p.z);
-  dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
-  R.render(S,C);
 }
 loop();
+}catch(err){
+  window.__SHOW_ERR__(err.message||err);
+}
 </script></body></html>
