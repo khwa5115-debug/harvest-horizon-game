@@ -131,19 +131,15 @@ const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/tou
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-// ==================== نظام الصوت الواقعي المتكامل ====================
+// ==================== نظام الصوت (أصوات الحيوانات + الكلام + التفاعل، بدون صوت مشي) ====================
 const SFX=(()=>{
-  let ctx=null,noiseBuf=null,muted=false;
+  let ctx=null,muted=false;
   function ensureCtx(){
     if(muted)return null;
     if(!ctx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC)return null;
       ctx=new AC();
-      const len=ctx.sampleRate*1.5;
-      noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
-      const data=noiseBuf.getChannelData(0);
-      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
     }
     if(ctx.state==='suspended'){
       ctx.resume().catch(()=>{});
@@ -172,39 +168,7 @@ const SFX=(()=>{
     osc.start(t);osc.stop(t+dur+.02);
   }
 
-  function playNoise({dur=.08,gain=.09,hp=250,lp=2200,delay=0}){
-    const c=ensureCtx();if(!c||!noiseBuf)return;
-    const t=c.currentTime+delay;
-    const src=c.createBufferSource();src.buffer=noiseBuf;
-    const hpf=c.createBiquadFilter();hpf.type='highpass';hpf.frequency.setValueAtTime(hp,t);
-    const lpf=c.createBiquadFilter();lpf.type='lowpass';lpf.frequency.setValueAtTime(lp,t);
-    const g=c.createGain();
-    g.gain.setValueAtTime(.0001,t);
-    g.gain.linearRampToValueAtTime(Math.max(.0002,gain),t+.012);
-    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    src.connect(hpf);hpf.connect(lpf);lpf.connect(g);g.connect(c.destination);
-    src.start(t);src.stop(t+dur+.02);
-  }
-
   return {
-    step(vol=.14,running=false,onDirt=false){
-      const k=cl(vol,0,1);
-      if(k<=.02)return;
-      const pitchJ=rnd(.9,1.12);
-      playTone({
-        type:'triangle',
-        f0:(running?135:105)*pitchJ,
-        f1:(running?52:42)*pitchJ,
-        dur:running?.09:.12,
-        gain:k*(running?.15:.11)
-      });
-      playNoise({
-        dur:running?.075:.095,
-        gain:k*(onDirt?.13:.09),
-        hp:onDirt?420:650,
-        lp:onDirt?1800:3400
-      });
-    },
     humanSpeak(speaker='walter',text=''){
       const c=ensureCtx();if(!c)return;
       const isWalter=speaker!=='merchant';
@@ -218,7 +182,7 @@ const SFX=(()=>{
           f0:p,
           f1:p*rnd(.82,1.08),
           dur:.08,
-          gain:isWalter?.065:.05,
+          gain:isWalter?.07:.055,
           delay:d,
           filterType:'bandpass',
           q:2.5
@@ -241,29 +205,24 @@ const SFX=(()=>{
     },
     animalVoice(kind,distFactor=1){
       const v=cl(distFactor,0,1);
-      if(v<=.05)return;
+      if(v<=.04)return;
       if(kind==='sheep'){
-        // ثغاء خروف
-        playTone({type:'sawtooth',f0:280*rnd(.92,1.08),f1:220,dur:.36,gain:.075*v,q:3.2,filterType:'bandpass'});
-        playTone({type:'triangle',f0:340*rnd(.92,1.08),f1:250,dur:.28,gain:.05*v,delay:.12});
+        playTone({type:'sawtooth',f0:280*rnd(.92,1.08),f1:220,dur:.38,gain:.09*v,q:3.2,filterType:'bandpass'});
+        playTone({type:'triangle',f0:340*rnd(.92,1.08),f1:250,dur:.3,gain:.06*v,delay:.12});
       }else if(kind==='alba'){
-        // همهمة ألبا ناعمة
-        playTone({type:'sine',f0:165*rnd(.92,1.06),f1:135,dur:.42,gain:.08*v,q:2,filterType:'lowpass'});
+        playTone({type:'sine',f0:165*rnd(.92,1.06),f1:135,dur:.44,gain:.095*v,q:2,filterType:'lowpass'});
       }else if(kind==='chicken'){
-        // نقنقة دجاجة
         for(let i=0;i<3;i++){
           const f=(560+i*90)*rnd(.94,1.08);
-          playTone({type:'square',f0:f,f1:f*1.12,dur:.065,gain:.035*v,delay:i*.08,q:3,filterType:'bandpass'});
+          playTone({type:'square',f0:f,f1:f*1.12,dur:.07,gain:.045*v,delay:i*.08,q:3,filterType:'bandpass'});
         }
       }else if(kind==='duck'){
-        // بطبطة بطة
         for(let i=0;i<2;i++){
-          playTone({type:'sawtooth',f0:320*rnd(.92,1.06),f1:210,dur:.13,gain:.05*v,delay:i*.15,q:3.5,filterType:'bandpass'});
+          playTone({type:'sawtooth',f0:320*rnd(.92,1.06),f1:210,dur:.14,gain:.06*v,delay:i*.15,q:3.5,filterType:'bandpass'});
         }
       }else if(kind==='bird'){
-        // زقزقة طائر
-        playTone({type:'sine',f0:1350*rnd(.9,1.15),f1:1950,dur:.09,gain:.035*v});
-        playTone({type:'sine',f0:1750,f1:1420,dur:.1,gain:.03*v,delay:.11});
+        playTone({type:'sine',f0:1350*rnd(.9,1.15),f1:1950,dur:.09,gain:.04*v});
+        playTone({type:'sine',f0:1750,f1:1420,dur:.1,gain:.035*v,delay:.11});
       }
     },
     tractorPulse(speedRatio=0){
@@ -272,11 +231,11 @@ const SFX=(()=>{
     },
     actionPing(kind='feed'){
       if(kind==='feed'){
-        playTone({type:'triangle',f0:360,f1:520,dur:.12,gain:.08});
-        playTone({type:'triangle',f0:520,f1:680,dur:.14,gain:.08,delay:.08});
+        playTone({type:'triangle',f0:360,f1:520,dur:.12,gain:.085});
+        playTone({type:'triangle',f0:520,f1:680,dur:.14,gain:.085,delay:.08});
       }else if(kind==='sell'){
-        playTone({type:'sine',f0:587,f1:880,dur:.14,gain:.09});
-        playTone({type:'sine',f0:880,f1:1174,dur:.18,gain:.09,delay:.09});
+        playTone({type:'sine',f0:587,f1:880,dur:.14,gain:.095});
+        playTone({type:'sine',f0:880,f1:1174,dur:.18,gain:.095,delay:.09});
       }else{
         playTone({type:'triangle',f0:280,f1:390,dur:.1,gain:.07});
       }
@@ -405,12 +364,23 @@ const tireT=tex(512,(x,w)=>{
 
 const M=o=>new T.MeshStandardMaterial(o);
 
+// تعريف حظائر مستقلة لكل مجموعة حيوانات
+const PENS={
+  sheep:{x:-30,z:28,w:18,d:16,label:'حظيرة الأغنام'},
+  chicken:{x:-52,z:28,w:14,d:14,label:'حظيرة الدجاج'},
+  duck:{x:-72,z:28,w:14,d:14,label:'حظيرة البط'},
+  alba:{x:-30,z:48,w:16,d:16,label:'حظيرة الألبا'}
+};
+
 function terrainHeight(x,z){
   const dCenter=Math.hypot(x,z);
   const dField=Math.hypot(x-62,z);
-  const dPen=Math.hypot(x+30,z-28);
   const dBarn=Math.hypot(x+48,z+30);
-  if(dCenter<42||dField<44||dPen<20||dBarn<22)return 0;
+  if(dCenter<42||dField<44||dBarn<22)return 0;
+  for(const k in PENS){
+    const p=PENS[k];
+    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)*.85)return 0;
+  }
   const ridge=Math.max(0,(dCenter-110)/260);
   const h1=Math.sin(x*.012)*Math.cos(z*.012)*4.5*Math.min(1,ridge*1.4);
   const h2=Math.sin(x*.035+z*.028)*1.1*Math.min(1,ridge);
@@ -549,8 +519,13 @@ for(let i=0;i<(MOB?95:175);i++){
   const x=rnd(-340,360),z=rnd(-320,320);
   if(x>FX-FS/2-9&&x<FX+FS/2+9&&Math.abs(z)<FS/2+9)continue;
   if(Math.hypot(x+15,z)<36)continue;
-  if(Math.hypot(x+30,z-28)<22)continue;
   if(Math.hypot(x+48,z+30)<22)continue;
+  let nearAnyPen=false;
+  for(const k in PENS){
+    const p=PENS[k];
+    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)+6){nearAnyPen=true;break;}
+  }
+  if(nearAnyPen)continue;
   if(i%2===0)pineTree(x,z,rnd(.95,1.75));
   else leafyTree(x,z,rnd(.9,1.55));
 }
@@ -567,18 +542,6 @@ barn.add(wl,gb,dr);barn.traverse(o=>{o.castShadow=o.receiveShadow=true});barn.po
 const hay=new T.CylinderGeometry(.9,.9,1.2,20),hm=M({color:0xc9a94e,roughness:.95});
 for(let i=0;i<5;i++){const h=new T.Mesh(hay,hm);h.rotation.z=1.57;const hx=-36+i*1.9,hz=-24;h.position.set(hx,terrainHeight(hx,hz)+.9,hz);h.castShadow=true;S.add(h)}
 
-const PX=-30,PZ=28,wm=M({map:woodT('#7a5a3a'),roughness:.92});
-for(let i=0;i<=8;i++)for(const[a,b]of[[-12+i*3,-12],[-12+i*3,12],[-12,-12+i*3],[12,-12+i*3]]){
-  const p=new T.Mesh(new T.BoxGeometry(.25,1.6,.25),wm);
-  const wx=PX+a,wz=PZ+b;
-  p.position.set(wx,terrainHeight(wx,wz)+.8,wz);p.castShadow=true;S.add(p);
-}
-for(const y of[.6,1.2])for(const[w,h,x,z]of[[24,.12,0,-12],[24,.12,0,12],[.12,24,-12,0],[.12,24,12,0]]){
-  const rr=new T.Mesh(new T.BoxGeometry(w==24?24:.12,.12,h==24?24:.12),wm);
-  const rx=PX+x,rz=PZ+z;
-  rr.position.set(rx,terrainHeight(rx,rz)+y,rz);rr.castShadow=true;S.add(rr);
-}
-
 function label(t,y){
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.font='bold 34px sans-serif';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,256,64);
@@ -586,6 +549,50 @@ function label(t,y){
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));
   s.scale.set(4,1,1);s.position.y=y;return s;
 }
+
+// بناء سياج ولافتة لكل حظيرة مستقلة
+const wm=M({map:woodT('#7a5a3a'),roughness:.92});
+function buildPenFence(cfg){
+  const cx=cfg.x,cz=cfg.z,hw=cfg.w*.5,hd=cfg.d*.5;
+  const postsX=Math.max(2,Math.round(cfg.w/3));
+  const postsZ=Math.max(2,Math.round(cfg.d/3));
+  for(let i=0;i<=postsX;i++){
+    const px=-hw+(cfg.w/postsX)*i;
+    for(const pz of[-hd,hd]){
+      const post=new T.Mesh(new T.BoxGeometry(.22,1.45,.22),wm);
+      const wx=cx+px,wz=cz+pz;
+      post.position.set(wx,terrainHeight(wx,wz)+.725,wz);
+      post.castShadow=true;S.add(post);
+    }
+  }
+  for(let j=0;j<=postsZ;j++){
+    const pz=-hd+(cfg.d/postsZ)*j;
+    for(const px of[-hw,hw]){
+      const post=new T.Mesh(new T.BoxGeometry(.22,1.45,.22),wm);
+      const wx=cx+px,wz=cz+pz;
+      post.position.set(wx,terrainHeight(wx,wz)+.725,wz);
+      post.castShadow=true;S.add(post);
+    }
+  }
+  for(const y of[.55,1.1]){
+    for(const zOff of[-hd,hd]){
+      const rail=new T.Mesh(new T.BoxGeometry(cfg.w,.1,.1),wm);
+      const wx=cx,wz=cz+zOff;
+      rail.position.set(wx,terrainHeight(wx,wz)+y,wz);
+      rail.castShadow=true;S.add(rail);
+    }
+    for(const xOff of[-hw,hw]){
+      const rail=new T.Mesh(new T.BoxGeometry(.1,.1,cfg.d),wm);
+      const wx=cx+xOff,wz=cz;
+      rail.position.set(wx,terrainHeight(wx,wz)+y,wz);
+      rail.castShadow=true;S.add(rail);
+    }
+  }
+  const tag=label(cfg.label,2.7);
+  tag.position.set(cx,terrainHeight(cx,cz-hd)+.2,cz-hd);
+  S.add(tag);
+}
+Object.values(PENS).forEach(buildPenFence);
 
 const tractor=new T.Group(),yel=M({color:0xd8ab16,roughness:.28,metalness:.45}),drk=M({color:0x1e1e1e,roughness:.6,metalness:.25}),wheels=[];
 const add=(g,geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
@@ -602,6 +609,10 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
+// نظام حركة مخصص:
+// - حركة اليدين من المرفق إلى الأسفل فقط (الكتف والذراع العلوي ثابتان؛ الساعد/الرسغ/اليد يتحركان للأسفل)
+// - خصوصية حركة الجسم لكل كائن (إنسان / رباعي / طائر)
+// - خصوصية حركة الملابس والردن والسترة
 function buildSpecializedRig(root,species){
   const rig={
     root,
@@ -610,7 +621,7 @@ function buildSpecializedRig(root,species){
     headNodes:[],
     legNodes:[],
     footNodes:[],
-    handNodes:[],
+    forearmHandNodes:[],
     sleeveClothNodes:[],
     coatClothNodes:[],
     meshParts:[],
@@ -624,8 +635,9 @@ function buildSpecializedRig(root,species){
   const reHead=/(head|neck|beak)/i;
   const reFoot=/(foot|feet|ankle|toe|paw|hoof|talon|sole)/i;
   const reLeg=/(leg|thigh|shin|calf|knee|hip|hind)/i;
-  const reHand=/(hand|wrist|palm|finger|thumb|fist)/i;
-  const reSleeve=/(sleeve|cuff|arm|forearm|elbow|shoulder|wing)/i;
+  // مفاصل من المرفق إلى الأسفل فقط (forearm, lower_arm, elbow, hand, wrist, palm, finger)
+  const reLowerArmHand=/(forearm|lower_?arm|elbow|hand|wrist|palm|finger|thumb|fist)/i;
+  const reSleeve=/(sleeve|cuff|wing)/i;
   const reCloth=/(jacket|coat|vest|shirt|robe|cape|scarf|cloth|fabric|skirt|hem|tail)/i;
 
   const seen=new Set();
@@ -646,14 +658,9 @@ function buildSpecializedRig(root,species){
   root.traverse(obj=>{
     const name=(obj.name||'').toLowerCase();
     if(name){
-      if(reHand.test(name))addJoint(rig.handNodes,obj);
+      if(reLowerArmHand.test(name))addJoint(rig.forearmHandNodes,obj);
       else if(reCloth.test(name))addJoint(rig.coatClothNodes,obj);
-      else if(reSleeve.test(name)){
-        addJoint(rig.sleeveClothNodes,obj);
-        if(/^(l|r|left|right)?_?(upper_?arm|forearm|arm|shoulder)/i.test(name)){
-          addJoint(rig.handNodes,obj);
-        }
-      }
+      else if(reSleeve.test(name))addJoint(rig.sleeveClothNodes,obj);
       else if(reFoot.test(name))addJoint(rig.footNodes,obj);
       else if(reLeg.test(name))addJoint(rig.legNodes,obj);
       else if(reHead.test(name))addJoint(rig.headNodes,obj);
@@ -671,16 +678,14 @@ function buildSpecializedRig(root,species){
         const midX=(bb.min.x+bb.max.x)*.5;
         const midZ=(bb.min.z+bb.max.z)*.5;
         const spanX=Math.max(.001,bb.max.x-bb.min.x);
-        const spanZ=Math.max(.001,bb.max.z-bb.min.z);
         const mName=((obj.name||'')+' '+(obj.material&&obj.material.name||'')).toLowerCase();
-        const isExplicitCloth=reCloth.test(mName);
-        const isExplicitSleeve=reSleeve.test(mName);
-        const isExplicitHand=reHand.test(mName);
         rig.meshParts.push({
           posAttr,
           baseArr:new Float32Array(posAttr.array),
-          minY,hSpan,midX,midZ,spanX,spanZ,
-          isExplicitCloth,isExplicitSleeve,isExplicitHand
+          minY,hSpan,midX,midZ,spanX,
+          isExplicitCloth:reCloth.test(mName),
+          isExplicitSleeve:reSleeve.test(mName),
+          isExplicitLowerHand:reLowerArmHand.test(mName)
         });
       }
     }
@@ -697,11 +702,12 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
   const s2=Math.sin(phase*2);
   const smooth=Math.min(1,dt*15);
 
+  // 1) خصوصية حركة الجسم لكل نوع
   if(rig.species==='human'){
-    const lean=k*(isRunning?.16:.08)+Math.sin(timeNow*2.1)*.01*(1-k*.5);
-    const twist=s*k*(isRunning?.13:.08);
-    const sway=c*k*(isRunning?.06:.035);
-    const bob=Math.abs(s)*k*(isRunning?.05:.028);
+    const lean=k*(isRunning?.15:.075)+Math.sin(timeNow*2.1)*.008*(1-k*.5);
+    const twist=s*k*(isRunning?.12:.075);
+    const sway=c*k*(isRunning?.055:.032);
+    const bob=Math.abs(s)*k*(isRunning?.045:.025);
     rig.root.rotation.x+=(rig.baseRotX+lean-rig.root.rotation.x)*smooth;
     rig.root.rotation.y+=(rig.baseRotY+twist-rig.root.rotation.y)*smooth;
     rig.root.rotation.z+=(rig.baseRotZ+sway-rig.root.rotation.z)*smooth;
@@ -722,10 +728,11 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     rig.root.position.y+=(rig.basePosY+bob-rig.root.position.y)*smooth;
   }
 
+  // 2) مفاصل الجسم والقدمين واليدين والملابس
   rig.bodyNodes.forEach((item,i)=>{
     const w=(i+1)/Math.max(1,rig.bodyNodes.length);
-    item.node.rotation.y+=(item.by+(s*k*.12*w)-item.node.rotation.y)*smooth;
-    item.node.rotation.z+=(item.bz+(c*k*.04*w)-item.node.rotation.z)*smooth;
+    item.node.rotation.y+=(item.by+(s*k*.11*w)-item.node.rotation.y)*smooth;
+    item.node.rotation.z+=(item.bz+(c*k*.035*w)-item.node.rotation.z)*smooth;
   });
 
   rig.headNodes.forEach(item=>{
@@ -751,26 +758,30 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
     item.node.position.y+=(item.py+fLift-item.node.position.y)*smooth;
   });
 
-  rig.handNodes.forEach((item,i)=>{
+  // حركة اليدين من المرفق إلى الأسفل فقط (انحناء وحركة من المرفق للأسفل دون تحريك الكتف الأعلى)
+  rig.forearmHandNodes.forEach((item,i)=>{
     const dir=(i%2===0)?-1:1;
-    const armSwing=s*k*(isRunning?.62:.42)*dir;
-    const elbowFlex=(.18+.28*Math.max(0,s*dir))*k;
-    item.node.rotation.x+=(item.bx+armSwing-elbowFlex-item.node.rotation.x)*smooth;
+    const lowerSwing=s*k*(isRunning?.45:.28)*dir;
+    const elbowDrop=(.22+.24*Math.abs(s))*k;
+    item.node.rotation.x+=(item.bx+lowerSwing-elbowDrop-item.node.rotation.x)*smooth;
   });
 
-  const flutter=Math.sin(phase*1.7+timeNow*4.5)*k*.08;
+  // خصوصية حركة الملابس والسترة والردن
+  const flutter=Math.sin(phase*1.7+timeNow*4.5)*k*.07;
   rig.coatClothNodes.forEach((item,i)=>{
     const dir=(i%2===0)?1:-1;
-    item.node.rotation.x+=(item.bx+(flutter*dir+k*.05)-item.node.rotation.x)*smooth;
-    item.node.rotation.z+=(item.bz+(c*k*.06*dir)-item.node.rotation.z)*smooth;
+    item.node.rotation.x+=(item.bx+(flutter*dir+k*.04)-item.node.rotation.x)*smooth;
+    item.node.rotation.z+=(item.bz+(c*k*.05*dir)-item.node.rotation.z)*smooth;
   });
 
   rig.sleeveClothNodes.forEach((item,i)=>{
     const dir=(i%2===0)?-1:1;
-    item.node.rotation.x+=(item.bx+(s*k*.28*dir+flutter*.6)-item.node.rotation.x)*smooth;
+    item.node.rotation.x+=(item.bx+(s*k*.22*dir+flutter*.5)-item.node.rotation.x)*smooth;
     item.node.rotation.z+=(item.bz+(flutter*dir)-item.node.rotation.z)*smooth;
   });
 
+  // 3) حركة الرؤوس للنماذج المدمجة:
+  // في الإنسان: اليدين تتحرك فقط من المرفق للأسفل (الجزء السفلي من الذراع/اليد، relY < .52 في نطاق الذراع الجانبي)، بينما الكتف والذراع العلوي ثابتان
   if(rig.meshParts.length){
     for(const mp of rig.meshParts){
       const arr=mp.posAttr.array;
@@ -778,8 +789,8 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
       const hSpan=mp.hSpan,minY=mp.minY,midX=mp.midX,midZ=mp.midZ,spanX=mp.spanX;
       const stepZ=k*(isRunning?.24:.15)*hSpan;
       const stepY=k*(isRunning?.1:.062)*hSpan;
-      const handSwingZ=k*(isRunning?.18:.12)*hSpan;
-      const clothFlutter=Math.sin(phase*1.8+timeNow*5)*k*.035*hSpan;
+      const handSwingZ=k*(isRunning?.15:.095)*hSpan;
+      const clothFlutter=Math.sin(phase*1.8+timeNow*5)*k*.03*hSpan;
 
       for(let i=0;i<arr.length;i+=3){
         const bx=base[i],by=base[i+1],bz=base[i+2];
@@ -788,8 +799,9 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
         const distFromCenterX=Math.abs(bx-midX);
 
         if(rig.species==='human'){
-          const isHandZone=mp.isExplicitHand||(relY>=.36&&relY<=.66&&distFromCenterX>spanX*.24);
-          const isClothZone=mp.isExplicitCloth||mp.isExplicitSleeve||(relY>=.44&&relY<=.74&&distFromCenterX>spanX*.16&&distFromCenterX<=spanX*.24);
+          // اليدين من المرفق إلى الأسفل فقط (الجزء السفلي للذراع/الكف، مع تثبيت الجزء العلوي للكتف/الذراع)
+          const isLowerHandZone=mp.isExplicitLowerHand||(relY>=.34&&relY<=.52&&distFromCenterX>spanX*.23);
+          const isClothZone=mp.isExplicitCloth||mp.isExplicitSleeve||(relY>=.46&&relY<=.72&&distFromCenterX>spanX*.16&&distFromCenterX<=spanX*.23);
 
           if(relY<.45){
             const legW=Math.pow(1-(relY/.45),1.3);
@@ -797,21 +809,23 @@ function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
             arr[i]=bx;
             arr[i+1]=by+Math.max(0,Math.cos(lPhase))*stepY*legW;
             arr[i+2]=bz+Math.sin(lPhase)*stepZ*legW;
-          }else if(isHandZone){
+          }else if(isLowerHandZone){
+            // وزن يتزايد كلما نزلنا من المرفق نحو اليد/الأسفل فقط
+            const downW=cl((.52-relY)/.18,.15,1);
             const hPhase=phase+(side>0?Math.PI:0);
             arr[i]=bx;
-            arr[i+1]=by+Math.max(0,Math.sin(hPhase))*stepY*.35;
-            arr[i+2]=bz+Math.sin(hPhase)*handSwingZ+k*.02*hSpan;
+            arr[i+1]=by-Math.abs(Math.sin(hPhase))*stepY*.25*downW;
+            arr[i+2]=bz+Math.sin(hPhase)*handSwingZ*downW;
           }else if(isClothZone){
             const cPhase=phase*1.3+(side>0?0:Math.PI);
-            arr[i]=bx+Math.sin(cPhase)*clothFlutter*.5;
-            arr[i+1]=by+Math.cos(cPhase)*clothFlutter*.3;
-            arr[i+2]=bz+Math.sin(cPhase)*clothFlutter;
+            arr[i]=bx+Math.sin(cPhase)*clothFlutter*.45;
+            arr[i+1]=by+Math.cos(cPhase)*clothFlutter*.25;
+            arr[i+2]=bz+Math.sin(cPhase)*clothFlutter*.8;
           }else{
             const tW=cl((relY-.45)/.55,0,1);
-            arr[i]=bx+c*k*.018*hSpan*tW;
+            arr[i]=bx+c*k*.015*hSpan*tW;
             arr[i+1]=by;
-            arr[i+2]=bz+k*.03*hSpan*tW;
+            arr[i+2]=bz+k*.025*hSpan*tW;
           }
         }else if(rig.species==='quad'){
           const isFront=(bz>=midZ)?1:-1;
@@ -950,26 +964,36 @@ spawn(F.suv,1.7,1,w=>{
 },true,'quad');
 
 const animals=[];
-const mk=(cx,cz,r,sp,species,bobAmp=.02)=>(w,_,rig,clipPack)=>{
-  const sx=cx+rnd(-r,r),sz=cz+rnd(-r,r);
-  w.position.set(sx,terrainHeight(sx,sz),sz);
+function pickPenSpot(penCfg){
+  const rx=Math.max(1.2,penCfg.w*.5-1.6);
+  const rz=Math.max(1.2,penCfg.d*.5-1.6);
+  return {
+    x:cl(penCfg.x+rnd(-rx,rx),penCfg.x-rx,penCfg.x+rx),
+    z:cl(penCfg.z+rnd(-rz,rz),penCfg.z-rz,penCfg.z+rz)
+  };
+}
+
+const mkPen=(penCfg,sp,species,bobAmp=.02)=>(w,_,rig,clipPack)=>{
+  const p0=pickPenSpot(penCfg);
+  const t0=pickPenSpot(penCfg);
+  w.position.set(p0.x,terrainHeight(p0.x,p0.z),p0.z);
   animals.push({
     o:w,rig,clipPack,species,bobAmp,
-    tx:sx,tz:sz,sp,cx,cz,r,
-    wait:rnd(.5,2.2),stride:rnd(0,6.28),stepTick:0,
+    pen:penCfg,
+    tx:t0.x,tz:t0.z,sp,
+    wait:rnd(.5,2.2),stride:rnd(0,6.28),
     voiceTimer:rnd(1.5,5.5),moving:false
   });
 };
 
-spawn(F.sheep,1.0,6,mk(PX,PZ,9,.85,'quad',.018),false,'quad');
-spawn(F.chicken,.55,5,mk(PX,PZ,9,1.15,'bird2',.024),false,'bird2');
-spawn(F.duck,.48,3,mk(PX,PZ,9,.8,'bird2',.02),false,'bird2');
-spawn(F.alba,1.25,1,mk(PX,PZ,8,.72,'quad',.018),false,'quad');
+spawn(F.sheep,1.0,6,mkPen(PENS.sheep,.85,'quad',.018),false,'quad');
+spawn(F.chicken,.55,5,mkPen(PENS.chicken,1.15,'bird2',.024),false,'bird2');
+spawn(F.duck,.48,3,mkPen(PENS.duck,.8,'bird2',.02),false,'bird2');
+spawn(F.alba,1.25,2,mkPen(PENS.alba,.72,'quad',.018),false,'quad');
 
 let bird,plane,birdVoiceTimer=3;
 spawn(F.bird,1.2,1,w=>bird=w,true,'bird2');
 spawn(F.plane,7,1,w=>plane=w,true,'quad');
-const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,terrainHeight(PX,PZ-12),PZ-12);S.add(pen);
 
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
 const MS=[
@@ -977,7 +1001,7 @@ const MS=[
   ['اركب الجرار','اقترب من الجرار واضغط «اركب»'],
   ['احرث الحقل','قُد الجرار فوق الحقل'],
   ['ازرع القمح','قُد فوق الأرض المحروثة'],
-  ['أطعم الحيوانات','انزل من الجرار، اقترب من الحظيرة واضغط «أطعم» ثلاث مرات'],
+  ['أطعم الحيوانات','انزل من الجرار، اقترب من الحظائر واضغط «أطعم» ثلاث مرات'],
   ['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],
   ['احصد المحصول','اركب الجرار واحصد القمح الناضج'],
   ['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط «بِع»'],
@@ -987,7 +1011,7 @@ const SAY=[
   'والتر: أهلاً بك! قبل أن نزرع، يجب أن نحرث الأرض. اركب الجرار.',
   'والتر: ممتاز! اذهب للحقل الأصفر وابدأ بالحراثة.',
   'والتر: التربة جاهزة! الآن ازرع البذور.',
-  'والتر: رائع! لا تنس إطعام الحيوانات في الحظيرة.',
+  'والتر: رائع! لا تنس إطعام الحيوانات في الحظائر.',
   'والتر: أحسنت، الحيوانات سعيدة. الآن ننتظر نضج القمح.',
   'والتر: القمح نضج! اركب الجرار واحصد.',
   'والتر: محصول ممتاز! بعه للتاجر.',
@@ -1018,7 +1042,14 @@ function interact(){
   else if(G.m==7&&G.wheat>0){G.money+=G.wheat*4;G.wheat=0;G.sold=true;SFX.actionPing('sell');say('التاجر: صفقة رائعة! تفضّل أموالك.','merchant')}
   else say('التاجر: أحضر لي المحصول أولاً.','merchant')
 }
-const nearPen=()=>G.mode=='foot'&&Math.hypot(player.position.x-PX,player.position.z-PZ)<16;
+function nearPen(){
+  if(G.mode!=='foot')return false;
+  for(const k in PENS){
+    const p=PENS[k];
+    if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<Math.max(p.w,p.d)*.9+5)return true;
+  }
+  return false;
+}
 function feed(){if(nearPen()){G.fed++;SFX.actionPing('feed');say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)','walter')}}
 
 let h=1,tv=0,cy=0,pt=.28,RUN=false;
@@ -1082,7 +1113,7 @@ function work(){
   if(ch)wd=1;
 }
 
-let wd=0,wt=0,walkStride=0,walterStride=0,playerStepTick=0,walterStepTick=0,tractorSoundTimer=0;
+let wd=0,wt=0,walkStride=0,walterStride=0,tractorSoundTimer=0;
 const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const ck=new T.Clock();
 const camLookTarget=new T.Vector3();
@@ -1144,14 +1175,7 @@ function loop(){
       player.position.y=terrainHeight(player.position.x,player.position.z);
 
       if(moving){
-        const prevStep=Math.floor(playerStepTick/Math.PI);
         walkStride+=dt*(run?10.5:6.8)*(.6+.4*moveMag);
-        playerStepTick+=dt*(run?10.5:6.8)*(.6+.4*moveMag);
-        const curStep=Math.floor(playerStepTick/Math.PI);
-        if(curStep!==prevStep){
-          const onField=Math.abs(player.position.x-FX)<FS*.5&&Math.abs(player.position.z-FZ)<FS*.5;
-          SFX.step(moveMag,run,onField);
-        }
       }
       if(playerClipPack){
         playerClipPack.actions.forEach(a=>{a.timeScale=moving?(run?1.35:.95):.15;});
@@ -1164,38 +1188,36 @@ function loop(){
     if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
 
     for(const a of animals){
+      const rx=Math.max(1.2,a.pen.w*.5-1.4);
+      const rz=Math.max(1.2,a.pen.d*.5-1.4);
       const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
       const dToPlayer=Math.hypot(a.o.position.x-pos().x,a.o.position.z-pos().z);
-      const att=cl(1-dToPlayer/26,0,1);
+      const att=cl(1-dToPlayer/28,0,1);
 
       if(d<.35){
         a.moving=false;
         a.wait-=dt;
         if(a.wait<=0){
           a.wait=rnd(1.5,4.2);
-          a.tx=a.cx+rnd(-a.r,a.r);
-          a.tz=a.cz+rnd(-a.r,a.r);
+          const nxt=pickPenSpot(a.pen);
+          a.tx=nxt.x;a.tz=nxt.z;
         }
       }else{
         a.moving=true;
         const vx=dx/d,vz=dz/d;
-        a.o.position.x+=vx*a.sp*dt;
-        a.o.position.z+=vz*a.sp*dt;
+        const nx=cl(a.o.position.x+vx*a.sp*dt,a.pen.x-rx,a.pen.x+rx);
+        const nz=cl(a.o.position.z+vz*a.sp*dt,a.pen.z-rz,a.pen.z+rz);
+        a.o.position.x=nx;
+        a.o.position.z=nz;
         const desiredYaw=Math.atan2(vx,vz);
         a.o.rotation.y+=ang(a.o.rotation.y,desiredYaw)*Math.min(1,dt*4.5);
-        const sDelta=dt*(a.species==='quad'?a.sp*6.8:a.sp*9.0);
-        const prevAStep=Math.floor(a.stepTick/Math.PI);
-        a.stride+=sDelta;
-        a.stepTick+=sDelta;
-        if(Math.floor(a.stepTick/Math.PI)!==prevAStep&&att>.1){
-          SFX.step(att*.35,false,true);
-        }
+        a.stride+=dt*(a.species==='quad'?a.sp*6.8:a.sp*9.0);
       }
 
       a.voiceTimer-=dt;
       if(a.voiceTimer<=0){
-        a.voiceTimer=rnd(3.2,8.5);
-        if(att>.12)SFX.animalVoice(a.species,att);
+        a.voiceTimer=rnd(3.2,8.0);
+        if(att>.1)SFX.animalVoice(a.species,att);
       }
 
       if(a.clipPack){
@@ -1216,12 +1238,7 @@ function loop(){
       if(wMoving){
         walter.position.x+=(wx/wDist)*1.45*dt;
         walter.position.z+=(wz/wDist)*1.45*dt;
-        const prevWStep=Math.floor(walterStepTick/Math.PI);
         walterStride+=dt*6.4;
-        walterStepTick+=dt*6.4;
-        if(Math.floor(walterStepTick/Math.PI)!==prevWStep){
-          SFX.step(cl(1-wDist/22,0,1)*.55,false,false);
-        }
       }
       if(walterClipPack){
         walterClipPack.actions.forEach(act=>{act.timeScale=wMoving?1:.15;});
