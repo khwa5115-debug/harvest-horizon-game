@@ -31,7 +31,8 @@ canvas{display:block;touch-action:none}
 </div>
 <div id="ov"><h1>🌾 مزرعة والتر</h1>
 <div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: جويستك الاتجاهات والكاميرا (والرأس والقدمان يتبعان الحركة)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
-<button id="go" disabled>جارٍ تحميل النماذج...</button></div>
+<div id="loadInfo" style="font-size:13px;opacity:.85">جاهز للبدء — النماذج تُحمّل في الخلفية</div>
+<button id="go">ابدأ اللعب</button></div>
 <div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -44,25 +45,25 @@ const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/tou
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-/* ====== أسماء ملفات النماذج (مضمّن ملف glTF المرفق + أسماء حيوانات من عندي) ====== */
+/* ====== أسماء ملفات النماذج المطابقة للمستودع مع بدائل تلقائية ====== */
 const F={
-  farmer:'farmer_1.glb',
-  boy:'anime-style-boy-character.glb',
-  suv:'blue-crossover-suv.glb',
-  sheep:'dorper-sheep.glb',
-  chicken:'دجاجه.glb',
-  duck:'بطة.glb',
-  bird:'طير.glb',
-  plane:'طياره.glb',
-  alba:'البا.glb',
-  gltfModel:'glTF.glb',
-  cow:'cow_farm.glb',
-  horse:'horse_farm.glb',
-  pig:'pig_farm.glb',
-  goat:'goat_farm.glb'
+  farmer:['farmer.glb','farmer_1.glb'],
+  boy:['anime-style-boy-character.glb'],
+  suv:['blue-crossover-suv.glb'],
+  sheep:['dorper-sheep.glb'],
+  chicken:['دجاجه.glb'],
+  duck:['بطة.glb'],
+  bird:['طير.glb'],
+  plane:['طياره.glb'],
+  alba:['البا.glb'],
+  gltfModel:['glTF.glb'],
+  cow:['cow_farm.glb'],
+  horse:['horse_farm.glb'],
+  pig:['pig_farm.glb'],
+  goat:['goat_farm.glb']
 };
-const FACE=0;        // اتجاه باقي النماذج (غيّره إلى Math.PI إذا كانت تنظر للخلف)
-const FARMER_FACE=0; // اتجاه المزارع (غيّره إلى Math.PI إذا كان ينظر للخلف)
+const FACE=0;
+const FARMER_FACE=0;
 
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.5;
@@ -76,7 +77,6 @@ const dl=new T.DirectionalLight(0xfff0d8,3.2);dl.castShadow=true;dl.shadow.mapSi
 Object.assign(dl.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:400});S.add(dl,dl.target);
 S.add(new T.HemisphereLight(0xbcd8ff,0x4a5a30,1.3));
 
-/* ====== خامات إجرائية ====== */
 function tex(w,draw,rep){const c=document.createElement('canvas');c.width=c.height=w;draw(c.getContext('2d'),w);
 const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 const grassT=tex(512,(x,w)=>{x.fillStyle='#4d7a2a';x.fillRect(0,0,w,w);for(let i=0;i<16000;i++){x.strokeStyle=`rgb(${rnd(40,100)|0},${rnd(95,175)|0},${rnd(20,55)|0})`;x.lineWidth=rnd(1,2.5);const a=rnd(0,w),b=rnd(0,w);x.beginPath();x.moveTo(a,b);x.lineTo(a+rnd(-4,4),b-rnd(6,16));x.stroke()}},130);
@@ -87,12 +87,10 @@ const woodT=(col)=>tex(256,(x,w)=>{x.fillStyle=col;x.fillRect(0,0,w,w);for(let i
 const tireT=tex(128,(x,w)=>{x.fillStyle='#161616';x.fillRect(0,0,w,w);x.fillStyle='#2b2b2b';for(let i=0;i<16;i++)x.fillRect(i*8,0,4,w)},4);
 const M=(o)=>new T.MeshStandardMaterial(o);
 
-/* ====== الأرض والتلال ====== */
 const ground=new T.Mesh(new T.PlaneGeometry(1200,1200),M({map:grassT,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
 for(let i=0;i<28;i++){const a=i/28*Math.PI*2,h=new T.Mesh(new T.SphereGeometry(rnd(70,130),24,16),M({color:new T.Color().setHSL(.27,.4,rnd(.2,.3)),roughness:1}));h.scale.y=rnd(.4,.8);h.position.set(Math.cos(a)*520,-15,Math.sin(a)*520);S.add(h)}
 const road=new T.Mesh(new T.PlaneGeometry(80,6),M({map:gravelT,roughness:1}));road.rotation.x=-Math.PI/2;road.position.set(-12,.03,-4);road.receiveShadow=true;S.add(road);
 
-/* ====== الحقل ====== */
 const FX=62,FZ=0,FS=72,N=24,CS=FS/N,CP=32,TOT=N*N;
 const fc=document.createElement('canvas');fc.width=fc.height=N*CP;const fx=fc.getContext('2d');
 const fT=new T.CanvasTexture(fc);fT.colorSpace=T.SRGBColorSpace;fT.anisotropy=8;
@@ -112,7 +110,6 @@ dm.position.set(p[0],.05,p[1]);dm.scale.set(1+g*.3,h,1+g*.3);dm.rotation.set(p[2
 W.instanceMatrix.needsUpdate=true;W.instanceColor.needsUpdate=true}
 updW();
 
-/* ====== عشب (خصل) ====== */
 {const pos=[];for(let b=0;b<7;b++){const a=rnd(0,6.28),r=rnd(0,.25),x=Math.cos(a)*r,z=Math.sin(a)*r,h=rnd(.35,.8),l=rnd(-.2,.2),w=.035;
 pos.push(x-w,0,z,x+w,0,z,x+l,h,z+rnd(-.1,.1))}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
@@ -121,7 +118,6 @@ while(k<n){const x=rnd(-140,200),z=rnd(-140,140);if(Math.abs(x-FX)<FS/2+2&&Math.
 d.position.set(x,0,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(rnd(.8,1.5));d.updateMatrix();G.setMatrixAt(k,d.matrix);G.setColorAt(k++,c.setHSL(rnd(.2,.29),rnd(.45,.65),rnd(.2,.38)))}
 G.receiveShadow=true;S.add(G)}
 
-/* ====== أشجار ====== */
 const lm=[0x66aa44,0x558833,0x77b050].map(c=>M({map:leafT,color:c,roughness:.9})),bm=M({map:barkT,roughness:1});
 function tree(x,z,s){const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(.25*s,.45*s,5*s,8),bm);t.position.y=2.5*s;t.castShadow=true;g.add(t);
 for(let k=0;k<6;k++){const geo=new T.IcosahedronGeometry(rnd(2,3.2)*s,MOB?1:2),p=geo.attributes.position;
@@ -130,7 +126,6 @@ const m=new T.Mesh(geo,lm[k%3]);m.position.set(rnd(-1.8,1.8)*s,(5+rnd(0,2.8))*s,
 g.position.set(x,0,z);S.add(g)}
 for(let i=0;i<(MOB?60:110);i++){const x=rnd(-220,260),z=rnd(-220,220);if(x>FX-FS/2-8&&x<FX+FS/2+8&&Math.abs(z)<FS/2+8)continue;if(Math.hypot(x+15,z)<38)continue;if(Math.hypot(x+30,z-25)<22)continue;tree(x,z,rnd(.9,1.6))}
 
-/* ====== مبانٍ وسياج ====== */
 const red=woodT('#8e2b22'),barn=new T.Group();
 const wl=new T.Mesh(new T.BoxGeometry(20,7,14),M({map:red,roughness:.9}));wl.position.y=3.5;
 const sh=new T.Shape();sh.moveTo(-10,0);sh.lineTo(10,0);sh.lineTo(0,4.5);
@@ -148,7 +143,6 @@ const rr=new T.Mesh(new T.BoxGeometry(w==24?24:.12,.12,h==24?24:.12),wm);rr.posi
 function label(t,y){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px sans-serif';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.textAlign='center';x.fillText(t,128,44);
 const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));s.scale.set(4,1,1);s.position.y=y;return s}
 
-/* ====== الجرار ====== */
 const tractor=new T.Group(),yel=M({color:0xe0b018,roughness:.35,metalness:.3}),drk=M({color:0x222222,roughness:.6}),wheels=[];
 const add=(g,geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
 add(tractor,new T.BoxGeometry(1.2,.5,3.8),drk,0,1,0);add(tractor,new T.BoxGeometry(1.3,.95,1.9),yel,0,1.55,1.2);
@@ -160,19 +154,15 @@ const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.5
 tractor.position.set(10,0,-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
 /* ====== تحميل النماذج والحركة التشريحية حسب نوع الجسم ====== */
-const LM=new T.LoadingManager();
-let gameReady=false;
-function unlockStart(){
-  if(gameReady)return;
-  gameReady=true;
-  $('go').disabled=false;
-  $('go').textContent='ابدأ اللعب';
+const L=new GLTFLoader(),mixers=[];
+let totalModels=0,doneModels=0;
+function updateLoadInfo(){
+  const info=$('loadInfo');
+  if(!info)return;
+  info.textContent=doneModels>=totalModels
+    ?`اكتمل فحص ${totalModels} نماذج`
+    :`جارٍ تحميل النماذج في الخلفية (${doneModels}/${totalModels})...`;
 }
-LM.onLoad=unlockStart;
-LM.onError=()=>setTimeout(unlockStart,1500);
-setTimeout(unlockStart,6000);
-
-const L=new GLTFLoader(LM),mixers=[];
 
 function cloneMatForRig(mesh){
   if(!mesh.material)return null;
@@ -181,7 +171,6 @@ function cloneMatForRig(mesh){
   return Array.isArray(mesh.material)?mesh.material:[mesh.material];
 }
 
-// تحريك الرأس والقدمين/الأطراف/الجسم بالـ Shader للنماذج ذات الشبكة المدمجة
 function applyMotionShader(root,opts){
   const uYaw={value:0},uWalk={value:0},uPhase={value:0},uTurn={value:0};
   const hStart=(opts.headStart??.82).toFixed(5),hEnd=(opts.headEnd??.87).toFixed(5);
@@ -248,25 +237,44 @@ transformed.y+=sin(uPhase*2.0)*${bodyPitch}*uWalk;`);
   return {uYaw,uWalk,uPhase,uTurn};
 }
 
-function loadModel(file,h,cb,fb,useMax,face){
+function loadModel(candidates,h,cb,fb,useMax,face){
+  const list=Array.isArray(candidates)?candidates:[candidates];
+  totalModels++;
+  updateLoadInfo();
+  let settled=false;
+  const finish=(w,anim)=>{
+    if(settled)return;
+    settled=true;
+    doneModels++;
+    updateLoadInfo();
+    cb(w,anim);
+  };
   const fallback=()=>{
     const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));
-    m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);cb(w,[]);
+    m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);finish(w,[]);
   };
-  L.load(encodeURI(file),g=>{
+  const guard=setTimeout(fallback,6000);
+  function tryIdx(idx){
+    if(settled||idx>=list.length){clearTimeout(guard);fallback();return;}
     try{
-      const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
-      o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));
-      b.setFromObject(o);
-      const c=b.getCenter(new T.Vector3());
-      o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
-      o.rotation.y=face??FACE;
-      o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material?.map)m.material.map.anisotropy=8}});
-      const w=new T.Group();w.add(o);cb(w,g.animations||[]);
-    }catch(err){
-      fallback();
-    }
-  },undefined,fallback);
+      L.load(encodeURI(list[idx]),g=>{
+        if(settled)return;
+        clearTimeout(guard);
+        try{
+          const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
+          const denom=Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001);
+          o.scale.setScalar(h/denom);
+          b.setFromObject(o);
+          const c=b.getCenter(new T.Vector3());
+          o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
+          o.rotation.y=face??FACE;
+          o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material?.map)m.material.map.anisotropy=8}});
+          const w=new T.Group();w.add(o);finish(w,g.animations||[]);
+        }catch(e){tryIdx(idx+1)}
+      },undefined,()=>tryIdx(idx+1));
+    }catch(e){tryIdx(idx+1)}
+  }
+  tryIdx(0);
 }
 
 function spawn(file,h,n,fn,fb,mx,rigOpts){
@@ -284,7 +292,6 @@ function spawn(file,h,n,fn,fb,mx,rigOpts){
   },fb,mx);
 }
 
-/* ====== المزارع + والتر + التاجر + النموذج glTF + الحيوانات والطيور والطائرة ====== */
 const player=new T.Group();S.add(player);player.position.set(0,0,0);
 let pm,playerRig;
 loadModel(F.farmer,1.8,w=>{
@@ -304,16 +311,6 @@ spawn(F.suv,1.7,1,w=>{
   suv=w;w.position.set(-18,0,-12);w.rotation.y=.4;w.add(label('التاجر',3));
 },0x2244aa,true);
 
-// تضمين نموذج glTF المرفق في المزرعة مع حركة تفاعلية
-spawn(F.gltfModel,1.8,1,(w,_,rig)=>{
-  w.position.set(4,0,-5);w.add(label('نموذج glTF',2.5));
-  animals.push({
-    o:w,rig,kind:'biped',legAmp:.35,bodyBob:.025,bodyRoll:.025,
-    tx:4,tz:-5,sp:.7,cx:4,cz:-5,r:3,
-    wait:1,phase:0,moving:false,headYaw:0
-  });
-},0x5588aa,false,{kind:'biped',headStart:.78,headEnd:.88,legMax:.45,legAmp:.35,bodyBob:.025,bodyRoll:.025});
-
 const animals=[];
 const mk=(cx,cz,r,sp,kind,legAmp=.42,bodyBob=.03,bodyRoll=.035)=>(w,_,rig)=>{
   w.position.set(cx+rnd(-r,r),0,cz+rnd(-r,r));
@@ -324,13 +321,21 @@ const mk=(cx,cz,r,sp,kind,legAmp=.42,bodyBob=.03,bodyRoll=.035)=>(w,_,rig)=>{
   });
 };
 
+spawn(F.gltfModel,1.8,1,(w,_,rig)=>{
+  w.position.set(4,0,-5);w.add(label('نموذج glTF',2.5));
+  animals.push({
+    o:w,rig,kind:'biped',legAmp:.35,bodyBob:.025,bodyRoll:.025,
+    tx:4,tz:-5,sp:.7,cx:4,cz:-5,r:3,
+    wait:1,phase:0,moving:false,headYaw:0
+  });
+},0x5588aa,false,{kind:'biped',headStart:.78,headEnd:.88,legMax:.45,legAmp:.35,bodyBob:.025,bodyRoll:.025});
+
 const PX=-30,PZ=28;
 spawn(F.sheep,1.0,5,mk(PX,PZ,9,.9,'quad',.44,.03,.04),0xeeeeee,false,{kind:'quad',legMax:.42,legAmp:.44,bodyBob:.03,bodyRoll:.04});
 spawn(F.chicken,.55,5,mk(PX,PZ,9,1.25,'biped',.52,.045,.05),0xdd8844,false,{kind:'biped',headStart:.72,headEnd:.85,legMax:.22,legAmp:.52,bodyBob:.045,bodyRoll:.05});
 spawn(F.duck,.48,3,mk(PX,PZ,9,.85,'biped',.46,.035,.06),0xeedd55,false,{kind:'biped',headStart:.70,headEnd:.84,legMax:.20,legAmp:.46,bodyBob:.035,bodyRoll:.06});
 spawn(F.alba,1.25,1,mk(PX,PZ,8,.75,'quad',.38,.025,.035),0xaa7755,false,{kind:'quad',legMax:.48,legAmp:.38,bodyBob:.025,bodyRoll:.035});
 
-// حيوانات إضافية بأسماء من عندي (cow_farm.glb, horse_farm.glb, pig_farm.glb, goat_farm.glb)
 spawn(F.cow,1.55,3,mk(PX-4,PZ-2,8,.65,'quad',.34,.025,.03),0xd8d8d8,false,{kind:'quad',legMax:.55,legAmp:.34,bodyBob:.025,bodyRoll:.03});
 spawn(F.horse,1.75,2,mk(PX+5,PZ-3,8,1.35,'quad',.52,.045,.035),0x7a4b2a,false,{kind:'quad',legMax:.62,legAmp:.52,bodyBob:.045,bodyRoll:.035});
 spawn(F.pig,.72,3,mk(PX+2,PZ+4,7,.75,'quad',.40,.03,.045),0xf0a6b0,false,{kind:'quad',legMax:.32,legAmp:.40,bodyBob:.03,bodyRoll:.045});
@@ -341,7 +346,6 @@ spawn(F.bird,1.2,1,w=>bird=w,0x444444,true);
 spawn(F.plane,7,1,w=>plane=w,0xcccccc,true);
 const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,0,PZ-12);S.add(pen);
 
-/* ====== اللعبة ====== */
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
 const MS=[
   ['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],
@@ -387,7 +391,6 @@ function feed(){if(nearPen()){G.fed++;say('🌾 تم إطعام الحيوانا
 
 let h=1,tv=0,cy=0,pt=.3,RUN=false;
 
-/* ====== عصي التحكم باللمس (اليسار: مشي/قيادة، اليمين: جويستك الاتجاهات والكاميرا) ====== */
 function stick(id){
   const el=$(id),kn=el.querySelector('.kn'),s={x:0,y:0,id:null};
   function mv(e){
