@@ -128,7 +128,6 @@ const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/tou
 if(!MOB)$('ctl').style.display='none';
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 
-// ملفات النماذج الموجودة فعلاً فقط (بدون أي مجسمات بديلة)
 const F={
   farmer:['farmer.glb','farmer_1.glb'],
   boy:['anime-style-boy-character.glb'],
@@ -176,7 +175,6 @@ Object.assign(dl.shadow.camera,{left:-90,right:90,top:90,bottom:-90,far:480});
 S.add(dl,dl.target);
 S.add(new T.HemisphereLight(0xc9e1ff,0x4a632b,1.5));
 
-// خامات عالية الدقة (4K-grade procedural detail)
 const TEX_RES=MOB?1024:2048;
 function tex(w,draw,rep){
   const c=document.createElement('canvas');c.width=c.height=w;
@@ -448,22 +446,184 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-// استخراج عظام/مفاصل الأرجل والقدمين والأذرع الحقيقية من النموذج بدون إضافة أجزاء وهمية أو مجسمات بديلة
-function extractLimbNodes(root){
-  const legs=[];
-  const arms=[];
-  const legRe=/(leg|foot|feet|shin|thigh|calf|paw|hoof|hind|front_leg|back_leg)/i;
-  const armRe=/(arm|hand|forearm|shoulder|wing)/i;
+// بناء نظام حركة بيوميكانيكي واقعي للجسم واليدين والقدمين لأي نموذج
+function buildBiomechanicsRig(root,kind){
+  const rig={
+    kind:kind||'human',
+    spine:[],
+    head:[],
+    upperLegs:[],
+    lowerLegs:[],
+    feet:[],
+    upperArms:[],
+    lowerArms:[],
+    subParts:[]
+  };
+
+  const reSpine=/(spine|hips|pelvis|torso|chest|waist|body)/i;
+  const reHead=/(head|neck)/i;
+  const reUpperLeg=/(upleg|thigh|upper_?leg|hip_?leg|front_?thigh|hind_?thigh)/i;
+  const reLowerLeg=/(leg|shin|calf|lower_?leg|knee)/i;
+  const reFoot=/(foot|feet|ankle|toe|paw|hoof)/i;
+  const reUpperArm=/(upperarm|upper_?arm|shoulder|wing_?base)/i;
+  const reLowerArm=/(forearm|lower_?arm|arm|hand|elbow|wing)/i;
+
+  const seen=new Set();
+  const pushNode=(arr,obj)=>{
+    if(!obj||seen.has(obj))return;
+    seen.add(obj);
+    arr.push({
+      node:obj,
+      bx:obj.rotation.x,
+      by:obj.rotation.y,
+      bz:obj.rotation.z,
+      px:obj.position.x,
+      py:obj.position.y,
+      pz:obj.position.z
+    });
+  };
+
   root.traverse(obj=>{
     const name=(obj.name||'').toLowerCase();
     if(!name)return;
-    if(legRe.test(name)){
-      legs.push({node:obj,baseX:obj.rotation.x,baseY:obj.rotation.y,baseZ:obj.rotation.z});
-    }else if(armRe.test(name)){
-      arms.push({node:obj,baseX:obj.rotation.x,baseY:obj.rotation.y,baseZ:obj.rotation.z});
+    if(reFoot.test(name))pushNode(rig.feet,obj);
+    else if(reUpperLeg.test(name))pushNode(rig.upperLegs,obj);
+    else if(reLowerLeg.test(name)&&!reUpperLeg.test(name))pushNode(rig.lowerLegs,obj);
+    else if(reUpperArm.test(name))pushNode(rig.upperArms,obj);
+    else if(reLowerArm.test(name)&&!reUpperArm.test(name))pushNode(rig.lowerArms,obj);
+    else if(reHead.test(name))pushNode(rig.head,obj);
+    else if(reSpine.test(name))pushNode(rig.spine,obj);
+  });
+
+  // إذا كان النموذج مكوناً من أجزاء فرعية غير مسمّاة بالعظام، نوزعها حسب ارتفاعها وجانبها
+  const hasAnyJoint=rig.upperLegs.length||rig.lowerLegs.length||rig.feet.length||rig.upperArms.length||rig.lowerArms.length;
+  if(!hasAnyJoint){
+    const box=new T.Box3().setFromObject(root);
+    const minY=box.min.y,hSpan=Math.max(.001,box.max.y-box.min.y);
+    const c=box.getCenter(new T.Vector3());
+    root.traverse(obj=>{
+      if(obj.isMesh){
+        const mb=new T.Box3().setFromObject(obj);
+        const mc=mb.getCenter(new T.Vector3());
+        const relY=(mc.y-minY)/hSpan;
+        const sideX=mc.x-c.x;
+        let role='torso';
+        if(rig.kind==='human'){
+          if(relY<.46)role='leg';
+          else if(relY>.78)role='head';
+          else if(Math.abs(sideX)>(box.max.x-box.min.x)*.24)role='arm';
+        }else if(rig.kind==='quad'){
+          if(relY<.42)role='leg';
+          else if(relY>.72&&(mc.z-c.z)>(box.max.z-box.min.z)*.18)role='head';
+        }else if(rig.kind==='biped'){
+          if(relY<.38)role='leg';
+          else if(relY>.72)role='head';
+          else if(Math.abs(sideX)>(box.max.x-box.min.x)*.25)role='arm';
+        }
+        rig.subParts.push({
+          node:obj,
+          role,
+          side:sideX>=0?1:-1,
+          bx:obj.rotation.x,
+          by:obj.rotation.y,
+          bz:obj.rotation.z,
+          px:obj.position.x,
+          py:obj.position.y,
+          pz:obj.position.z
+        });
+      }
+    });
+  }
+
+  return rig;
+}
+
+function updateBiomechanics(rig,phase,speedRatio,isRunning,dt){
+  if(!rig)return;
+  const k=cl(speedRatio,0,1);
+  const ampScale=k*(isRunning?1.25:.82);
+  const s=Math.sin(phase);
+  const c=Math.cos(phase);
+  const kneeBend=Math.max(0,-c)*ampScale;
+  const elbowBend=(.22+.32*Math.max(0,s))*ampScale;
+  const liftLift=Math.max(0,s)*ampScale;
+
+  // حركة الجذع والعمود الفقري والرأس
+  rig.spine.forEach((item,idx)=>{
+    const w=(idx+1)/Math.max(1,rig.spine.length);
+    const lean=(isRunning?.11:.045)*k*w;
+    const twist=s*.08*ampScale*w;
+    const sway=c*.035*ampScale*w;
+    item.node.rotation.x+=(item.bx+lean-item.node.rotation.x)*Math.min(1,dt*12);
+    item.node.rotation.y+=(item.by+twist-item.node.rotation.y)*Math.min(1,dt*12);
+    item.node.rotation.z+=(item.bz+sway-item.node.rotation.z)*Math.min(1,dt*12);
+  });
+
+  rig.head.forEach(item=>{
+    const counterYaw=-s*.06*ampScale;
+    const nod=Math.sin(phase*2)*.025*ampScale;
+    item.node.rotation.x+=(item.bx+nod-item.node.rotation.x)*Math.min(1,dt*10);
+    item.node.rotation.y+=(item.by+counterYaw-item.node.rotation.y)*Math.min(1,dt*10);
+  });
+
+  // حركة الأرجل والركبتين والقدمين
+  rig.upperLegs.forEach((item,idx)=>{
+    const phaseOff=(rig.kind==='quad'&&idx>=2)?Math.PI*.35:0;
+    const dir=(idx%2===0)?1:-1;
+    const swing=Math.sin(phase+phaseOff)*.62*ampScale*dir;
+    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*Math.min(1,dt*15);
+  });
+
+  rig.lowerLegs.forEach((item,idx)=>{
+    const phaseOff=(rig.kind==='quad'&&idx>=2)?Math.PI*.35:0;
+    const bend=Math.max(0,-Math.cos(phase+phaseOff+idx*.4))*.72*ampScale;
+    item.node.rotation.x+=(item.bx-bend-item.node.rotation.x)*Math.min(1,dt*16);
+  });
+
+  rig.feet.forEach((item,idx)=>{
+    const phaseOff=(rig.kind==='quad'&&idx>=2)?Math.PI*.35:0;
+    const dir=(idx%2===0)?1:-1;
+    const anklePitch=Math.sin(phase+phaseOff-.5)*.38*ampScale*dir;
+    const footLift=Math.max(0,Math.sin(phase+phaseOff))*.03*ampScale;
+    item.node.rotation.x+=(item.bx+anklePitch-item.node.rotation.x)*Math.min(1,dt*16);
+    item.node.position.y+=(item.py+footLift-item.node.position.y)*Math.min(1,dt*16);
+  });
+
+  // حركة الأذرع واليدين والمرفقين
+  rig.upperArms.forEach((item,idx)=>{
+    const dir=(idx%2===0)?-1:1;
+    const swing=s*.56*ampScale*dir;
+    const outLift=.05*ampScale;
+    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*Math.min(1,dt*15);
+    item.node.rotation.z+=(item.bz+outLift*dir-item.node.rotation.z)*Math.min(1,dt*12);
+  });
+
+  rig.lowerArms.forEach((item,idx)=>{
+    const dir=(idx%2===0)?-1:1;
+    const swing=(s*.35*dir)-(elbowBend*.65);
+    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*Math.min(1,dt*15);
+  });
+
+  // حركة الأجزاء الفرعية إن لم توجد عظام مسمّاة
+  rig.subParts.forEach(part=>{
+    if(part.role==='leg'){
+      const angLeg=s*.42*ampScale*part.side;
+      const liftY=Math.max(0,s*part.side)*.025*ampScale;
+      part.node.rotation.x+=(part.bx+angLeg-part.node.rotation.x)*Math.min(1,dt*14);
+      part.node.position.y+=(part.py+liftY-part.node.position.y)*Math.min(1,dt*14);
+    }else if(part.role==='arm'){
+      const angArm=-s*.48*ampScale*part.side;
+      part.node.rotation.x+=(part.bx+angArm-part.node.rotation.x)*Math.min(1,dt*14);
+    }else if(part.role==='torso'){
+      const twist=s*.05*ampScale;
+      const sway=c*.02*ampScale;
+      part.node.rotation.y+=(part.by+twist-part.node.rotation.y)*Math.min(1,dt*12);
+      part.node.rotation.z+=(part.bz+sway-part.node.rotation.z)*Math.min(1,dt*12);
+    }else if(part.role==='head'){
+      const nod=Math.sin(phase*2)*.02*ampScale;
+      part.node.rotation.x+=(part.bx+nod-part.node.rotation.x)*Math.min(1,dt*10);
     }
   });
-  return {legs,arms};
 }
 
 const L=new GLTFLoader(),mixers=[];
@@ -476,20 +636,19 @@ function updateLoadInfo(){
     :`جارٍ تحميل النماذج في الخلفية (${doneModels}/${totalModels})...`;
 }
 
-// تحميل النموذج الحقيقي فقط؛ وإذا لم يوجد ملف النموذج لا نضع مجسمات بديلة
-function loadModel(candidates,h,cb,useMax,face){
+function loadModel(candidates,h,cb,useMax,face,kind){
   const list=Array.isArray(candidates)?candidates:[candidates];
   totalModels++;
   updateLoadInfo();
   let settled=false;
-  const finish=(w,anim,limbs)=>{
+  const finish=(w,anim,rig)=>{
     if(settled)return;
     settled=true;doneModels++;updateLoadInfo();
-    cb(w,anim,limbs||{legs:[],arms:[]});
+    cb(w,anim,rig||null);
   };
-  const guard=setTimeout(()=>finish(null,[],{legs:[],arms:[]}),6000);
+  const guard=setTimeout(()=>finish(null,[],null),6000);
   function tryIdx(idx){
-    if(settled||idx>=list.length){clearTimeout(guard);finish(null,[],{legs:[],arms:[]});return;}
+    if(settled||idx>=list.length){clearTimeout(guard);finish(null,[],null);return;}
     try{
       L.load(encodeURI(list[idx]),g=>{
         if(settled)return;
@@ -511,9 +670,9 @@ function loadModel(candidates,h,cb,useMax,face){
               }
             }
           });
-          const limbs=extractLimbNodes(o);
+          const rig=buildBiomechanicsRig(o,kind||'human');
           const w=new T.Group();w.add(o);
-          finish(w,g.animations||[],limbs);
+          finish(w,g.animations||[],rig);
         }catch(e){tryIdx(idx+1)}
       },undefined,()=>tryIdx(idx+1));
     }catch(e){tryIdx(idx+1)}
@@ -521,79 +680,76 @@ function loadModel(candidates,h,cb,useMax,face){
   tryIdx(0);
 }
 
-const animatedActors=[];
-function registerClipMixer(root,clips){
+function attachClips(root,clips){
   if(!clips||!clips.length)return null;
   const m=new T.AnimationMixer(root);
+  const actions=[];
   clips.forEach((clip,idx)=>{
     const act=m.clipAction(clip);
     act.play();
     act.time=rnd(0,Math.max(.5,clip.duration||1));
     if(idx>0)act.setEffectiveWeight(.35);
+    actions.push(act);
   });
   mixers.push(m);
-  return m;
+  return {mixer:m,actions};
 }
 
-function spawn(file,h,n,fn,mx){
-  loadModel(file,h,(w,cl,limbs)=>{
+function spawn(file,h,n,fn,mx,kind){
+  loadModel(file,h,(w,cl)=>{
     if(!w)return;
     for(let i=0;i<n;i++){
       const c=i?SU.clone(w):w;
-      const clonedLimbs=extractLimbNodes(c);
-      const hasClip=!!registerClipMixer(c,cl);
+      const rig=buildBiomechanicsRig(c,kind||'quad');
+      const clipPack=attachClips(c,cl);
       S.add(c);
-      fn(c,i,clonedLimbs.legs.length?clonedLimbs:limbs,hasClip);
+      fn(c,i,rig,clipPack);
     }
-  },mx);
+  },mx,FACE,kind);
 }
 
 const player=new T.Group();S.add(player);player.position.set(0,terrainHeight(0,0),0);
-let pm,playerLimbs={legs:[],arms:[]},playerHasClip=false;
-loadModel(F.farmer,1.8,(w,cl,limbs)=>{
+let pm,playerRig=null,playerClipPack=null;
+loadModel(F.farmer,1.8,(w,cl)=>{
   if(!w)return;
   pm=w;
-  playerLimbs=limbs;
-  playerHasClip=!!registerClipMixer(w,cl);
+  playerRig=buildBiomechanicsRig(w,'human');
+  playerClipPack=attachClips(w,cl);
   player.add(w);
-},false,FARMER_FACE);
+},false,FARMER_FACE,'human');
 
-let walter,walterLimbs={legs:[],arms:[]},walterHasClip=false;
-spawn(F.boy,1.75,1,(w,_,limbs,hasClip)=>{
+let walter,walterRig=null,walterClipPack=null;
+spawn(F.boy,1.75,1,(w,_,rig,clipPack)=>{
   walter=w;
-  walterLimbs=limbs;
-  walterHasClip=hasClip;
+  walterRig=rig;
+  walterClipPack=clipPack;
   w.position.set(8,terrainHeight(8,8),8);w.add(label('والتر',2.4));
-},false);
+},false,'human');
 
 let suv;
 spawn(F.suv,1.7,1,w=>{
   suv=w;w.position.set(-18,terrainHeight(-18,-12),-12);w.rotation.y=.4;w.add(label('التاجر',3));
-},true);
+},true,'quad');
 
 const animals=[];
-const mk=(cx,cz,r,sp,kind,bobAmp=.02)=>(w,_,limbs,hasClip)=>{
+const mk=(cx,cz,r,sp,kind,bobAmp=.02)=>(w,_,rig,clipPack)=>{
   const sx=cx+rnd(-r,r),sz=cz+rnd(-r,r);
   w.position.set(sx,terrainHeight(sx,sz),sz);
   animals.push({
-    o:w,
-    legs:(limbs&&limbs.legs)||[],
-    arms:(limbs&&limbs.arms)||[],
-    hasClip:!!hasClip,
-    kind,bobAmp,
+    o:w,rig,clipPack,kind,bobAmp,
     tx:sx,tz:sz,sp,cx,cz,r,
     wait:rnd(.5,2.2),stride:rnd(0,6.28),moving:false
   });
 };
 
-spawn(F.sheep,1.0,6,mk(PX,PZ,9,.85,'quad',.018));
-spawn(F.chicken,.55,5,mk(PX,PZ,9,1.15,'biped',.024));
-spawn(F.duck,.48,3,mk(PX,PZ,9,.8,'biped',.02));
-spawn(F.alba,1.25,1,mk(PX,PZ,8,.72,'quad',.018));
+spawn(F.sheep,1.0,6,mk(PX,PZ,9,.85,'quad',.018),false,'quad');
+spawn(F.chicken,.55,5,mk(PX,PZ,9,1.15,'biped',.024),false,'biped');
+spawn(F.duck,.48,3,mk(PX,PZ,9,.8,'biped',.02),false,'biped');
+spawn(F.alba,1.25,1,mk(PX,PZ,8,.72,'quad',.018),false,'quad');
 
 let bird,plane;
-spawn(F.bird,1.2,1,w=>bird=w,true);
-spawn(F.plane,7,1,w=>plane=w,true);
+spawn(F.bird,1.2,1,w=>bird=w,true,'biped');
+spawn(F.plane,7,1,w=>plane=w,true,'quad');
 const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,terrainHeight(PX,PZ-12),PZ-12);S.add(pen);
 
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
@@ -701,20 +857,6 @@ function work(){
   if(ch)wd=1;
 }
 
-function applyLimbSwing(limbs,phase,amp,dt){
-  if(!limbs)return;
-  limbs.legs.forEach((item,idx)=>{
-    const dir=(idx%2===0)?1:-1;
-    const target=item.baseX+Math.sin(phase)*amp*dir;
-    item.node.rotation.x+=(target-item.node.rotation.x)*Math.min(1,dt*14);
-  });
-  limbs.arms.forEach((item,idx)=>{
-    const dir=(idx%2===0)?-1:1;
-    const target=item.baseX+Math.sin(phase)*amp*.75*dir;
-    item.node.rotation.x+=(target-item.node.rotation.x)*Math.min(1,dt*14);
-  });
-}
-
 let wd=0,wt=0,walkStride=0,walterStride=0;
 const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const ck=new T.Clock();
@@ -739,6 +881,7 @@ function loop(){
     if(keys.ArrowRight)cy-=dt*.75;
 
     let moving=false;
+    let moveMag=0;
     if(G.mode=='tractor'){
       tv+=((fw*(run?12:7))-tv)*Math.min(1,dt*2);
       if(Math.abs(tv)>.25)h-=sd*dt*.85*Math.sign(tv);
@@ -764,10 +907,10 @@ function loop(){
 
       if(l>.03){
         moving=true;
-        const k=Math.min(1,l);
+        moveMag=Math.min(1,l);
         mx/=l;mz/=l;
-        player.position.x+=mx*sp*k*dt;
-        player.position.z+=mz*sp*k*dt;
+        player.position.x+=mx*sp*moveMag*dt;
+        player.position.z+=mz*sp*moveMag*dt;
         const targetYaw=Math.atan2(mx,mz);
         player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*7.5);
       }else if(dirMag>.18){
@@ -780,13 +923,16 @@ function loop(){
       player.position.y=terrainHeight(player.position.x,player.position.z);
 
       if(moving){
-        walkStride+=dt*(run?10.5:6.8);
+        walkStride+=dt*(run?10.5:6.8)*(.6+.4*moveMag);
       }
-      if(pm&&!playerHasClip){
-        const targetBob=moving?Math.abs(Math.sin(walkStride))*.032:0;
-        pm.position.y+=(targetBob-pm.position.y)*Math.min(1,dt*11);
+      if(playerClipPack){
+        playerClipPack.actions.forEach(a=>{a.timeScale=moving?(run?1.35:.95):.12;});
       }
-      applyLimbSwing(playerLimbs,walkStride,moving?(run?.62:.4):0,dt);
+      if(pm){
+        const targetBob=moving?Math.abs(Math.sin(walkStride))*.035*moveMag:0;
+        pm.position.y+=(targetBob-pm.position.y)*Math.min(1,dt*12);
+      }
+      updateBiomechanics(playerRig,walkStride,moving?moveMag:0,run,dt);
     }
 
     for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
@@ -811,10 +957,13 @@ function loop(){
         a.o.rotation.y+=ang(a.o.rotation.y,desiredYaw)*Math.min(1,dt*4.5);
         a.stride+=dt*(a.kind==='quad'?a.sp*6.8:a.sp*9.0);
       }
+      if(a.clipPack){
+        a.clipPack.actions.forEach(act=>{act.timeScale=a.moving?1:.15;});
+      }
       const gy=terrainHeight(a.o.position.x,a.o.position.z);
-      const bob=(a.moving&&!a.hasClip)?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
+      const bob=a.moving?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
       a.o.position.y+=(gy+bob-a.o.position.y)*Math.min(1,dt*10);
-      applyLimbSwing({legs:a.legs,arms:a.arms},a.stride,a.moving?.45:0,dt);
+      updateBiomechanics(a.rig,a.stride,a.moving?1:0,false,dt);
     }
 
     if(walter){
@@ -827,9 +976,12 @@ function loop(){
         walter.position.z+=(wz/wDist)*1.45*dt;
         walterStride+=dt*6.4;
       }
-      const wBob=(wMoving&&!walterHasClip)?Math.abs(Math.sin(walterStride))*.025:0;
+      if(walterClipPack){
+        walterClipPack.actions.forEach(act=>{act.timeScale=wMoving?1:.15;});
+      }
+      const wBob=wMoving?Math.abs(Math.sin(walterStride))*.025:0;
       walter.position.y=terrainHeight(walter.position.x,walter.position.z)+wBob;
-      applyLimbSwing(walterLimbs,walterStride,wMoving?.38:0,dt);
+      updateBiomechanics(walterRig,walterStride,wMoving?.7:0,false,dt);
     }
 
     if(bird){
