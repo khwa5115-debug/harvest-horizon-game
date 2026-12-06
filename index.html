@@ -446,137 +446,104 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-function inspectAndBuildRig(root,kind){
+// نظام حركة الجسم (الجذع، الحوض، الصدر، الكتفين، الرأس، والاندفاع المباشر للجسم)
+function buildBodyRig(root,kind){
   const rig={
+    root,
     kind:kind||'human',
-    allBones:[],
-    footNodes:[],
-    legNodes:[],
-    armNodes:[],
-    upperNodes:[],
-    parts:[]
+    hips:[],
+    torso:[],
+    shoulders:[],
+    head:[],
+    baseRotX:root.rotation.x,
+    baseRotY:root.rotation.y,
+    baseRotZ:root.rotation.z,
+    basePosY:root.position.y
   };
 
-  const reFoot=/(foot|feet|ankle|toe|paw|hoof|ball|sole)/i;
-  const reLeg=/(leg|thigh|shin|calf|knee|hip|hind|front)/i;
-  const reArm=/(arm|hand|wrist|forearm|elbow|shoulder|wing)/i;
-  const reUpper=/(spine|chest|torso|neck|head|pelvis|hips|waist)/i;
-
+  const reHips=/(hips|pelvis|waist|root)/i;
+  const reTorso=/(spine|chest|torso|abdomen|rib|body)/i;
+  const reShoulder=/(shoulder|collar|clavicle|upperarm|arm)/i;
+  const reHead=/(head|neck)/i;
   const seen=new Set();
-  const addNode=(arr,obj,role)=>{
+
+  const reg=(arr,obj)=>{
     if(!obj||seen.has(obj))return;
     seen.add(obj);
     arr.push({
       node:obj,
-      role,
       bx:obj.rotation.x,
       by:obj.rotation.y,
       bz:obj.rotation.z,
-      px:obj.position.x,
-      py:obj.position.y,
-      pz:obj.position.z
+      py:obj.position.y
     });
   };
 
   root.traverse(obj=>{
-    if(obj.isBone){
-      rig.allBones.push(obj.name||'unnamed_bone');
-    }
     const name=(obj.name||'').toLowerCase();
     if(!name)return;
-    if(reFoot.test(name))addNode(rig.footNodes,obj,'foot');
-    else if(reLeg.test(name))addNode(rig.legNodes,obj,'leg');
-    else if(reArm.test(name))addNode(rig.armNodes,obj,'arm');
-    else if(reUpper.test(name))addNode(rig.upperNodes,obj,'upper');
+    if(reHead.test(name))reg(rig.head,obj);
+    else if(reShoulder.test(name))reg(rig.shoulders,obj);
+    else if(reTorso.test(name))reg(rig.torso,obj);
+    else if(reHips.test(name))reg(rig.hips,obj);
   });
-
-  const namedCount=rig.footNodes.length+rig.legNodes.length+rig.armNodes.length+rig.upperNodes.length;
-  if(namedCount===0){
-    const box=new T.Box3().setFromObject(root);
-    const minY=box.min.y,hSpan=Math.max(.001,box.max.y-box.min.y);
-    const c=box.getCenter(new T.Vector3());
-    root.traverse(obj=>{
-      if(obj.isMesh){
-        const mb=new T.Box3().setFromObject(obj);
-        const mc=mb.getCenter(new T.Vector3());
-        const relY=(mc.y-minY)/hSpan;
-        const sideX=mc.x-c.x;
-        let partRole='upper';
-        if(relY<.22)partRole='foot';
-        else if(relY<.48)partRole='leg';
-        else if(rig.kind==='human'&&Math.abs(sideX)>(box.max.x-box.min.x)*.22)partRole='arm';
-        rig.parts.push({
-          node:obj,
-          partRole,
-          side:sideX>=0?1:-1,
-          bx:obj.rotation.x,
-          by:obj.rotation.y,
-          bz:obj.rotation.z,
-          px:obj.position.x,
-          py:obj.position.y,
-          pz:obj.position.z
-        });
-      }
-    });
-  }
 
   return rig;
 }
 
-function applyGaitRig(rig,phase,speedRatio,isRunning,dt){
-  if(!rig)return;
+function applyBodyMotion(rig,phase,speedRatio,isRunning,timeNow,dt){
+  if(!rig||!rig.root)return;
   const k=cl(speedRatio,0,1);
-  const amp=k*(isRunning?1.25:.85);
   const s=Math.sin(phase);
   const c=Math.cos(phase);
-  const lerpRate=Math.min(1,dt*16);
+  const s2=Math.sin(phase*2);
+  const smooth=Math.min(1,dt*14);
 
-  rig.footNodes.forEach((item,i)=>{
-    const phaseShift=(rig.kind==='quad'&&i>=2)?Math.PI*.35:0;
-    const dir=(i%2===0)?1:-1;
-    const footPitch=Math.sin(phase+phaseShift-.45)*.45*amp*dir;
-    const footLift=Math.max(0,Math.sin(phase+phaseShift))*.035*amp;
-    item.node.rotation.x+=(item.bx+footPitch-item.node.rotation.x)*lerpRate;
-    item.node.position.y+=(item.py+footLift-item.node.position.y)*lerpRate;
+  // حركة الجسم المباشرة (ميلان للأمام، تمايل جانبي، التواء حركي، ونبض تنفّس خفيف عند الثبات)
+  const breath=Math.sin(timeNow*2.2)*.014*(1-k*.6);
+  const forwardLean=k*(isRunning?.19:.095)+breath;
+  const bodyTwist=s*k*(isRunning?.16:.10);
+  const bodySway=c*k*(isRunning?.075:.045);
+  const bodyBob=Math.abs(s)*k*(isRunning?.065:.035);
+
+  rig.root.rotation.x+=(rig.baseRotX+forwardLean-rig.root.rotation.x)*smooth;
+  rig.root.rotation.y+=(rig.baseRotY+bodyTwist-rig.root.rotation.y)*smooth;
+  rig.root.rotation.z+=(rig.baseRotZ+bodySway-rig.root.rotation.z)*smooth;
+  rig.root.position.y+=(rig.basePosY+bodyBob-rig.root.position.y)*smooth;
+
+  // تحريك الحوض والعمود الفقري والكتفين والرأس إن وُجدت مفاصل
+  rig.hips.forEach(item=>{
+    const hipSway=c*k*(isRunning?.07:.04);
+    const hipTwist=-s*k*(isRunning?.11:.065);
+    const hipDip=-Math.abs(s)*k*.02;
+    item.node.rotation.y+=(item.by+hipTwist-item.node.rotation.y)*smooth;
+    item.node.rotation.z+=(item.bz+hipSway-item.node.rotation.z)*smooth;
+    item.node.position.y+=(item.py+hipDip-item.node.position.y)*smooth;
   });
 
-  rig.legNodes.forEach((item,i)=>{
-    const phaseShift=(rig.kind==='quad'&&i>=2)?Math.PI*.35:0;
-    const dir=(i%2===0)?1:-1;
-    const swing=Math.sin(phase+phaseShift)*.62*amp*dir;
-    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*lerpRate;
+  rig.torso.forEach((item,i)=>{
+    const w=(i+1)/Math.max(1,rig.torso.length);
+    const tLean=k*(isRunning?.14:.07)*w+breath*w;
+    const tTwist=s*k*(isRunning?.15:.09)*w;
+    const tRoll=-c*k*.045*w;
+    item.node.rotation.x+=(item.bx+tLean-item.node.rotation.x)*smooth;
+    item.node.rotation.y+=(item.by+tTwist-item.node.rotation.y)*smooth;
+    item.node.rotation.z+=(item.bz+tRoll-item.node.rotation.z)*smooth;
   });
 
-  rig.armNodes.forEach((item,i)=>{
+  rig.shoulders.forEach((item,i)=>{
     const dir=(i%2===0)?-1:1;
-    const swing=s*.55*amp*dir;
-    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*lerpRate;
+    const shSwing=s*k*(isRunning?.34:.22)*dir;
+    const shLift=(.03+Math.max(0,s2)*.03)*k;
+    item.node.rotation.x+=(item.bx+shSwing-item.node.rotation.x)*smooth;
+    item.node.position.y+=(item.py+shLift-item.node.position.y)*smooth;
   });
 
-  rig.upperNodes.forEach((item,i)=>{
-    const w=(i+1)/Math.max(1,rig.upperNodes.length);
-    const lean=(isRunning?.09:.04)*k*w;
-    const twist=s*.07*amp*w;
-    item.node.rotation.x+=(item.bx+lean-item.node.rotation.x)*Math.min(1,dt*12);
-    item.node.rotation.y+=(item.by+twist-item.node.rotation.y)*Math.min(1,dt*12);
-  });
-
-  rig.parts.forEach(p=>{
-    if(p.partRole==='foot'){
-      const fp=s*.42*amp*p.side;
-      const fy=Math.max(0,s*p.side)*.03*amp;
-      p.node.rotation.x+=(p.bx+fp-p.node.rotation.x)*lerpRate;
-      p.node.position.y+=(p.py+fy-p.node.position.y)*lerpRate;
-    }else if(p.partRole==='leg'){
-      const lp=-s*.48*amp*p.side;
-      p.node.rotation.x+=(p.bx+lp-p.node.rotation.x)*lerpRate;
-    }else if(p.partRole==='arm'){
-      const ap=s*.48*amp*p.side;
-      p.node.rotation.x+=(p.bx+ap-p.node.rotation.x)*lerpRate;
-    }else if(p.partRole==='upper'){
-      const up=c*.02*amp;
-      p.node.rotation.z+=(p.bz+up-p.node.rotation.z)*Math.min(1,dt*10);
-    }
+  rig.head.forEach(item=>{
+    const hYaw=-s*k*.09;
+    const hNod=s2*k*.035-k*.05;
+    item.node.rotation.y+=(item.by+hYaw-item.node.rotation.y)*smooth;
+    item.node.rotation.x+=(item.bx+hNod-item.node.rotation.x)*smooth;
   });
 }
 
@@ -624,10 +591,7 @@ function loadModel(candidates,h,cb,useMax,face,kind){
               }
             }
           });
-          const rig=inspectAndBuildRig(o,kind||'human');
-          if(rig.allBones.length){
-            console.log(`[Rig ${list[idx]}] bones:`,rig.allBones.slice(0,25));
-          }
+          const rig=buildBodyRig(o,kind||'human');
           const w=new T.Group();w.add(o);
           finish(w,g.animations||[],rig);
         }catch(e){tryIdx(idx+1)}
@@ -656,7 +620,7 @@ function spawn(file,h,n,fn,mx,kind){
     if(!w)return;
     for(let i=0;i<n;i++){
       const c=i?SU.clone(w):w;
-      const rig=inspectAndBuildRig(c,kind||'quad');
+      const rig=buildBodyRig(c,kind||'quad');
       const clipPack=attachClips(c,cl);
       S.add(c);
       fn(c,i,rig,clipPack);
@@ -669,7 +633,7 @@ let pm,playerRig=null,playerClipPack=null;
 loadModel(F.farmer,1.8,(w,cl)=>{
   if(!w)return;
   pm=w;
-  playerRig=inspectAndBuildRig(w,'human');
+  playerRig=buildBodyRig(w,'human');
   playerClipPack=attachClips(w,cl);
   player.add(w);
 },false,FARMER_FACE,'human');
@@ -882,14 +846,10 @@ function loop(){
         walkStride+=dt*(run?10.5:6.8)*(.6+.4*moveMag);
       }
       if(playerClipPack){
-        playerClipPack.actions.forEach(a=>{a.timeScale=moving?(run?1.35:.95):.12;});
+        playerClipPack.actions.forEach(a=>{a.timeScale=moving?(run?1.35:.95):.15;});
         playerClipPack.mixer.update(dt);
       }
-      if(pm){
-        const targetBob=moving?Math.abs(Math.sin(walkStride))*.035*moveMag:0;
-        pm.position.y+=(targetBob-pm.position.y)*Math.min(1,dt*12);
-      }
-      applyGaitRig(playerRig,walkStride,moving?moveMag:0,run,dt);
+      applyBodyMotion(playerRig,walkStride,moving?moveMag:0,run,t,dt);
     }
 
     for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
@@ -921,7 +881,7 @@ function loop(){
       const gy=terrainHeight(a.o.position.x,a.o.position.z);
       const bob=a.moving?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
       a.o.position.y+=(gy+bob-a.o.position.y)*Math.min(1,dt*10);
-      applyGaitRig(a.rig,a.stride,a.moving?1:0,false,dt);
+      applyBodyMotion(a.rig,a.stride,a.moving?1:0,false,t,dt);
     }
 
     if(walter){
@@ -940,7 +900,7 @@ function loop(){
       }
       const wBob=wMoving?Math.abs(Math.sin(walterStride))*.025:0;
       walter.position.y=terrainHeight(walter.position.x,walter.position.z)+wBob;
-      applyGaitRig(walterRig,walterStride,wMoving?.7:0,false,dt);
+      applyBodyMotion(walterRig,walterStride,wMoving?.7:0,false,t,dt);
     }
 
     if(bird){
