@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مزرعة والتر</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9bb;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#9bb;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;touch-action:none}
 #hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000;z-index:4}
 .b{background:rgba(20,30,15,.6);padding:6px 10px;border-radius:10px;font-size:13px;line-height:1.5}
@@ -15,7 +15,9 @@ canvas{display:block;touch-action:none}
 .bt{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:68px;height:68px;border:2px solid rgba(255,255,255,.6);background:rgba(229,184,26,.8);color:#000;font-size:14px;font-weight:bold;font-family:inherit;padding:0}
 .bt.off{opacity:.45}
 #bE{right:190px;bottom:28px}#bF{right:190px;bottom:108px}#bR{left:190px;bottom:28px;background:rgba(80,160,255,.8)}
-#bFS{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto;touch-action:manipulation;border:2px solid rgba(255,255,255,.65);background:rgba(20,30,15,.75);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer}
+#bFS{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:auto;touch-action:manipulation;border:2px solid rgba(255,255,255,.75);background:rgba(20,30,15,.82);color:#fff;padding:7px 14px;border-radius:10px;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer}
+#bFS.active{background:rgba(229,184,26,.92);color:#000;border-color:#fff}
+body.pseudo-fs #hud{top:4px}
 #ov{position:fixed;inset:0;background:linear-gradient(#274a1f,#0e1b0b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;z-index:50}
 #ov h1{margin:0;font-size:28px}
 #ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer;font-family:inherit;touch-action:manipulation;position:relative;z-index:55}
@@ -54,44 +56,70 @@ canvas{display:block;touch-action:none}
     window.__SHOW_ERR__(ev.reason&&ev.reason.message?ev.reason.message:ev.reason);
   });
 
-  function isFullscreenNow(){
+  let pseudoFs=false;
+  function hasNativeFs(){
     return !!(document.fullscreenElement||document.webkitFullscreenElement);
   }
-  function updateFsBtn(){
-    const btn=document.getElementById('bFS');
-    if(!btn)return;
-    btn.textContent=isFullscreenNow()?'🗗 تصغير':'⛶ تكبير';
+  function isFsActive(){
+    return hasNativeFs()||pseudoFs;
   }
-  async function toggleFullscreen(){
-    const root=document.documentElement;
-    try{
-      if(!isFullscreenNow()){
-        if(root.requestFullscreen){
-          await root.requestFullscreen();
-        }else if(root.webkitRequestFullscreen){
-          root.webkitRequestFullscreen();
-        }
-      }else{
-        if(document.exitFullscreen){
-          await document.exitFullscreen();
-        }else if(document.webkitExitFullscreen){
-          document.webkitExitFullscreen();
-        }
-      }
-    }catch(_){
-      updateFsBtn();
+  function syncFsUI(){
+    const btn=document.getElementById('bFS');
+    const active=isFsActive();
+    document.body.classList.toggle('pseudo-fs',active);
+    if(btn){
+      btn.classList.toggle('active',active);
+      btn.textContent=active?'🗗 تصغير':'⛶ تكبير';
     }
-    updateFsBtn();
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  function toggleFullscreen(){
+    const root=document.documentElement;
+    if(!isFsActive()){
+      const req=root.requestFullscreen||root.webkitRequestFullscreen;
+      if(req){
+        try{
+          const p=req.call(root);
+          if(p&&typeof p.then==='function'){
+            p.then(()=>{pseudoFs=false;syncFsUI();}).catch(()=>{pseudoFs=true;try{window.scrollTo(0,1);}catch(_){}syncFsUI();});
+            return;
+          }
+          pseudoFs=false;
+          syncFsUI();
+          return;
+        }catch(_){}
+      }
+      pseudoFs=true;
+      try{window.scrollTo(0,1);}catch(_){}
+      syncFsUI();
+    }else{
+      pseudoFs=false;
+      const ext=document.exitFullscreen||document.webkitExitFullscreen;
+      if(hasNativeFs()&&ext){
+        try{
+          const p=ext.call(document);
+          if(p&&typeof p.then==='function'){
+            p.then(syncFsUI).catch(syncFsUI);
+            return;
+          }
+        }catch(_){}
+      }
+      syncFsUI();
+    }
   }
   window.__TOGGLE_FS__=toggleFullscreen;
 
   const fsBtn=document.getElementById('bFS');
   if(fsBtn){
-    fsBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleFullscreen();});
-    fsBtn.addEventListener('touchend',function(e){e.preventDefault();e.stopPropagation();toggleFullscreen();},{passive:false});
+    fsBtn.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFullscreen();
+    });
   }
-  document.addEventListener('fullscreenchange',updateFsBtn);
-  document.addEventListener('webkitfullscreenchange',updateFsBtn);
+  document.addEventListener('fullscreenchange',syncFsUI);
+  document.addEventListener('webkitfullscreenchange',syncFsUI);
 
   const goBtn=document.getElementById('go');
   const ovEl=document.getElementById('ov');
@@ -110,8 +138,6 @@ canvas{display:block;touch-action:none}
   if(goBtn){
     goBtn.disabled=false;
     goBtn.addEventListener('click',startGameNow,false);
-    goBtn.addEventListener('pointerup',startGameNow,false);
-    goBtn.addEventListener('touchend',startGameNow,{passive:false});
   }
 })();
 </script>
@@ -426,7 +452,6 @@ spawn(F.gltfModel,1.8,1,(w,_,rig)=>{
   });
 },0x5588aa,false,{kind:'biped',headStart:.78,headEnd:.88,legMax:.45,legAmp:.35,bodyBob:.025,bodyRoll:.025});
 
-const PX=-30,PZ=28;
 spawn(F.sheep,1.0,5,mk(PX,PZ,9,.9,'quad',.44,.03,.04),0xeeeeee,false,{kind:'quad',legMax:.42,legAmp:.44,bodyBob:.03,bodyRoll:.04});
 spawn(F.chicken,.55,5,mk(PX,PZ,9,1.25,'biped',.52,.045,.05),0xdd8844,false,{kind:'biped',headStart:.72,headEnd:.85,legMax:.22,legAmp:.52,bodyBob:.045,bodyRoll:.05});
 spawn(F.duck,.48,3,mk(PX,PZ,9,.85,'biped',.46,.035,.06),0xeedd55,false,{kind:'biped',headStart:.70,headEnd:.84,legMax:.20,legAmp:.46,bodyBob:.035,bodyRoll:.06});
@@ -516,16 +541,19 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX
 
 window.__ON_START_GAME__=function(){
   if($('ov')){$('ov').style.display='none';$('ov').style.visibility='hidden';}
-  if(MOB){
-    try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}catch(_){}
-    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
-  }else{
+  if(!MOB){
     try{if(R.domElement.requestPointerLock)R.domElement.requestPointerLock();}catch(_){}
   }
 };
 if($('go'))$('go').onclick=window.__ON_START_GAME__;
 if(!MOB)R.domElement.onclick=()=>{if(document.pointerLockElement===null&&R.domElement.requestPointerLock)try{R.domElement.requestPointerLock()}catch(_){}};
-function onResize(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+function onResize(){
+  const w=document.documentElement.clientWidth||innerWidth;
+  const hgt=document.documentElement.clientHeight||innerHeight;
+  R.setSize(w,hgt);
+  C.aspect=w/hgt;
+  C.updateProjectionMatrix();
+}
 addEventListener('resize',onResize);
 addEventListener('fullscreenchange',onResize);
 addEventListener('webkitfullscreenchange',onResize);
