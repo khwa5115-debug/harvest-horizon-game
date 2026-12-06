@@ -17,7 +17,7 @@ canvas{display:block;touch-action:none}
 #bE{right:190px;bottom:28px}#bF{right:190px;bottom:108px}#bR{left:190px;bottom:28px;background:rgba(80,160,255,.8)}
 #ov{position:fixed;inset:0;background:linear-gradient(#274a1f,#0e1b0b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;z-index:50}
 #ov h1{margin:0;font-size:28px}
-#ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer;font-family:inherit}
+#ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer;font-family:inherit;touch-action:manipulation;position:relative;z-index:55}
 #ov button:disabled{opacity:.5}
 #rot{display:none;position:fixed;inset:0;background:#111;color:#fff;z-index:99;align-items:center;justify-content:center;flex-direction:column;font-size:24px;text-align:center;gap:10px}
 @media (orientation:portrait){#rot{display:flex}}
@@ -32,14 +32,42 @@ canvas{display:block;touch-action:none}
 <div id="ov"><h1>🌾 مزرعة والتر</h1>
 <div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: جويستك الاتجاهات والكاميرا (والرأس والقدمان يتبعان الحركة)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
 <div id="loadInfo" style="font-size:13px;opacity:.85">جاهز للبدء — النماذج تُحمّل في الخلفية</div>
-<button id="go">ابدأ اللعب</button></div>
+<button id="go" type="button">ابدأ اللعب</button></div>
 <div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
+
+<script>
+// ربط فوري ومستقل لزر ابدأ اللعب حتى لا يتعطل مهما حدث في وحدة Three.js
+(function(){
+  const goBtn=document.getElementById('go');
+  const ovEl=document.getElementById('ov');
+  function startGameNow(e){
+    if(e){e.preventDefault();e.stopPropagation();}
+    if(ovEl){
+      ovEl.style.display='none';
+      ovEl.style.pointerEvents='none';
+      ovEl.style.visibility='hidden';
+    }
+    window.__GAME_STARTED__=true;
+    if(typeof window.__ON_START_GAME__==='function'){
+      try{window.__ON_START_GAME__();}catch(_){}
+    }
+  }
+  if(goBtn){
+    goBtn.disabled=false;
+    goBtn.addEventListener('click',startGameNow,false);
+    goBtn.addEventListener('pointerup',startGameNow,false);
+    goBtn.addEventListener('touchend',startGameNow,{passive:false});
+  }
+})();
+</script>
+
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import*as T from 'three';
 import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
 import*as SU from 'three/addons/utils/SkeletonUtils.js';
 import{Sky}from 'three/addons/objects/Sky.js';
+
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/touch/.test(location.search);
 if(!MOB)$('ctl').style.display='none';
@@ -268,7 +296,7 @@ function loadModel(candidates,h,cb,fb,useMax,face){
           const c=b.getCenter(new T.Vector3());
           o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
           o.rotation.y=face??FACE;
-          o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material?.map)m.material.map.anisotropy=8}});
+          o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=8}});
           const w=new T.Group();w.add(o);finish(w,g.animations||[]);
         }catch(e){tryIdx(idx+1)}
       },undefined,()=>tryIdx(idx+1));
@@ -417,10 +445,18 @@ $('bR').addEventListener('pointerdown',e=>{e.preventDefault();RUN=true});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('bR').addEventListener(ev,()=>RUN=false));
 
 addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX*.0025;pt=cl(pt+e.movementY*.002,.05,1.1)}});
-$('go').onclick=async()=>{$('ov').style.display='none';
-if(MOB){try{await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.('landscape')}catch(e){}}
-else R.domElement.requestPointerLock?.()};
-if(!MOB)R.domElement.onclick=()=>R.domElement.requestPointerLock?.();
+
+window.__ON_START_GAME__=function(){
+  if($('ov')){$('ov').style.display='none';$('ov').style.visibility='hidden';}
+  if(MOB){
+    try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}catch(_){}
+    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
+  }else{
+    try{if(R.domElement.requestPointerLock)R.domElement.requestPointerLock();}catch(_){}
+  }
+};
+if($('go'))$('go').onclick=window.__ON_START_GAME__;
+if(!MOB)R.domElement.onclick=()=>{if(document.pointerLockElement===null&&R.domElement.requestPointerLock)try{R.domElement.requestPointerLock()}catch(_){}};
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 
 const TASK={2:'plow',3:'sow',6:'harvest'},IC={plow:0x555555,sow:0xb02020,harvest:0xe0b018};
