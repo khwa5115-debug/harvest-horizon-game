@@ -302,7 +302,7 @@ function drawCell(i,j){
     for(let k=0;k<80;k++){
       fx.strokeStyle=s>=2&&s<4?(Math.random()<.5?'#291a11':'#583e26'):(Math.random()<.5?'#cdb070':'#7e6638');
       fx.lineWidth=1.2;const a=px+rnd(0,CP),b=py+rnd(0,CP);
-      fx.beginPath();x.moveTo(a,b);fx.lineTo(a+rnd(-4,4),b+rnd(-4,4));fx.stroke();
+      fx.beginPath();fx.moveTo(a,b);fx.lineTo(a+rnd(-4,4),b+rnd(-4,4));fx.stroke();
     }
   }
   fT.needsUpdate=true;
@@ -446,7 +446,6 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-// بناء نظام حركة دقيق يطابق العظام والأجزاء الفعلية داخل كل نموذج
 function inspectAndBuildRig(root,kind){
   const rig={
     kind:kind||'human',
@@ -491,7 +490,6 @@ function inspectAndBuildRig(root,kind){
     else if(reUpper.test(name))addNode(rig.upperNodes,obj,'upper');
   });
 
-  // إذا كان النموذج مكوناً من عدة أجزاء هندسية غير مسمّاة بالعظام، نوزعها حسب ارتفاعها
   const namedCount=rig.footNodes.length+rig.legNodes.length+rig.armNodes.length+rig.upperNodes.length;
   if(namedCount===0){
     const box=new T.Box3().setFromObject(root);
@@ -533,7 +531,6 @@ function applyGaitRig(rig,phase,speedRatio,isRunning,dt){
   const c=Math.cos(phase);
   const lerpRate=Math.min(1,dt*16);
 
-  // حركة القدمين والكاحلين
   rig.footNodes.forEach((item,i)=>{
     const phaseShift=(rig.kind==='quad'&&i>=2)?Math.PI*.35:0;
     const dir=(i%2===0)?1:-1;
@@ -543,7 +540,6 @@ function applyGaitRig(rig,phase,speedRatio,isRunning,dt){
     item.node.position.y+=(item.py+footLift-item.node.position.y)*lerpRate;
   });
 
-  // حركة الأرجل والفخذين
   rig.legNodes.forEach((item,i)=>{
     const phaseShift=(rig.kind==='quad'&&i>=2)?Math.PI*.35:0;
     const dir=(i%2===0)?1:-1;
@@ -551,14 +547,12 @@ function applyGaitRig(rig,phase,speedRatio,isRunning,dt){
     item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*lerpRate;
   });
 
-  // حركة الذراعين واليدين
   rig.armNodes.forEach((item,i)=>{
     const dir=(i%2===0)?-1:1;
     const swing=s*.55*amp*dir;
     item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*lerpRate;
   });
 
-  // حركة الجذع والعمود الفقري والرأس
   rig.upperNodes.forEach((item,i)=>{
     const w=(i+1)/Math.max(1,rig.upperNodes.length);
     const lean=(isRunning?.09:.04)*k*w;
@@ -567,7 +561,6 @@ function applyGaitRig(rig,phase,speedRatio,isRunning,dt){
     item.node.rotation.y+=(item.by+twist-item.node.rotation.y)*Math.min(1,dt*12);
   });
 
-  // حركة الأجزاء المنفصلة إن وجدت
   rig.parts.forEach(p=>{
     if(p.partRole==='foot'){
       const fp=s*.42*amp*p.side;
