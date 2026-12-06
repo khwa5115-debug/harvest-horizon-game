@@ -1,20 +1,38 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مزرعة والتر</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9bb;font-family:system-ui,sans-serif}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000}
-.b{background:rgba(20,30,15,.6);padding:10px 14px;border-radius:10px;font-size:15px;line-height:1.6}
-#hint,#toast{position:fixed;left:50%;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;font-size:15px;max-width:80%;text-align:center}
-#hint{bottom:16px}#toast{bottom:70px;opacity:0;transition:.4s}
-#ov{position:fixed;inset:0;background:linear-gradient(#274a1f,#0e1b0b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-#ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer}
+html,body{margin:0;height:100%;overflow:hidden;background:#9bb;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000;z-index:4}
+.b{background:rgba(20,30,15,.6);padding:6px 10px;border-radius:10px;font-size:13px;line-height:1.5}
+#ms{max-width:60%}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.65);padding:8px 16px;border-radius:10px;font-size:14px;max-width:46%;text-align:center;opacity:0;transition:.4s;z-index:4;pointer-events:none}
+#ctl{position:fixed;inset:0;pointer-events:none;z-index:5}
+.js{position:absolute;bottom:20px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.45);pointer-events:auto;touch-action:none}
+.kn{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+#jl{left:26px}#jr{right:26px}
+.js small{position:absolute;top:-22px;left:0;right:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 3px #000}
+.bt{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:68px;height:68px;border:2px solid rgba(255,255,255,.6);background:rgba(229,184,26,.8);color:#000;font-size:14px;font-weight:bold;font-family:inherit;padding:0}
+.bt.off{opacity:.45}
+#bE{right:190px;bottom:28px}#bF{right:190px;bottom:108px}#bR{left:190px;bottom:28px;background:rgba(80,160,255,.8)}
+#ov{position:fixed;inset:0;background:linear-gradient(#274a1f,#0e1b0b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;z-index:50}
+#ov h1{margin:0;font-size:28px}
+#ov button{font-size:20px;padding:12px 40px;border:0;border-radius:10px;background:#e5b81a;cursor:pointer;font-family:inherit}
 #ov button:disabled{opacity:.5}
+#rot{display:none;position:fixed;inset:0;background:#111;color:#fff;z-index:99;align-items:center;justify-content:center;flex-direction:column;font-size:24px;text-align:center;gap:10px}
+@media (orientation:portrait){#rot{display:flex}}
 </style></head><body>
 <div id="hud"><div class="b" id="ms"></div><div class="b" id="st"></div></div>
-<div id="hint"></div><div id="toast"></div>
+<div id="toast"></div>
+<div id="ctl">
+<div class="js" id="jl"><small>مشي</small><div class="kn"></div></div>
+<div class="js" id="jr"><small>الكاميرا والرأس</small><div class="kn"></div></div>
+<button class="bt" id="bE">تفاعل</button><button class="bt" id="bF">أطعم</button><button class="bt" id="bR">ركض</button>
+</div>
 <div id="ov"><h1>🌾 مزرعة والتر</h1>
-<div>WASD: حركة / قيادة · الماوس: الكاميرا · Shift: أسرع<br>E: ركوب/نزول/تحدّث/بيع · F: إطعام الحيوانات</div>
+<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: تدوير الكاميرا (والرأس يتبعها)<br>الأزرار: تفاعل · إطعام · ركض<br>(على الكمبيوتر: WASD + الماوس + E + F)</div>
 <button id="go" disabled>جارٍ تحميل النماذج...</button></div>
+<div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import*as T from 'three';
@@ -22,12 +40,16 @@ import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
 import*as SU from 'three/addons/utils/SkeletonUtils.js';
 import{Sky}from 'three/addons/objects/Sky.js';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/touch/.test(location.search);
+if(!MOB)$('ctl').style.display='none';
+['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 /* ====== أسماء ملفات النماذج (ضعها بجانب هذا الملف) ====== */
-const F={farmer:'farmer.glb',boy:'anime-style-boy-character.glb',suv:'blue-crossover-suv.glb',sheep:'dorper-sheep.glb',
+const F={farmer:'farmer_1.glb',boy:'anime-style-boy-character.glb',suv:'blue-crossover-suv.glb',sheep:'dorper-sheep.glb',
 chicken:'دجاجه.glb',duck:'بطة.glb',bird:'طير.glb',plane:'طياره.glb',alba:'البا.glb'};
-const FACE=0; // إذا كان النموذج ينظر للاتجاه الخطأ غيّر هذه القيمة إلى Math.PI
+const FACE=0;        // اتجاه باقي النماذج (غيّره إلى Math.PI إذا كانت تنظر للخلف)
+const FARMER_FACE=0; // اتجاه المزارع (غيّره إلى Math.PI إذا كان ينظر للخلف)
 
-const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.5;
 document.body.appendChild(R.domElement);
 const S=new T.Scene();S.fog=new T.FogExp2(0xc4d4de,.004);
@@ -35,7 +57,7 @@ const C=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,3000);
 const sky=new Sky();sky.scale.setScalar(5000);S.add(sky);
 const sun=new T.Vector3().setFromSphericalCoords(1,T.MathUtils.degToRad(62),T.MathUtils.degToRad(150));
 const u=sky.material.uniforms;u.sunPosition.value.copy(sun);u.turbidity.value=4;u.rayleigh.value=1.6;u.mieCoefficient.value=.005;
-const dl=new T.DirectionalLight(0xfff0d8,3.2);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-.0004;
+const dl=new T.DirectionalLight(0xfff0d8,3.2);dl.castShadow=true;dl.shadow.mapSize.set(MOB?1024:2048,MOB?1024:2048);dl.shadow.bias=-.0004;
 Object.assign(dl.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:400});S.add(dl,dl.target);
 S.add(new T.HemisphereLight(0xbcd8ff,0x4a5a30,1.3));
 
@@ -66,7 +88,7 @@ else for(let k=0;k<40;k++){fx.strokeStyle=s>=2&&s<4?(Math.random()<.5?'#2a1c12':
 fT.needsUpdate=true}
 for(let i=0;i<N;i++)for(let j=0;j<N;j++)drawCell(i,j);
 const field=new T.Mesh(new T.PlaneGeometry(FS,FS),M({map:fT,roughness:1}));field.rotation.x=-Math.PI/2;field.position.set(FX,.05,FZ);field.receiveShadow=true;S.add(field);
-const BL=60,bg=new T.ConeGeometry(.05,1,4);bg.translate(0,.5,0);
+const BL=MOB?32:60,bg=new T.ConeGeometry(.05,1,4);bg.translate(0,.5,0);
 const W=new T.InstancedMesh(bg,M({roughness:.8}),TOT*BL);W.frustumCulled=false;W.castShadow=false;S.add(W);
 const wp=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<BL;k++)wp.push([FX-FS/2+(i+Math.random())*CS,FZ-FS/2+(j+Math.random())*CS,rnd(-.25,.25),rnd(0,6.3),rnd(.8,1.2),i,j]);
 const dm=new T.Object3D(),col=new T.Color(),cG=new T.Color(.2,.45,.1),cY=new T.Color(.85,.68,.27);
@@ -79,7 +101,7 @@ updW();
 {const pos=[];for(let b=0;b<7;b++){const a=rnd(0,6.28),r=rnd(0,.25),x=Math.cos(a)*r,z=Math.sin(a)*r,h=rnd(.35,.8),l=rnd(-.2,.2),w=.035;
 pos.push(x-w,0,z,x+w,0,z,x+l,h,z+rnd(-.1,.1))}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
-const n=30000,G=new T.InstancedMesh(g,M({side:T.DoubleSide,roughness:1}),n);let k=0;const d=new T.Object3D(),c=new T.Color();
+const n=MOB?14000:30000,G=new T.InstancedMesh(g,M({side:T.DoubleSide,roughness:1}),n);let k=0;const d=new T.Object3D(),c=new T.Color();
 while(k<n){const x=rnd(-140,200),z=rnd(-140,140);if(Math.abs(x-FX)<FS/2+2&&Math.abs(z-FZ)<FS/2+2)continue;if(Math.abs(z+4)<3.5&&x<28)continue;
 d.position.set(x,0,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(rnd(.8,1.5));d.updateMatrix();G.setMatrixAt(k,d.matrix);G.setColorAt(k++,c.setHSL(rnd(.2,.29),rnd(.45,.65),rnd(.2,.38)))}
 G.receiveShadow=true;S.add(G)}
@@ -87,11 +109,11 @@ G.receiveShadow=true;S.add(G)}
 /* ====== أشجار ====== */
 const lm=[0x66aa44,0x558833,0x77b050].map(c=>M({map:leafT,color:c,roughness:.9})),bm=M({map:barkT,roughness:1});
 function tree(x,z,s){const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(.25*s,.45*s,5*s,8),bm);t.position.y=2.5*s;t.castShadow=true;g.add(t);
-for(let k=0;k<6;k++){const geo=new T.IcosahedronGeometry(rnd(2,3.2)*s,2),p=geo.attributes.position;
+for(let k=0;k<6;k++){const geo=new T.IcosahedronGeometry(rnd(2,3.2)*s,MOB?1:2),p=geo.attributes.position;
 for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),f=1+.18*Math.sin(a*3.1+c*2.7)*Math.cos(b*2.3);p.setXYZ(i,a*f,b*f*.85,c*f)}geo.computeVertexNormals();
 const m=new T.Mesh(geo,lm[k%3]);m.position.set(rnd(-1.8,1.8)*s,(5+rnd(0,2.8))*s,rnd(-1.8,1.8)*s);m.castShadow=true;g.add(m)}
 g.position.set(x,0,z);S.add(g)}
-for(let i=0;i<110;i++){const x=rnd(-220,260),z=rnd(-220,220);if(x>FX-FS/2-8&&x<FX+FS/2+8&&Math.abs(z)<FS/2+8)continue;if(Math.hypot(x+15,z)<38)continue;if(Math.hypot(x+30,z-25)<22)continue;tree(x,z,rnd(.9,1.6))}
+for(let i=0;i<(MOB?60:110);i++){const x=rnd(-220,260),z=rnd(-220,220);if(x>FX-FS/2-8&&x<FX+FS/2+8&&Math.abs(z)<FS/2+8)continue;if(Math.hypot(x+15,z)<38)continue;if(Math.hypot(x+30,z-25)<22)continue;tree(x,z,rnd(.9,1.6))}
 
 /* ====== مبانٍ وسياج ====== */
 const red=woodT('#8e2b22'),barn=new T.Group();
@@ -125,14 +147,30 @@ tractor.position.set(10,0,-14);tractor.rotation.y=1;tractor.add(label('الجر�
 /* ====== تحميل النماذج ====== */
 const LM=new T.LoadingManager();LM.onLoad=()=>{$('go').disabled=false;$('go').textContent='ابدأ اللعب'};
 const L=new GLTFLoader(LM),mixers=[];
-function loadModel(file,h,cb,fb,useMax){L.load(encodeURI(file),g=>{const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
+function loadModel(file,h,cb,fb,useMax,face){L.load(encodeURI(file),g=>{const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
 o.scale.setScalar(h/Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001));b.setFromObject(o);const c=b.getCenter(new T.Vector3());o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
-o.rotation.y=FACE;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=8}});
+o.rotation.y=face??FACE;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material.map)m.material.map.anisotropy=8}});
 const w=new T.Group();w.add(o);cb(w,g.animations)},undefined,()=>{const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);cb(w,[])})}
 function spawn(file,h,n,fn,fb,mx){loadModel(file,h,(w,cl)=>{for(let i=0;i<n;i++){const c=i?SU.clone(w):w;if(cl.length){const m=new T.AnimationMixer(c);m.clipAction(cl[0]).play().time=rnd(0,2);mixers.push(m)}S.add(c);fn(c,i)}},fb,mx)}
 
-const player=new T.Group();S.add(player);player.position.set(0,0,0);
-loadModel(F.farmer,1.8,w=>player.add(w),0x3355aa);
+/* ====== المزارع + دوران الرأس (بالشيدر لأن النموذج بلا عظام) ====== */
+const HU={uYaw:{value:0}};
+function headRig(o){let mesh;o.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;
+const p=mesh.geometry.attributes.position;let y0=1e9,y1=-1e9;
+for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0)y0=y;if(y>y1)y1=y}
+const H=y1-y0,ny=y0+H*.845;let sx=0,sz=0,n=0;
+for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-ny)<H*.02){sx+=p.getX(i);sz+=p.getZ(i);n++}
+const px=(n?sx/n:0).toFixed(5),pz=(n?sz/n:0).toFixed(5),bl=H*.025,a=(ny-bl).toFixed(5),b=(ny+bl).toFixed(5);
+mesh.material.onBeforeCompile=s=>{s.uniforms.uYaw=HU.uYaw;
+s.vertexShader='uniform float uYaw;\n'+s.vertexShader
+.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+float hw=smoothstep(${a},${b},position.y);float ha=uYaw*hw,hc=cos(ha),hs=sin(ha);
+objectNormal=vec3(objectNormal.x*hc+objectNormal.z*hs,objectNormal.y,-objectNormal.x*hs+objectNormal.z*hc);`)
+.replace('#include <begin_vertex>',`#include <begin_vertex>
+{vec3 q=transformed-vec3(${px},0.0,${pz});transformed=vec3(q.x*hc+q.z*hs,q.y,-q.x*hs+q.z*hc)+vec3(${px},0.0,${pz});}`)};
+mesh.material.needsUpdate=true}
+const player=new T.Group();S.add(player);player.position.set(0,0,0);let pm;
+loadModel(F.farmer,1.8,w=>{pm=w;player.add(w);headRig(w)},0x3355aa,false,FARMER_FACE);
 let walter;spawn(F.boy,1.75,1,w=>{walter=w;w.position.set(8,0,8);w.add(label('والتر',2.4))},0xaa8855);
 let suv;spawn(F.suv,1.7,1,w=>{suv=w;w.position.set(-18,0,-12);w.rotation.y=.4;w.add(label('التاجر',3))},0x2244aa,true);
 const animals=[],mk=(cx,cz,r,sp)=>(w,i)=>{w.position.set(cx+rnd(-r,r),0,cz+rnd(-r,r));animals.push({o:w,tx:w.position.x,tz:w.position.z,sp,cx,cz,r,wait:0})};
@@ -143,8 +181,8 @@ const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,0
 
 /* ====== اللعبة ====== */
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
-const MS=[['تحدّث مع والتر','اقترب من والتر واضغط E'],['اركب الجرار','اقترب من الجرار واضغط E'],['احرث الحقل','قُد الجرار فوق الحقل'],['ازرع القمح','قُد فوق الأرض المحروثة'],
-['أطعم الحيوانات','انزل (E) وقف قرب الحظيرة واضغط F ثلاث مرات'],['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],['احصد المحصول','اركب الجرار واحصد القمح الناضج'],['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط E'],['🎉 أحسنت!','لقد أنهيت موسم الحصاد بنجاح']];
+const MS=[['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],['اركب الجرار','اقترب من الجرار واضغط «اركب»'],['احرث الحقل','قُد الجرار فوق الحقل'],['ازرع القمح','قُد فوق الأرض المحروثة'],
+['أطعم الحيوانات','انزل من الجرار، اقترب من الحظيرة واضغط «أطعم» ثلاث مرات'],['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],['احصد المحصول','اركب الجرار واحصد القمح الناضج'],['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط «بِع»'],['🎉 أحسنت!','لقد أنهيت موسم الحصاد بنجاح']];
 const SAY=['والتر: أهلاً بك! قبل أن نزرع، يجب أن نحرث الأرض. اركب الجرار.','والتر: ممتاز! اذهب للحقل الأصفر وابدأ بالحراثة.','والتر: التربة جاهزة! الآن ازرع البذور.','والتر: رائع! لا تنس إطعام الحيوانات في الحظيرة.','والتر: أحسنت، الحيوانات سعيدة. الآن ننتظر نضج القمح.','والتر: القمح نضج! اركب الجرار واحصد.','والتر: محصول ممتاز! بعه للتاجر.','والتر: أنت مزارع حقيقي!'];
 const tk=$('toast');let tt;function say(s){tk.textContent=s;tk.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tk.style.opacity=0,5000)}
 const next=()=>{G.m++;if(SAY[G.m-1])say(SAY[G.m-1])};
@@ -154,10 +192,29 @@ function interact(){if(G.mode=='tractor'){G.mode='foot';player.visible=true;play
 const dt=dist(tractor),dw=dist(walter),ds=dist(suv),mn=Math.min(dt,dw,ds);if(mn>7)return;
 if(mn==dt){G.mode='tractor';player.visible=false}else if(mn==dw){G.talked=true;say(G.m==0?'والتر: أهلاً بك في المزرعة! هيا نبدأ العمل.':'والتر: واصل العمل، المحصول ينتظرك!')}
 else if(G.m==7&&G.wheat>0){G.money+=G.wheat*4;G.wheat=0;G.sold=true;say('التاجر: صفقة رائعة! تفضّل أموالك.')}else say('التاجر: أحضر لي المحصول أولاً.')}
-function feed(){if(G.mode=='foot'&&Math.hypot(player.position.x-PX,player.position.z-PZ)<16){G.fed++;say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)')}}
-let h=1,tv=0,cy=0,pt=.3;
+const nearPen=()=>G.mode=='foot'&&Math.hypot(player.position.x-PX,player.position.z-PZ)<16;
+function feed(){if(nearPen()){G.fed++;say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)')}}
+let h=1,tv=0,cy=0,pt=.3,RUN=false;
+
+/* ====== عصي التحكم باللمس ====== */
+function stick(id){const el=$(id),kn=el.querySelector('.kn'),s={x:0,y:0,id:null};
+function mv(e){const r=el.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy),m=r.width/2*.7;if(d>m){dx*=m/d;dy*=m/d}
+kn.style.transform=`translate(${dx}px,${dy}px)`;const x=dx/m,y=dy/m,l=Math.hypot(x,y);if(l<.12){s.x=s.y=0}else{s.x=x;s.y=y}}
+el.addEventListener('pointerdown',e=>{e.preventDefault();s.id=e.pointerId;el.setPointerCapture(e.pointerId);mv(e)});
+el.addEventListener('pointermove',e=>{if(e.pointerId==s.id)mv(e)});
+const end=e=>{if(e.pointerId==s.id){s.id=null;s.x=s.y=0;kn.style.transform='translate(0,0)'}};
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);return s}
+const JL=stick('jl'),JR=stick('jr');
+const press=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});
+press('bE',()=>interact());press('bF',()=>feed());
+$('bR').addEventListener('pointerdown',e=>{e.preventDefault();RUN=true});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('bR').addEventListener(ev,()=>RUN=false));
+
 addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX*.0025;pt=cl(pt+e.movementY*.002,.05,1.1)}});
-$('go').onclick=()=>{$('ov').style.display='none';R.domElement.requestPointerLock?.()};R.domElement.onclick=()=>R.domElement.requestPointerLock?.();
+$('go').onclick=async()=>{$('ov').style.display='none';
+if(MOB){try{await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.('landscape')}catch(e){}}
+else R.domElement.requestPointerLock?.()};
+if(!MOB)R.domElement.onclick=()=>R.domElement.requestPointerLock?.();
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 const TASK={2:'plow',3:'sow',6:'harvest'},IC={plow:0x555555,sow:0xb02020,harvest:0xe0b018};
 function work(){const task=TASK[G.m];imp.visible=G.mode=='tractor'&&!!task;if(!imp.visible)return;imp.material.color.set(IC[task]);
@@ -167,15 +224,24 @@ if(task=='plow'&&(s==0||s==4)){st[i][j]=1;G.nPlow++;ch=1;drawCell(i,j)}
 else if(task=='sow'&&s==1){st[i][j]=2;gr[i][j]=0;G.nSow++;ch=1;drawCell(i,j)}
 else if(task=='harvest'&&s==2&&gr[i][j]>=1){st[i][j]=4;G.nHarv++;G.wheat+=25;ch=1;drawCell(i,j)}}
 if(ch)wd=1}
-let wd=0,wt=0;const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+let wd=0,wt=0,bob=0;const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
 const ck=new T.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;mixers.forEach(m=>m.update(dt));
-const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),sd=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-if(G.mode=='tractor'){tv+=((fw*(keys.ShiftLeft?14:8))-tv)*Math.min(1,dt*1.5);if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
-tractor.rotation.y=h;tractor.position.x+=Math.sin(h)*tv*dt;tractor.position.z+=Math.cos(h)*tv*dt;wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);cy+=ang(cy,h)*Math.min(1,dt*1.2);work()}
-else{tv=0;imp.visible=false;const sp=keys.ShiftLeft?8:4,fx_=Math.sin(cy),fz=Math.cos(cy),rx=-Math.cos(cy),rz=Math.sin(cy);
-let mx=fx_*fw+rx*sd,mz=fz*fw+rz*sd;const l=Math.hypot(mx,mz);if(l>0){mx/=l;mz/=l;player.position.x+=mx*sp*dt;player.position.z+=mz*sp*dt;player.rotation.y+=ang(player.rotation.y,Math.atan2(mx,mz))*Math.min(1,dt*10)}}
+const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1),sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1),run=keys.ShiftLeft||RUN;
+/* الكاميرا بعصا اليمين */
+cy-=JR.x*dt*2.4;pt=cl(pt+JR.y*dt*1.4,.05,1.1);
 if(keys.ArrowLeft)cy+=dt*1.5;if(keys.ArrowRight)cy-=dt*1.5;
+let moving=false;
+if(G.mode=='tractor'){tv+=((fw*(run?14:8))-tv)*Math.min(1,dt*1.5);if(Math.abs(tv)>.3)h-=sd*dt*1.1*Math.sign(tv);
+tractor.rotation.y=h;tractor.position.x+=Math.sin(h)*tv*dt;tractor.position.z+=Math.cos(h)*tv*dt;wheels.forEach(w=>w.rotation.x+=tv*dt*1.2);
+if(!JR.id&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*1.2);work()}
+else{tv=0;imp.visible=false;const sp=run?8:4,rx=-Math.cos(cy),rz=Math.sin(cy);
+let mx=Math.sin(cy)*fw+rx*sd,mz=Math.cos(cy)*fw+rz*sd;const l=Math.hypot(mx,mz);
+if(l>.01){moving=true;const k=Math.min(1,l);mx/=l;mz/=l;player.position.x+=mx*sp*k*dt;player.position.z+=mz*sp*k*dt;player.rotation.y+=ang(player.rotation.y,Math.atan2(mx,mz))*Math.min(1,dt*10)}
+else{const rel=ang(player.rotation.y,cy);if(Math.abs(rel)>1.3)player.rotation.y+=(rel-Math.sign(rel)*1.3)*Math.min(1,dt*6)}
+/* الرأس يتبع الكاميرا */
+const rel=cl(ang(player.rotation.y,cy),-1.3,1.3);HU.uYaw.value+=(rel-HU.uYaw.value)*Math.min(1,dt*10);
+if(pm){if(moving){bob+=dt*(run?14:9);pm.position.y=Math.abs(Math.sin(bob))*.06;pm.rotation.z=Math.sin(bob)*.04}else{pm.position.y*=.8;pm.rotation.z*=.8}}}
 for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
 if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
 for(const a of animals){const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
@@ -190,7 +256,8 @@ else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripe>=G.nSow*.95)next();else if(
 const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripe/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
 $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
 $('st').innerHTML='💰 '+G.money+'<br>🌾 '+G.wheat;
-$('hint').textContent=tp?'E: نزول · WASD: قيادة':dist(tractor)<7?'E: ركوب الجرار':dist(walter)<7?'E: التحدث مع والتر':dist(suv)<7?'E: بيع للتاجر':Math.hypot(player.position.x-PX,player.position.z-PZ)<16?'F: إطعام الحيوانات':'';
+const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
+$('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
 /* الكاميرا والظل */
 const p=pos(),d=tp?11:5.5,hh=tp?2.5:1.6;C.position.set(p.x-Math.sin(cy)*Math.cos(pt)*d,Math.max(.6,p.y+hh+Math.sin(pt)*d),p.z-Math.cos(cy)*Math.cos(pt)*d);C.lookAt(p.x,p.y+(tp?2:1.5),p.z);
 dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
