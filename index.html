@@ -174,7 +174,6 @@ Object.assign(dl.shadow.camera,{left:-85,right:85,top:85,bottom:-85,far:450});
 S.add(dl,dl.target);
 S.add(new T.HemisphereLight(0xc2dcff,0x495e2e,1.45));
 
-// خامات واقعية متعددة التفاصيل
 function tex(w,draw,rep){
   const c=document.createElement('canvas');c.width=c.height=w;
   draw(c.getContext('2d'),w);
@@ -246,7 +245,6 @@ const tireT=tex(128,(x,w)=>{
 
 const M=o=>new T.MeshStandardMaterial(o);
 
-// تضاريس وعالم مفتوح واسع مع ارتفاعات طبيعية لطيفة في الأطراف والهضاب
 function terrainHeight(x,z){
   const dCenter=Math.hypot(x,z);
   const dField=Math.hypot(x-62,z);
@@ -272,7 +270,6 @@ groundGeo.rotateX(-Math.PI/2);
 const ground=new T.Mesh(groundGeo,M({map:grassT,roughness:.96}));
 ground.receiveShadow=true;S.add(ground);
 
-// تلال بعيدة ومحيط جبلي غابوي مستوحى من الصور
 for(let i=0;i<36;i++){
   const a=i/36*Math.PI*2;
   const h=new T.Mesh(
@@ -284,11 +281,9 @@ for(let i=0;i<36;i++){
   S.add(h);
 }
 
-// طريق ترابي يربط المزرعة بالحقل والمحيط المفتوح
 const road=new T.Mesh(new T.PlaneGeometry(160,6.5),M({map:gravelT,roughness:1}));
 road.rotation.x=-Math.PI/2;road.position.set(-4,.03,-4);road.receiveShadow=true;S.add(road);
 
-// الحقل الزراعي وتفاصيل الحراثة والبذر والحصاد
 const FX=62,FZ=0,FS=72,N=24,CS=FS/N,CP=32,TOT=N*N;
 const fc=document.createElement('canvas');fc.width=fc.height=N*CP;const fx=fc.getContext('2d');
 const fT=new T.CanvasTexture(fc);fT.colorSpace=T.SRGBColorSpace;fT.anisotropy=8;
@@ -327,7 +322,6 @@ function updW(){
 }
 updW();
 
-// أعشاب طبيعية كثيفة ومتنوعة في المراعي والحقول المفتوحة
 {
   const pos=[];
   for(let b=0;b<7;b++){
@@ -348,7 +342,6 @@ updW();
   G.receiveShadow=true;S.add(G);
 }
 
-// أشجار واقعية (أشجار غابات صنوبرية مرتفعة + أشجار مزرعة مورقة)
 const lm=[0x5f9e3d,0x4e822e,0x70ab49].map(c=>M({map:leafT,color:c,roughness:.9}));
 const pineM=[0x2c5920,0x376926,0x234719].map(c=>M({map:pineLeafT,color:c,roughness:.92}));
 const bm=M({map:barkT,roughness:1});
@@ -402,7 +395,6 @@ for(let i=0;i<(MOB?95:175);i++){
   else leafyTree(x,z,rnd(.9,1.55));
 }
 
-// الحظيرة والمراعي واللافتات
 const red=woodT('#8e2b22'),barn=new T.Group();
 const wl=new T.Mesh(new T.BoxGeometry(20,7,14),M({map:red,roughness:.9}));wl.position.y=3.5;
 const sh=new T.Shape();sh.moveTo(-10,0);sh.lineTo(10,0);sh.lineTo(0,4.5);
@@ -435,7 +427,6 @@ function label(t,y){
   s.scale.set(4,1,1);s.position.y=y;return s;
 }
 
-// الجرار الزراعي مع تفاصيل المعدات والعجلات
 const tractor=new T.Group(),yel=M({color:0xd8ab16,roughness:.35,metalness:.35}),drk=M({color:0x202020,roughness:.65}),wheels=[];
 const add=(g,geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
 add(tractor,new T.BoxGeometry(1.2,.5,3.8),drk,0,1,0);
@@ -451,7 +442,87 @@ for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.
 const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.5,metalness:.4}),0,.5,-3.6);imp.visible=false;
 tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
 
-// تحميل النماذج ثلاثية الأبعاد وتحريك الأيدي والذراعين والرأس والقدمين للفلاح
+function attachFarmerLimbs(parentGroup){
+  const pantsM=M({color:0x24344d,roughness:.8});
+  const bootM=M({color:0x2b1d12,roughness:.7});
+  const shirtM=M({color:0x2b5b84,roughness:.75});
+  const skinM=M({color:0xd9a07b,roughness:.7});
+
+  const mkLeg=side=>{
+    const pivot=new T.Group();
+    pivot.position.set(side*.13,.86,0);
+    const thigh=new T.Mesh(new T.CapsuleGeometry(.075,.36,6,10),pantsM);
+    thigh.position.y=-.24;thigh.castShadow=true;
+    const shin=new T.Mesh(new T.CapsuleGeometry(.065,.34,6,10),pantsM);
+    shin.position.y=-.58;shin.castShadow=true;
+    const foot=new T.Mesh(new T.BoxGeometry(.13,.09,.24),bootM);
+    foot.position.set(0,-.78,.05);foot.castShadow=true;
+    pivot.add(thigh,shin,foot);
+    parentGroup.add(pivot);
+    return pivot;
+  };
+
+  const mkArm=side=>{
+    const pivot=new T.Group();
+    pivot.position.set(side*.31,1.36,0);
+    const upper=new T.Mesh(new T.CapsuleGeometry(.062,.28,6,10),shirtM);
+    upper.position.y=-.18;upper.castShadow=true;
+    const fore=new T.Mesh(new T.CapsuleGeometry(.052,.26,6,10),skinM);
+    fore.position.set(0,-.42,.04);fore.rotation.x=-.22;fore.castShadow=true;
+    pivot.add(upper,fore);
+    parentGroup.add(pivot);
+    return pivot;
+  };
+
+  return {
+    leftLeg:mkLeg(-1),
+    rightLeg:mkLeg(1),
+    leftArm:mkArm(-1),
+    rightArm:mkArm(1)
+  };
+}
+
+function buildArticulatedAnimalFallback(h,colorHex,kind){
+  const g=new T.Group();
+  const mat=M({color:colorHex||0x888888,roughness:.78});
+  const darkMat=M({color:0x242424,roughness:.8});
+  const isBiped=kind==='biped';
+
+  if(isBiped){
+    const body=new T.Mesh(new T.CapsuleGeometry(h*.24,h*.3,6,10),mat);
+    body.rotation.x=Math.PI/2;body.position.y=h*.45;body.castShadow=true;g.add(body);
+    const head=new T.Mesh(new T.SphereGeometry(h*.16,10,10),mat);
+    head.position.set(0,h*.72,h*.28);head.castShadow=true;g.add(head);
+    const legs=[];
+    for(const sx of[-1,1]){
+      const legPivot=new T.Group();
+      legPivot.position.set(sx*h*.12,h*.32,0);
+      const leg=new T.Mesh(new T.CylinderGeometry(h*.035,h*.03,h*.32,6),darkMat);
+      leg.position.y=-h*.16;leg.castShadow=true;
+      legPivot.add(leg);g.add(legPivot);legs.push(legPivot);
+    }
+    return {group:g,legs};
+  }
+
+  const bodyLen=h*.85,bodyR=h*.24;
+  const body=new T.Mesh(new T.CapsuleGeometry(bodyR,bodyLen,6,12),mat);
+  body.rotation.x=Math.PI/2;body.position.y=h*.52;body.castShadow=true;g.add(body);
+
+  const head=new T.Mesh(new T.BoxGeometry(bodyR*1.25,bodyR*1.2,bodyR*1.5),mat);
+  head.position.set(0,h*.64,bodyLen*.58);head.castShadow=true;g.add(head);
+
+  const legs=[];
+  const legH=h*.38;
+  for(const sz of[-1,1])for(const sx of[-1,1]){
+    const legPivot=new T.Group();
+    legPivot.position.set(sx*bodyR*.68,legH,sz*bodyLen*.34);
+    const leg=new T.Mesh(new T.CylinderGeometry(bodyR*.22,bodyR*.18,legH,6),darkMat);
+    leg.position.y=-legH*.5;leg.castShadow=true;
+    legPivot.add(leg);g.add(legPivot);legs.push(legPivot);
+  }
+  return {group:g,legs};
+}
+
 const L=new GLTFLoader(),mixers=[];
 let totalModels=0,doneModels=0;
 function updateLoadInfo(){
@@ -462,37 +533,20 @@ function updateLoadInfo(){
     :`جارٍ تحميل النماذج في الخلفية (${doneModels}/${totalModels})...`;
 }
 
-function attachFarmerLimbs(parentGroup){
-  // أذرع ويدان متناسقة تتحرك مع المشي والركض دون ثبات مزعج
-  const shirtM=M({color:0x2b5b84,roughness:.75});
-  const skinM=M({color:0xd9a07b,roughness:.7});
-  const mkArm=side=>{
-    const pivot=new T.Group();
-    pivot.position.set(side*.31,1.36,0);
-    const upper=new T.Mesh(new T.CapsuleGeometry(.065,.28,6,10),shirtM);
-    upper.position.y=-.18;upper.castShadow=true;
-    const fore=new T.Mesh(new T.CapsuleGeometry(.055,.26,6,10),skinM);
-    fore.position.set(0,-.42,.04);fore.rotation.x=-.22;fore.castShadow=true;
-    pivot.add(upper,fore);
-    parentGroup.add(pivot);
-    return pivot;
-  };
-  return {leftArm:mkArm(-1),rightArm:mkArm(1)};
-}
-
-function loadModel(candidates,h,cb,fb,useMax,face){
+function loadModel(candidates,h,cb,fb,useMax,face,kindForFallback){
   const list=Array.isArray(candidates)?candidates:[candidates];
   totalModels++;
   updateLoadInfo();
   let settled=false;
-  const finish=(w,anim)=>{
+  const finish=(w,anim,legs)=>{
     if(settled)return;
     settled=true;doneModels++;updateLoadInfo();
-    cb(w,anim);
+    cb(w,anim,legs||[]);
   };
   const fallback=()=>{
-    const m=new T.Mesh(new T.BoxGeometry(h*.5,h,h*.5),M({color:fb||0x888888}));
-    m.position.y=h/2;m.castShadow=true;const w=new T.Group();w.add(m);finish(w,[]);
+    const art=buildArticulatedAnimalFallback(h,fb||0x888888,kindForFallback||'quad');
+    const w=new T.Group();w.add(art.group);
+    finish(w,[],art.legs);
   };
   const guard=setTimeout(fallback,5000);
   function tryIdx(idx){
@@ -510,7 +564,7 @@ function loadModel(candidates,h,cb,fb,useMax,face){
           o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
           o.rotation.y=face??FACE;
           o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=8}});
-          const w=new T.Group();w.add(o);finish(w,g.animations||[]);
+          const w=new T.Group();w.add(o);finish(w,g.animations||[],[]);
         }catch(e){tryIdx(idx+1)}
       },undefined,()=>tryIdx(idx+1));
     }catch(e){tryIdx(idx+1)}
@@ -518,67 +572,70 @@ function loadModel(candidates,h,cb,fb,useMax,face){
   tryIdx(0);
 }
 
-function spawn(file,h,n,fn,fb,mx){
-  loadModel(file,h,(w,cl)=>{
+function spawn(file,h,n,fn,fb,mx,kind){
+  loadModel(file,h,(w,cl,legs)=>{
     for(let i=0;i<n;i++){
       const c=i?SU.clone(w):w;
-      if(cl.length){
-        const m=new T.AnimationMixer(c);
-        m.clipAction(cl[0]).play().time=rnd(0,2);
-        mixers.push(m);
+      const animMixer=cl.length?new T.AnimationMixer(c):null;
+      if(animMixer){
+        animMixer.clipAction(cl[0]).play().time=rnd(0,2);
+        mixers.push(animMixer);
       }
-      S.add(c);fn(c,i);
+      S.add(c);fn(c,i,legs,!!animMixer);
     }
-  },fb,mx);
+  },fb,mx,FACE,kind);
 }
 
 const player=new T.Group();S.add(player);player.position.set(0,terrainHeight(0,0),0);
-let pm,farmerArms;
-loadModel(F.farmer,1.8,w=>{
+let pm,farmerLimbs;
+loadModel(F.farmer,1.8,(w,cl)=>{
   pm=w;
-  farmerArms=attachFarmerLimbs(player);
+  farmerLimbs=attachFarmerLimbs(player);
+  if(cl&&cl.length){
+    const m=new T.AnimationMixer(w);
+    m.clipAction(cl[0]).play();
+    mixers.push(m);
+  }
   player.add(w);
-},0x3355aa,false,FARMER_FACE);
+},0x3355aa,false,FARMER_FACE,'biped');
 
 let walter;
 spawn(F.boy,1.75,1,w=>{
   walter=w;
   w.position.set(8,terrainHeight(8,8),8);w.add(label('والتر',2.4));
-},0xaa8855,false);
+},0xaa8855,false,'biped');
 
 let suv;
 spawn(F.suv,1.7,1,w=>{
   suv=w;w.position.set(-18,terrainHeight(-18,-12),-12);w.rotation.y=.4;w.add(label('التاجر',3));
-},0x2244aa,true);
+},0x2244aa,true,'quad');
 
-// حركة منتظمة للحيوانات دون تفكك أو اهتزاز عشوائي
 const animals=[];
-const mk=(cx,cz,r,sp,kind,bobAmp=.022)=>(w,_,rig)=>{
+const mk=(cx,cz,r,sp,kind,bobAmp=.022)=>(w,_,legs,hasClip)=>{
   const sx=cx+rnd(-r,r),sz=cz+rnd(-r,r);
   w.position.set(sx,terrainHeight(sx,sz),sz);
   animals.push({
-    o:w,kind,bobAmp,
+    o:w,legs:legs||[],hasClip:!!hasClip,kind,bobAmp,
     tx:sx,tz:sz,sp,cx,cz,r,
     wait:rnd(.5,2.2),stride:rnd(0,6.28),moving:false
   });
 };
 
-spawn(F.sheep,1.0,5,mk(PX,PZ,9,.85,'quad',.02),0xeeeeee,false);
-spawn(F.chicken,.55,5,mk(PX,PZ,9,1.15,'biped',.028),0xdd8844,false);
-spawn(F.duck,.48,3,mk(PX,PZ,9,.8,'biped',.022),0xeedd55,false);
-spawn(F.alba,1.25,1,mk(PX,PZ,8,.72,'quad',.02),0xaa7755,false);
+spawn(F.sheep,1.0,5,mk(PX,PZ,9,.85,'quad',.02),0xeeeeee,false,'quad');
+spawn(F.chicken,.55,5,mk(PX,PZ,9,1.15,'biped',.028),0xdd8844,false,'biped');
+spawn(F.duck,.48,3,mk(PX,PZ,9,.8,'biped',.022),0xeedd55,false,'biped');
+spawn(F.alba,1.25,1,mk(PX,PZ,8,.72,'quad',.02),0xaa7755,false,'quad');
 
-spawn(F.cow,1.55,4,mk(PX-4,PZ-2,8,.6,'quad',.018),0xd8d8d8,false);
-spawn(F.horse,1.75,2,mk(PX+5,PZ-3,8,1.2,'quad',.028),0x7a4b2a,false);
-spawn(F.pig,.72,3,mk(PX+2,PZ+4,7,.7,'quad',.02),0xf0a6b0,false);
-spawn(F.goat,1.05,3,mk(PX-3,PZ+5,8,.95,'quad',.022),0xc8b89a,false);
+spawn(F.cow,1.55,4,mk(PX-4,PZ-2,8,.6,'quad',.018),0xd8d8d8,false,'quad');
+spawn(F.horse,1.75,2,mk(PX+5,PZ-3,8,1.2,'quad',.028),0x7a4b2a,false,'quad');
+spawn(F.pig,.72,3,mk(PX+2,PZ+4,7,.7,'quad',.02),0xf0a6b0,false,'quad');
+spawn(F.goat,1.05,3,mk(PX-3,PZ+5,8,.95,'quad',.022),0xc8b89a,false,'quad');
 
 let bird,plane;
-spawn(F.bird,1.2,1,w=>bird=w,0x444444,true);
-spawn(F.plane,7,1,w=>plane=w,0xcccccc,true);
+spawn(F.bird,1.2,1,w=>bird=w,0x444444,true,'biped');
+spawn(F.plane,7,1,w=>plane=w,0xcccccc,true,'quad');
 const pen=new T.Group();pen.add(label('الحظيرة',3));pen.position.set(PX,terrainHeight(PX,PZ-12),PZ-12);S.add(pen);
 
-// نظام المهام والتفاعل
 const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
 const MS=[
   ['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],
@@ -623,7 +680,7 @@ function interact(){
 const nearPen=()=>G.mode=='foot'&&Math.hypot(player.position.x-PX,player.position.z-PZ)<16;
 function feed(){if(nearPen()){G.fed++;say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)')}}
 
-// حركة كاميرا متزنة ومعقولة (بدون سرعة مفرطة)
+// حركة كاميرا هادئة ومضبوطة
 let h=1,tv=0,cy=0,pt=.28,RUN=false;
 
 function stick(id){
@@ -651,7 +708,7 @@ press('bE',()=>interact());press('bF',()=>feed());
 $('bR').addEventListener('pointerdown',e=>{e.preventDefault();RUN=true});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('bR').addEventListener(ev,()=>RUN=false));
 
-addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX*.0014;pt=cl(pt+e.movementY*.0012,.06,.95)}});
+addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX*.0009;pt=cl(pt+e.movementY*.0008,.06,.92)}});
 
 window.__ON_START_GAME__=function(){
   if($('ov')){$('ov').style.display='none';$('ov').style.visibility='hidden';}
@@ -700,30 +757,31 @@ function loop(){
     const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
     const run=keys.ShiftLeft||RUN;
 
-    // سرعة دوران كاميرا متزنة ومريحة
+    // سرعة دوران كاميرا مخففة ومريحة جداً
     const dirMag=Math.hypot(JR.x,JR.y);
-    if(dirMag>.06){
-      cy-=JR.x*dt*1.45;
-      pt=cl(pt+JR.y*dt*.95,.06,.95);
+    if(dirMag>.08){
+      cy-=JR.x*dt*.95;
+      pt=cl(pt+JR.y*dt*.65,.06,.92);
     }
-    if(keys.ArrowLeft)cy+=dt*1.05;
-    if(keys.ArrowRight)cy-=dt*1.05;
+    if(keys.ArrowLeft)cy+=dt*.75;
+    if(keys.ArrowRight)cy-=dt*.75;
 
     let moving=false;
     if(G.mode=='tractor'){
-      tv+=((fw*(run?13:7.5))-tv)*Math.min(1,dt*2.2);
-      if(Math.abs(tv)>.25)h-=sd*dt*.95*Math.sign(tv);
+      tv+=((fw*(run?12:7))-tv)*Math.min(1,dt*2);
+      if(Math.abs(tv)>.25)h-=sd*dt*.85*Math.sign(tv);
       tractor.rotation.y=h;
       tractor.position.x+=Math.sin(h)*tv*dt;
       tractor.position.z+=Math.cos(h)*tv*dt;
       tractor.position.y=terrainHeight(tractor.position.x,tractor.position.z);
-      wheels.forEach(w=>w.rotation.x+=tv*dt*1.15);
-      if(dirMag<=.06&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*.85);
+      wheels.forEach(w=>w.rotation.x+=tv*dt*1.1);
+      if(dirMag<=.08&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*.6);
       work();
     }else{
       tv=0;imp.visible=false;
 
-      const sp=run?7.2:3.8;
+      // سرعة مشي طبيعية ومريحة (3.2 مشي عادي، 6.0 ركض)
+      const sp=run?6.0:3.2;
       const rx=-Math.cos(cy),rz=Math.sin(cy);
 
       const moveFw=fw!==0?fw:(dirMag>.38?-JR.y:0);
@@ -740,37 +798,37 @@ function loop(){
         player.position.x+=mx*sp*k*dt;
         player.position.z+=mz*sp*k*dt;
         const targetYaw=Math.atan2(mx,mz);
-        player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*8.5);
-      }else if(dirMag>.16){
+        player.rotation.y+=ang(player.rotation.y,targetYaw)*Math.min(1,dt*7.5);
+      }else if(dirMag>.18){
         const aimX=Math.sin(cy)*(-JR.y)+rx*JR.x;
         const aimZ=Math.cos(cy)*(-JR.y)+rz*JR.x;
         if(Math.hypot(aimX,aimZ)>.06){
-          player.rotation.y+=ang(player.rotation.y,Math.atan2(aimX,aimZ))*Math.min(1,dt*7);
+          player.rotation.y+=ang(player.rotation.y,Math.atan2(aimX,aimZ))*Math.min(1,dt*6);
         }
       }
       player.position.y=terrainHeight(player.position.x,player.position.z);
 
-      // حركة منتظمة للخطوات واليدين والذراعين عند المشي/الركض وتتوقف بسلاسة عند الثبات
       if(moving){
-        walkStride+=dt*(run?11.5:7.2);
+        walkStride+=dt*(run?10.5:6.8);
       }
       if(pm){
-        const targetBob=moving?Math.abs(Math.sin(walkStride))*.045:0;
-        const targetTilt=moving?(run?.05:.02):0;
-        pm.position.y+=(targetBob-pm.position.y)*Math.min(1,dt*12);
+        const targetBob=moving?Math.abs(Math.sin(walkStride))*.04:0;
+        const targetTilt=moving?(run?.04:.015):0;
+        pm.position.y+=(targetBob-pm.position.y)*Math.min(1,dt*11);
         pm.rotation.x+=(targetTilt-pm.rotation.x)*Math.min(1,dt*10);
       }
-      if(farmerArms){
-        const swingTarget=moving?Math.sin(walkStride)*(run?.68:.42):0;
-        farmerArms.leftArm.rotation.x+=(swingTarget-farmerArms.leftArm.rotation.x)*Math.min(1,dt*12);
-        farmerArms.rightArm.rotation.x+=(-swingTarget-farmerArms.rightArm.rotation.x)*Math.min(1,dt*12);
+      if(farmerLimbs){
+        const swing=moving?Math.sin(walkStride)*(run?.68:.44):0;
+        farmerLimbs.leftLeg.rotation.x+=(-swing-farmerLimbs.leftLeg.rotation.x)*Math.min(1,dt*13);
+        farmerLimbs.rightLeg.rotation.x+=(swing-farmerLimbs.rightLeg.rotation.x)*Math.min(1,dt*13);
+        farmerLimbs.leftArm.rotation.x+=(swing*.85-farmerLimbs.leftArm.rotation.x)*Math.min(1,dt*13);
+        farmerLimbs.rightArm.rotation.x+=(-swing*.85-farmerLimbs.rightArm.rotation.x)*Math.min(1,dt*13);
       }
     }
 
     for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
     if((wt+=dt)>.5&&wd){updW();wd=0;wt=0}
 
-    // حركة منتظمة للحيوانات دون عشوائية أو تفكك
     for(const a of animals){
       const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
       if(d<.35){
@@ -788,11 +846,24 @@ function loop(){
         a.o.position.z+=vz*a.sp*dt;
         const desiredYaw=Math.atan2(vx,vz);
         a.o.rotation.y+=ang(a.o.rotation.y,desiredYaw)*Math.min(1,dt*4.5);
-        a.stride+=dt*(a.kind==='quad'?a.sp*6.2:a.sp*8.5);
+        a.stride+=dt*(a.kind==='quad'?a.sp*6.8:a.sp*9.0);
       }
       const gy=terrainHeight(a.o.position.x,a.o.position.z);
       const bob=a.moving?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
       a.o.position.y+=(gy+bob-a.o.position.y)*Math.min(1,dt*10);
+
+      if(a.legs&&a.legs.length){
+        const legAmp=a.moving?Math.sin(a.stride)*.5:0;
+        if(a.kind==='biped'&&a.legs.length>=2){
+          a.legs[0].rotation.x+=(-legAmp-a.legs[0].rotation.x)*Math.min(1,dt*12);
+          a.legs[1].rotation.x+=(legAmp-a.legs[1].rotation.x)*Math.min(1,dt*12);
+        }else if(a.legs.length>=4){
+          a.legs[0].rotation.x+=(-legAmp-a.legs[0].rotation.x)*Math.min(1,dt*12);
+          a.legs[1].rotation.x+=(legAmp-a.legs[1].rotation.x)*Math.min(1,dt*12);
+          a.legs[2].rotation.x+=(legAmp-a.legs[2].rotation.x)*Math.min(1,dt*12);
+          a.legs[3].rotation.x+=(-legAmp-a.legs[3].rotation.x)*Math.min(1,dt*12);
+        }
+      }
     }
 
     if(walter){
@@ -830,17 +901,16 @@ function loop(){
     const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
     $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
 
-    // تتبع كاميرا ناعم ومعقول
     const p=pos(),d=tp?11.5:5.8,hh=tp?2.6:1.65;
     const desiredCamX=p.x-Math.sin(cy)*Math.cos(pt)*d;
     const desiredCamY=Math.max(terrainHeight(desiredCamX,p.z-Math.cos(cy)*Math.cos(pt)*d)+.7,p.y+hh+Math.sin(pt)*d);
     const desiredCamZ=p.z-Math.cos(cy)*Math.cos(pt)*d;
-    const camSmooth=Math.min(1,dt*8);
+    const camSmooth=Math.min(1,dt*5.5);
     C.position.x+=(desiredCamX-C.position.x)*camSmooth;
     C.position.y+=(desiredCamY-C.position.y)*camSmooth;
     C.position.z+=(desiredCamZ-C.position.z)*camSmooth;
 
-    camLookTarget.lerp(new T.Vector3(p.x,p.y+(tp?2:1.45),p.z),Math.min(1,dt*12));
+    camLookTarget.lerp(new T.Vector3(p.x,p.y+(tp?2:1.45),p.z),Math.min(1,dt*9));
     C.lookAt(camLookTarget);
 
     dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
