@@ -1,1696 +1,304 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مزرعة والتر — عالم مفتوح</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<style>
-html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#8ab4d6;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{display:block;touch-action:none}
-#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75);z-index:4}
-.b{background:rgba(18,28,14,.62);backdrop-filter:blur(4px);padding:7px 12px;border-radius:12px;font-size:13px;line-height:1.55;border:1px solid rgba(255,255,255,.15)}
-#ms{max-width:58%}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);color:#fff;background:rgba(12,18,10,.78);padding:9px 18px;border-radius:12px;font-size:14px;max-width:54%;text-align:center;opacity:0;transition:opacity .35s ease;z-index:4;pointer-events:none;border:1px solid rgba(255,255,255,.15)}
-#ctl{position:fixed;inset:0;pointer-events:none;z-index:5}
-.js{position:absolute;bottom:22px;width:136px;height:136px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.42);pointer-events:auto;touch-action:none}
-.kn{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.62);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#jl{left:26px}#jr{right:26px}
-.js small{position:absolute;top:-22px;left:0;right:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 3px #000}
-.bt{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:66px;height:66px;border:2px solid rgba(255,255,255,.65);background:rgba(229,184,26,.85);color:#111;font-size:14px;font-weight:bold;font-family:inherit;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
-.bt.off{opacity:.42}
-#bE{right:184px;bottom:28px}#bF{right:184px;bottom:106px}#bR{left:184px;bottom:28px;background:rgba(70,155,255,.85);color:#fff}
-#bFS{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:auto;touch-action:manipulation;border:2px solid rgba(255,255,255,.75);background:rgba(18,28,14,.8);color:#fff;padding:7px 14px;border-radius:11px;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer}
-#bFS.active{background:rgba(229,184,26,.94);color:#111}
-body.pseudo-fs #hud{top:5px}
-#ov{position:fixed;inset:0;background:linear-gradient(180deg,#23441c 0%,#0d190a 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;z-index:50}
-#ov h1{margin:0;font-size:30px;letter-spacing:.3px}
-#ov button{font-size:20px;padding:12px 42px;border:0;border-radius:12px;background:#e5b81a;color:#111;font-weight:bold;cursor:pointer;font-family:inherit;touch-action:manipulation;position:relative;z-index:55}
-#errBox{display:none;position:fixed;top:54px;left:12px;right:12px;background:rgba(140,15,15,.92);color:#fff;padding:10px 14px;border-radius:8px;font-size:12px;z-index:80;direction:ltr;text-align:left;word-break:break-word}
-#rot{display:none;position:fixed;inset:0;background:#111;color:#fff;z-index:99;align-items:center;justify-content:center;flex-direction:column;font-size:24px;text-align:center;gap:10px}
-@media (orientation:portrait){#rot{display:flex}}
-</style></head><body>
-<div id="errBox"></div>
-<button id="bFS" type="button">⛶ تكبير</button>
-<div id="hud"><div class="b" id="ms"></div><div class="b" id="st"></div></div>
-<div id="toast"></div>
-<div id="ctl">
-<div class="js" id="jl"><small>مشي / قيادة</small><div class="kn"></div></div>
-<div class="js" id="jr"><small>الكاميرا والنظر</small><div class="kn"></div></div>
-<button class="bt" id="bE">تفاعل</button><button class="bt" id="bF">أطعم</button><button class="bt" id="bR">ركض</button>
-</div>
-<div id="ov"><h1>🌾 مزرعة والتر — عالم مفتوح</h1>
-<div>عصا اليسار: مشي / قيادة الجرار<br>عصا اليمين: تحريك الكاميرا والنظر فقط<br>الأزرار: تفاعل · إطعام · ركض · تكبير<br>(على الكمبيوتر: WASD + الأسهم / الماوس + E + F)</div>
-<div id="loadInfo" style="font-size:13px;opacity:.85">جاهز للبدء — النماذج تُحمّل في الخلفية</div>
-<button id="go" type="button">ابدأ اللعب</button></div>
-<div id="rot"><div style="font-size:60px">📱↻</div>دوّر الجوال بالوضع العرضي</div>
-
-<script>
-(function(){
-  const errBox=document.getElementById('errBox');
-  window.__SHOW_ERR__=function(msg){
-    if(!errBox)return;
-    errBox.style.display='block';
-    errBox.textContent='Error: '+String(msg);
-  };
-  window.addEventListener('error',function(ev){
-    window.__SHOW_ERR__((ev.message||'Script error')+' @ '+(ev.lineno||''));
-  });
-  window.addEventListener('unhandledrejection',function(ev){
-    window.__SHOW_ERR__(ev.reason&&ev.reason.message?ev.reason.message:ev.reason);
-  });
-
-  let pseudoFs=false;
-  function hasNativeFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
-  function isFsActive(){return hasNativeFs()||pseudoFs;}
-  function syncFsUI(){
-    const btn=document.getElementById('bFS');
-    const active=isFsActive();
-    document.body.classList.toggle('pseudo-fs',active);
-    if(btn){
-      btn.classList.toggle('active',active);
-      btn.textContent=active?'🗗 تصغير':'⛶ تكبير';
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام توليد الأعضاء ثلاثية الأبعاد بالذكاء الاصطناعي</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; height: 100vh; overflow: hidden; }
+    .sidebar {
+      width: 370px;
+      background: #1e293b;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-left: 1px solid #334155;
     }
-    window.dispatchEvent(new Event('resize'));
-  }
+    .sidebar h2 { margin: 0; font-size: 1.15rem; color: #38bdf8; }
+    .input-group { display: flex; flex-direction: column; gap: 10px; }
+    input {
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background: #0369a1; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .secondary-btn {
+      background: #334155;
+      color: #f8fafc;
+      font-size: 0.88rem;
+      padding: 9px 10px;
+    }
+    .secondary-btn:hover:not(:disabled) { background: #475569; }
+    .status-box {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      min-height: 36px;
+      line-height: 1.45;
+    }
+    .organs-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .organ-item {
+      padding: 11px 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.2s;
+    }
+    .organ-item:hover, .organ-item.active {
+      border-color: #38bdf8;
+      background: #1e3a5f;
+    }
+    .viewer-container {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+    }
+    .hotspot {
+      background: rgba(14, 165, 233, 0.92);
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>توليد الأعضاء 3D بالذكاء الاصطناعي</h2>
+    <div class="input-group">
+      <input type="password" id="apiKeyInput" placeholder="أدخل مفتاح MESHY API Key..." />
+      <input type="text" id="organInput" placeholder="اكتب اسم العضو أو الشيء (مثال: قلب بشري، كبد)..." />
+      <button id="generateBtn" onclick="generateOrgan()">توليد وإظهار</button>
+    </div>
 
-  function toggleFullscreen(){
-    const root=document.documentElement;
-    if(!isFsActive()){
-      const req=root.requestFullscreen||root.webkitRequestFullscreen;
-      if(req){
-        try{
-          const p=req.call(root);
-          if(p&&typeof p.then==='function'){
-            p.then(()=>{pseudoFs=false;syncFsUI();}).catch(()=>{pseudoFs=true;try{window.scrollTo(0,1);}catch(_){}syncFsUI();});
-            return;
-          }
-          pseudoFs=false;syncFsUI();return;
-        }catch(_){}
+    <div class="actions-row">
+      <button id="toggleHotspotBtn" class="secondary-btn" onclick="toggleHotspot()" disabled>إخفاء المؤشر</button>
+      <button id="downloadGlbBtn" class="secondary-btn" onclick="downloadCurrentGlb()" disabled>تحميل (.glb)</button>
+    </div>
+
+    <div class="status-box" id="statusText">أدخل المفتاح ثم اكتب اسم العضو أو الشيء.</div>
+    <hr style="border-color: #334155; width: 100%; margin: 2px 0;">
+    <div style="font-size: 0.9rem; color: #cbd5e1;">العناصر المولّدة (اضغط للإظهار والتأشير):</div>
+    <div class="organs-list" id="organsList"></div>
+  </div>
+
+  <div class="viewer-container">
+    <model-viewer
+      id="viewer3D"
+      src=""
+      alt="مجسم ثلاثي الأبعاد"
+      camera-controls
+      auto-rotate
+      shadow-intensity="1"
+      environment-image="neutral"
+      exposure="1.1">
+      <div slot="hotspot-organ" id="organHotspot" class="hotspot" data-position="0m 0.1m 0m" data-normal="0m 1m 0m" style="display: none;">
+        اسم العنصر
+      </div>
+    </model-viewer>
+  </div>
+
+  <script>
+    const generatedOrgans = [];
+    let currentOrgan = null;
+    let hotspotVisible = true;
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const organInput = document.getElementById('organInput');
+    const viewer = document.getElementById('viewer3D');
+    const hotspot = document.getElementById('organHotspot');
+    const statusText = document.getElementById('statusText');
+    const generateBtn = document.getElementById('generateBtn');
+    const toggleHotspotBtn = document.getElementById('toggleHotspotBtn');
+    const downloadGlbBtn = document.getElementById('downloadGlbBtn');
+    const organsList = document.getElementById('organsList');
+
+    const savedKey = localStorage.getItem('meshy_api_key');
+    if (savedKey) apiKeyInput.value = savedKey;
+
+    async function generateOrgan() {
+      const apiKey = apiKeyInput.value.trim();
+      const organName = organInput.value.trim();
+
+      if (!apiKey) {
+        statusText.textContent = 'يرجى إدخال مفتاح API أولاً.';
+        return;
       }
-      pseudoFs=true;try{window.scrollTo(0,1);}catch(_){}syncFsUI();
-    }else{
-      pseudoFs=false;
-      const ext=document.exitFullscreen||document.webkitExitFullscreen;
-      if(hasNativeFs()&&ext){
-        try{
-          const p=ext.call(document);
-          if(p&&typeof p.then==='function'){p.then(syncFsUI).catch(syncFsUI);return;}
-        }catch(_){}
+      if (!organName) {
+        statusText.textContent = 'يرجى كتابة اسم العضو أو الشيء.';
+        return;
       }
-      syncFsUI();
-    }
-  }
-  const fsBtn=document.getElementById('bFS');
-  if(fsBtn)fsBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFullscreen();});
-  document.addEventListener('fullscreenchange',syncFsUI);
-  document.addEventListener('webkitfullscreenchange',syncFsUI);
 
-  const goBtn=document.getElementById('go');
-  const ovEl=document.getElementById('ov');
-  function startGameNow(e){
-    if(e){e.preventDefault();e.stopPropagation();}
-    if(ovEl){ovEl.style.display='none';ovEl.style.pointerEvents='none';ovEl.style.visibility='hidden';}
-    window.__GAME_STARTED__=true;
-    if(typeof window.__UNLOCK_AUDIO__==='function'){
-      try{window.__UNLOCK_AUDIO__();}catch(_){}
-    }
-    if(typeof window.__ON_START_GAME__==='function'){
-      try{window.__ON_START_GAME__();}catch(err){window.__SHOW_ERR__(err.message||err);}
-    }
-  }
-  if(goBtn){goBtn.disabled=false;goBtn.addEventListener('click',startGameNow,false);}
-})();
-</script>
-
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">
-import*as T from 'three';
-import{GLTFLoader}from 'three/addons/loaders/GLTFLoader.js';
-import*as SU from 'three/addons/utils/SkeletonUtils.js';
-import{Sky}from 'three/addons/objects/Sky.js';
-
-try{
-const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
-const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window||/touch/.test(location.search);
-if(!MOB)$('ctl').style.display='none';
-['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
-
-// ==================== محرك التصميم والطقس الذكي (AI Design & Weather Core) ====================
-const AI_CONFIG={
-  endpoint:'', // ضع رابط خدمة ذكاء اصطناعي هنا لتوليد تصميمات جوية وحوارات مباشرة من سحابة الذكاء الاصطناعي
-  enabled:true,
-  autoRedesignInterval:14
-};
-
-const AUDIO_SOURCES={
-  sheep:['sheep.mp3','sheep.wav','خروف.mp3'],
-  chicken:['chicken.mp3','chicken.wav','دجاج.mp3','دجاجه.mp3'],
-  duck:['duck.mp3','duck.wav','بطة.mp3'],
-  alba:['alba.mp3','llama.mp3','ألبا.mp3'],
-  bird:['bird.mp3','طير.mp3'],
-  tractor:['tractor.mp3','جرار.mp3'],
-  barn:['barn.mp3','حظيرة.mp3'],
-  wind:['wind.mp3','رياح.mp3']
-};
-
-const SFX=(()=>{
-  let ctx=null,noiseBuf=null,muted=false;
-  const realBuffers={};
-  const realFailed=new Set();
-
-  function ensureCtx(){
-    if(muted)return null;
-    if(!ctx){
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return null;
-      ctx=new AC();
-      const len=ctx.sampleRate*2;
-      noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
-      const data=noiseBuf.getChannelData(0);
-      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
-      preloadRealSounds();
-    }
-    if(ctx.state==='suspended'){
-      ctx.resume().catch(()=>{});
-    }
-    return ctx;
-  }
-
-  async function preloadRealSounds(){
-    if(!ctx)return;
-    for(const key of Object.keys(AUDIO_SOURCES)){
-      if(realBuffers[key]||realFailed.has(key))continue;
-      const list=AUDIO_SOURCES[key];
-      let loaded=false;
-      for(const file of list){
-        try{
-          const res=await fetch(encodeURI(file),{cache:'no-store'});
-          if(!res.ok)continue;
-          const arr=await res.arrayBuffer();
-          const buf=await ctx.decodeAudioData(arr);
-          realBuffers[key]=buf;
-          loaded=true;
-          break;
-        }catch(_){}
-      }
-      if(!loaded)realFailed.add(key);
-    }
-  }
-
-  function playBuffer(key,vol=.5,rate=1){
-    const c=ensureCtx();
-    const buf=realBuffers[key];
-    if(!c||!buf)return false;
-    try{
-      const src=c.createBufferSource();
-      src.buffer=buf;
-      src.playbackRate.setValueAtTime(cl(rate,.7,1.35),c.currentTime);
-      const g=c.createGain();
-      g.gain.setValueAtTime(cl(vol,.01,1),c.currentTime);
-      src.connect(g);g.connect(c.destination);
-      src.start();
-      return true;
-    }catch(_){return false;}
-  }
-
-  window.__UNLOCK_AUDIO__=ensureCtx;
-  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,ensureCtx,{passive:true}));
-
-  function organicCall({fStart=240,fMid=310,fEnd=195,dur=.45,vol=.12,delay=0,vibratoHz=7,vibratoAmt=12,breathGain=.025,formant=520}){
-    const c=ensureCtx();if(!c||!noiseBuf)return;
-    const t0=c.currentTime+delay;
-
-    const v1=c.createOscillator();
-    const v2=c.createOscillator();
-    const lfo=c.createOscillator();
-    const lfoGain=c.createGain();
-
-    v1.type='sawtooth';
-    v2.type='triangle';
-    lfo.type='sine';
-
-    v1.frequency.setValueAtTime(fStart,t0);
-    v1.frequency.linearRampToValueAtTime(fMid,t0+dur*.42);
-    v1.frequency.exponentialRampToValueAtTime(Math.max(45,fEnd),t0+dur);
-
-    v2.frequency.setValueAtTime(fStart*1.008,t0);
-    v2.frequency.linearRampToValueAtTime(fMid*1.008,t0+dur*.42);
-    v2.frequency.exponentialRampToValueAtTime(Math.max(45,fEnd*1.008),t0+dur);
-
-    lfo.frequency.setValueAtTime(vibratoHz,t0);
-    lfoGain.gain.setValueAtTime(vibratoAmt,t0);
-    lfo.connect(lfoGain);
-    lfoGain.connect(v1.frequency);
-    lfoGain.connect(v2.frequency);
-
-    const formantFilter=c.createBiquadFilter();
-    formantFilter.type='bandpass';
-    formantFilter.frequency.setValueAtTime(formant,t0);
-    formantFilter.Q.setValueAtTime(2.4,t0);
-
-    const env=c.createGain();
-    env.gain.setValueAtTime(.0001,t0);
-    env.gain.linearRampToValueAtTime(Math.max(.0005,vol),t0+Math.min(.09,dur*.25));
-    env.gain.setValueAtTime(Math.max(.0005,vol*.86),t0+dur*.68);
-    env.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-
-    v1.connect(formantFilter);
-    v2.connect(formantFilter);
-    formantFilter.connect(env);
-    env.connect(c.destination);
-
-    if(breathGain>0){
-      const nSrc=c.createBufferSource();
-      nSrc.buffer=noiseBuf;
-      const nBand=c.createBiquadFilter();
-      nBand.type='bandpass';
-      nBand.frequency.setValueAtTime(formant*1.4,t0);
-      nBand.Q.setValueAtTime(1.5,t0);
-      const nEnv=c.createGain();
-      nEnv.gain.setValueAtTime(.0001,t0);
-      nEnv.gain.linearRampToValueAtTime(Math.max(.0003,breathGain),t0+Math.min(.06,dur*.2));
-      nEnv.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-      nSrc.connect(nBand);nBand.connect(nEnv);nEnv.connect(c.destination);
-      nSrc.start(t0);nSrc.stop(t0+dur+.02);
-    }
-
-    v1.start(t0);v2.start(t0);lfo.start(t0);
-    v1.stop(t0+dur+.03);v2.stop(t0+dur+.03);lfo.stop(t0+dur+.03);
-  }
-
-  return {
-    humanSpeak(speaker='walter',text=''){
-      const c=ensureCtx();if(!c)return;
-      const isWalter=speaker!=='merchant';
-      const clean=String(text||'').replace(/^(والتر:|التاجر:)\s*/,'').trim();
-      const words=clean.split(/\s+/).filter(Boolean);
-      const count=cl(words.length,2,7);
-      for(let i=0;i<count;i++){
-        const d=i*.14;
-        const p=(isWalter?215:148)*rnd(.9,1.12);
-        organicCall({fStart:p,fMid:p*rnd(1.04,1.18),fEnd:p*rnd(.82,.96),dur:.11,vol:isWalter?.065:.055,delay:d,vibratoHz:5.5,vibratoAmt:6,breathGain:.012,formant:isWalter?680:460});
-      }
-      try{
-        if('speechSynthesis' in window&&clean){
-          window.speechSynthesis.cancel();
-          const u=new SpeechSynthesisUtterance(clean);
-          u.lang='ar-SA';u.pitch=isWalter?1.08:.86;u.rate=1.0;u.volume=.82;
-          window.speechSynthesis.speak(u);
-        }
-      }catch(_){}
-    },
-    animalVoice(kind,distFactor=1){
-      const v=cl(distFactor,0,1);
-      if(v<=.03)return;
-      if(playBuffer(kind,v*.75,rnd(.94,1.06)))return;
-      if(kind==='sheep')organicCall({fStart:225*rnd(.94,1.06),fMid:275*rnd(.94,1.06),fEnd:185,dur:.52,vol:.13*v,vibratoHz:11,vibratoAmt:18,breathGain:.035*v,formant:540});
-      else if(kind==='alba')organicCall({fStart:145*rnd(.94,1.06),fMid:172,fEnd:118,dur:.58,vol:.13*v,vibratoHz:7.5,vibratoAmt:10,breathGain:.04*v,formant:420});
-      else if(kind==='chicken')for(let i=0;i<3;i++){const f=(460+i*65)*rnd(.94,1.08);organicCall({fStart:f,fMid:f*1.16,fEnd:f*.86,dur:.09,vol:.07*v,delay:i*.11,vibratoHz:14,vibratoAmt:12,breathGain:.018*v,formant:1150});}
-      else if(kind==='duck')for(let i=0;i<2;i++){organicCall({fStart:260*rnd(.94,1.06),fMid:295,fEnd:165,dur:.18,vol:.095*v,delay:i*.2,vibratoHz:9,vibratoAmt:14,breathGain:.025*v,formant:640});}
-      else if(kind==='bird')organicCall({fStart:1280*rnd(.92,1.1),fMid:1820,fEnd:1480,dur:.14,vol:.05*v,vibratoHz:16,vibratoAmt:24,breathGain:.01*v,formant:2100});
-    },
-    tractorPulse(speedRatio=0){
-      const k=cl(speedRatio,0,1);
-      if(playBuffer('tractor',.12+k*.25,.85+k*.35))return;
-      organicCall({fStart:48+k*28,fMid:56+k*32,fEnd:42+k*22,dur:.13,vol:.06+k*.045,vibratoHz:18,vibratoAmt:5,breathGain:.022*(.4+k),formant:190+k*120});
-    },
-    ambientPulse(kind='wind',strength=.4){
-      const v=cl(strength,0,1);
-      if(v<=.03)return;
-      if(playBuffer(kind,v*.35,rnd(.92,1.08)))return;
-      const c=ensureCtx();if(!c||!noiseBuf)return;
-      const t0=c.currentTime,dur=kind==='barn'?.26:.55;
-      const nSrc=c.createBufferSource();nSrc.buffer=noiseBuf;
-      const flt=c.createBiquadFilter();flt.type='bandpass';
-      flt.frequency.setValueAtTime(kind==='barn'?380:520+v*240,t0);
-      flt.Q.setValueAtTime(kind==='barn'?2.2:1.2,t0);
-      const g=c.createGain();g.gain.setValueAtTime(.0001,t0);
-      g.gain.linearRampToValueAtTime(.032*v,t0+dur*.35);
-      g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-      nSrc.connect(flt);flt.connect(g);g.connect(c.destination);
-      nSrc.start(t0);nSrc.stop(t0+dur+.02);
-    },
-    actionPing(kind='feed'){
-      if(kind==='feed')organicCall({fStart:320,fMid:440,fEnd:520,dur:.15,vol:.09,vibratoHz:5,vibratoAmt:4,breathGain:.01,formant:760});
-      else if(kind==='sell')organicCall({fStart:440,fMid:660,fEnd:880,dur:.22,vol:.1,vibratoHz:4,vibratoAmt:3,breathGain:.008,formant:950});
-      else organicCall({fStart:210,fMid:260,fEnd:180,dur:.12,vol:.07,vibratoHz:4,vibratoAmt:3,breathGain:.01,formant:500});
-    }
-  };
-})();
-
-const F={
-  farmer:['farmer.glb','farmer_1.glb'],
-  boy:['anime-style-boy-character.glb'],
-  suv:['blue-crossover-suv.glb'],
-  sheep:['dorper-sheep.glb'],
-  chicken:['دجاجه.glb'],
-  duck:['بطة.glb'],
-  bird:['طير.glb'],
-  plane:['طياره.glb'],
-  alba:['البا.glb'],
-  gltfModel:['glTF.glb']
-};
-const FACE=0;
-const FARMER_FACE=0;
-
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.75:2.5));
-R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.88;
-document.body.appendChild(R.domElement);
-
-const S=new T.Scene();
-S.background=new T.Color(0x9bc4e6);
-S.fog=new T.FogExp2(0xc3d8e6,.0015);
-
-const C=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,3800);
-C.position.set(0,3.2,8);
-
-const sun=new T.Vector3().setFromSphericalCoords(1,T.MathUtils.degToRad(54),T.MathUtils.degToRad(142));
-let skyUniforms=null;
-try{
-  const sky=new Sky();sky.scale.setScalar(6000);S.add(sky);
-  skyUniforms=sky.material.uniforms;
-  skyUniforms.sunPosition.value.copy(sun);
-  skyUniforms.turbidity.value=3.2;
-  skyUniforms.rayleigh.value=1.35;
-  skyUniforms.mieCoefficient.value=.0035;
-  const pmrem=new T.PMREMGenerator(R);
-  const envTex=pmrem.fromScene(sky).texture;
-  S.environment=envTex;
-  S.environmentIntensity=.48;
-  pmrem.dispose();
-}catch(_){}
-
-const dl=new T.DirectionalLight(0xfff2de,3.25);dl.castShadow=true;
-dl.shadow.mapSize.set(MOB?1536:2048,MOB?1536:2048);
-dl.shadow.bias=-.00025;
-Object.assign(dl.shadow.camera,{left:-90,right:90,top:90,bottom:-90,far:480});
-S.add(dl,dl.target);
-const hemiLight=new T.HemisphereLight(0xc9e1ff,0x4a632b,1.5);
-S.add(hemiLight);
-
-// ==================== نظام الذكاء الاصطناعي لتصميم الجو والبيئة والكيانات ====================
-const AI_DESIGN={
-  preset:'صباح مزرعة ذهبي',
-  windSpeed:1.05,
-  windAngle:.4,
-  sunElevation:54,
-  sunAzimuth:142,
-  turbidity:3.2,
-  fogDensity:.0015,
-  exposure:.88,
-  sunColor:new T.Color(0xfff2de),
-  hemiSky:new T.Color(0xc9e1ff),
-  hemiGround:new T.Color(0x4a632b),
-  fogColor:new T.Color(0xc3d8e6),
-  designTimer:0,
-  designCount:1,
-  sculptedRoots:[]
-};
-
-const WEATHER_PROFILES=[
-  {name:'صباح مزرعة ذهبي',elev:52,az:135,turb:3.1,fog:.0014,wind:.95,exp:.89,sun:0xfff0d4,sky:0xc6e2ff,gnd:0x4b6829,fogC:0xc5dbee},
-  {name:'نسيم حصاد منعش',elev:44,az:158,turb:3.9,fog:.0017,wind:1.55,exp:.92,sun:0xffe4b5,sky:0xb8d6f2,gnd:0x526e2c,fogC:0xc2d5e3},
-  {name:'شمس الظهيرة المشرقة',elev:68,az:145,turb:2.5,fog:.0012,wind:.75,exp:.85,sun:0xffffff,sky:0xd4eaff,gnd:0x446126,fogC:0xcce0ee},
-  {name:'أصيل الغسق الدافئ',elev:28,az:168,turb:5.2,fog:.0021,wind:1.25,exp:.94,sun:0xffbe7a,sky:0xa7c2e6,gnd:0x485826,fogC:0xbcc6d8}
-];
-
-function applyMaterialAIDesign(root,species){
-  if(!root)return;
-  if(!AI_DESIGN.sculptedRoots.includes(root))AI_DESIGN.sculptedRoots.push(root);
-  root.traverse(m=>{
-    if(!m.isMesh||!m.material)return;
-    const mats=Array.isArray(m.material)?m.material:[m.material];
-    mats.forEach(mat=>{
-      if(!mat)return;
-      if('roughness' in mat){
-        if(species==='human')mat.roughness=cl((mat.roughness??.72)*1.03,.46,.9);
-        else if(species==='quad')mat.roughness=cl((mat.roughness??.85)*1.04,.68,.98);
-        else mat.roughness=cl((mat.roughness??.78)*1.02,.56,.94);
-      }
-      if('metalness' in mat)mat.metalness=cl((mat.metalness??0)*.3,0,.22);
-      if('envMapIntensity' in mat)mat.envMapIntensity=.52+.25*AI_DESIGN.windSpeed;
-    });
-  });
-}
-
-async function queryExternalAIDesign(contextPayload){
-  if(!AI_CONFIG.enabled||!AI_CONFIG.endpoint)return null;
-  try{
-    const res=await fetch(AI_CONFIG.endpoint,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(contextPayload)
-    });
-    if(res.ok){
-      const j=await res.json();
-      if(j&&typeof j==='object')return j;
-    }
-  }catch(_){}
-  return null;
-}
-
-function updateAIDesignAndWeather(dt,elapsed,missionIdx,ripeRatio,playerPos){
-  if(!AI_CONFIG.enabled)return;
-  AI_DESIGN.designTimer-=dt;
-  if(AI_DESIGN.designTimer<=0){
-    AI_DESIGN.designTimer=AI_CONFIG.autoRedesignInterval;
-    AI_DESIGN.designCount++;
-    const idx=(ripeRatio>.55)?1:(Math.floor(elapsed/AI_CONFIG.autoRedesignInterval)%WEATHER_PROFILES.length);
-    const prof=WEATHER_PROFILES[idx];
-    const zoneHint=playerPos.x>35?'أجواء الحقل المفتوح':(playerPos.x<-22?'أجواء الحظائر والمزرعة':'أجواء ساحة المزرعة');
-    AI_DESIGN.preset=`${prof.name} · ${zoneHint}`;
-    AI_DESIGN.sunElevation=prof.elev;
-    AI_DESIGN.sunAzimuth=prof.az;
-    AI_DESIGN.turbidity=prof.turb;
-    AI_DESIGN.fogDensity=prof.fog;
-    AI_DESIGN.windSpeed=prof.wind;
-    AI_DESIGN.exposure=prof.exp;
-    AI_DESIGN.sunColor.setHex(prof.sun);
-    AI_DESIGN.hemiSky.setHex(prof.sky);
-    AI_DESIGN.hemiGround.setHex(prof.gnd);
-    AI_DESIGN.fogColor.setHex(prof.fogC);
-
-    for(const r of AI_DESIGN.sculptedRoots)applyMaterialAIDesign(r,'quad');
-
-    queryExternalAIDesign({
-      action:'redesign_weather_and_world',
-      mission:missionIdx,
-      ripeRatio,
-      currentPreset:AI_DESIGN.preset
-    }).then(ai=>{
-      if(!ai)return;
-      if(ai.presetName)AI_DESIGN.preset=String(ai.presetName);
-      if(typeof ai.windSpeed==='number')AI_DESIGN.windSpeed=cl(ai.windSpeed,.3,2.5);
-      if(typeof ai.sunElevation==='number')AI_DESIGN.sunElevation=cl(ai.sunElevation,20,78);
-      if(typeof ai.fogDensity==='number')AI_DESIGN.fogDensity=cl(ai.fogDensity,.0005,.004);
-      if(typeof ai.exposure==='number')AI_DESIGN.exposure=cl(ai.exposure,.7,1.1);
-    });
-  }
-
-  AI_DESIGN.windAngle+=dt*(.14+AI_DESIGN.windSpeed*.08);
-  const elev=AI_DESIGN.sunElevation+Math.sin(elapsed*.08)*3.5;
-  sun.setFromSphericalCoords(1,T.MathUtils.degToRad(cl(elev,20,78)),T.MathUtils.degToRad(AI_DESIGN.sunAzimuth));
-
-  if(skyUniforms){
-    skyUniforms.sunPosition.value.lerp(sun,Math.min(1,dt*1.6));
-    skyUniforms.turbidity.value+=(AI_DESIGN.turbidity-skyUniforms.turbidity.value)*Math.min(1,dt*1.4);
-  }
-  dl.color.lerp(AI_DESIGN.sunColor,Math.min(1,dt*1.5));
-  hemiLight.color.lerp(AI_DESIGN.hemiSky,Math.min(1,dt*1.5));
-  hemiLight.groundColor.lerp(AI_DESIGN.hemiGround,Math.min(1,dt*1.5));
-  R.toneMappingExposure+=(AI_DESIGN.exposure-R.toneMappingExposure)*Math.min(1,dt*1.6);
-  if(S.fog&&S.fog.isFogExp2){
-    S.fog.color.lerp(AI_DESIGN.fogColor,Math.min(1,dt*1.5));
-    S.fog.density+=(AI_DESIGN.fogDensity-S.fog.density)*Math.min(1,dt*1.4);
-  }
-  dl.intensity=3.05+Math.sin(elapsed*.3)*.2+(missionIdx===5?.18:0);
-}
-
-const TEX_RES=MOB?1024:2048;
-function tex(w,draw,rep){
-  const c=document.createElement('canvas');c.width=c.height=w;
-  draw(c.getContext('2d'),w);
-  const t=new T.CanvasTexture(c);
-  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;return t;
-}
-
-const grassT=tex(TEX_RES,(x,w)=>{
-  x.fillStyle='#457325';x.fillRect(0,0,w,w);
-  for(let i=0;i<1600;i++){
-    x.fillStyle=`rgba(${rnd(52,122)|0},${rnd(102,170)|0},${rnd(22,62)|0},.14)`;
-    x.beginPath();x.arc(rnd(0,w),rnd(0,w),rnd(10,55),0,Math.PI*2);x.fill();
-  }
-  const blades=w>=2048?52000:24000;
-  for(let i=0;i<blades;i++){
-    x.strokeStyle=`rgb(${rnd(38,112)|0},${rnd(96,184)|0},${rnd(18,62)|0})`;
-    x.lineWidth=rnd(.9,2.1);
-    const a=rnd(0,w),b=rnd(0,w);
-    x.beginPath();x.moveTo(a,b);x.lineTo(a+rnd(-5,5),b-rnd(7,18));x.stroke();
-  }
-},180);
-
-const pineLeafT=tex(1024,(x,w)=>{
-  x.fillStyle='#214518';x.fillRect(0,0,w,w);
-  for(let i=0;i<14000;i++){
-    x.strokeStyle=`rgba(${rnd(26,90)|0},${rnd(70,148)|0},${rnd(16,46)|0},.88)`;
-    x.lineWidth=1.5;
-    const a=rnd(0,w),b=rnd(0,w),ang=rnd(0,Math.PI*2);
-    x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(ang)*9,b+Math.sin(ang)*9);x.stroke();
-  }
-},2);
-
-const leafT=tex(1024,(x,w)=>{
-  x.fillStyle='#2d5b1f';x.fillRect(0,0,w,w);
-  for(let i=0;i<12000;i++){
-    x.fillStyle=`rgba(${rnd(34,120)|0},${rnd(86,176)|0},${rnd(20,64)|0},.9)`;
-    x.beginPath();x.ellipse(rnd(0,w),rnd(0,w),rnd(3,7.5),rnd(1.8,4),rnd(0,3),0,7);x.fill();
-  }
-},3);
-
-const barkT=tex(1024,(x,w)=>{
-  x.fillStyle='#453323';x.fillRect(0,0,w,w);
-  for(let i=0;i<1600;i++){
-    x.strokeStyle=`rgba(${rnd(18,90)|0},${rnd(12,68)|0},7,.72)`;
-    x.lineWidth=rnd(1.2,4.5);const a=rnd(0,w);
-    x.beginPath();x.moveTo(a,0);x.lineTo(a+rnd(-6,6),w);x.stroke();
-  }
-},1);
-
-const gravelT=tex(1024,(x,w)=>{
-  x.fillStyle='#8c8478';x.fillRect(0,0,w,w);
-  for(let i=0;i<18000;i++){
-    const g=rnd(78,205)|0;
-    x.fillStyle=`rgb(${g},${g-5},${g-12})`;
-    x.fillRect(rnd(0,w),rnd(0,w),rnd(1.8,4.2),rnd(1.8,4.2));
-  }
-},14);
-
-const woodT=col=>tex(1024,(x,w)=>{
-  x.fillStyle=col;x.fillRect(0,0,w,w);
-  for(let i=0;i<32;i++){x.fillStyle=`rgba(0,0,0,${rnd(.06,.24)})`;x.fillRect(i*(w/32),0,3,w)}
-  for(let i=0;i<900;i++){x.strokeStyle='rgba(0,0,0,.13)';x.beginPath();const a=rnd(0,w);x.moveTo(a,rnd(0,w));x.lineTo(a+rnd(-3,3),rnd(0,w));x.stroke()}
-},2);
-
-const tireT=tex(512,(x,w)=>{
-  x.fillStyle='#141414';x.fillRect(0,0,w,w);
-  x.fillStyle='#2b2b2b';
-  for(let i=0;i<32;i++)x.fillRect(i*(w/32),0,w/64,w);
-},4);
-
-const M=o=>new T.MeshStandardMaterial(o);
-
-const PENS={
-  sheep:{id:'sheep',x:-30,z:28,w:22,d:20,count:15,voiceKind:'sheep',label:'حظيرة الأغنام (١٥)'},
-  chicken:{id:'chicken',x:-56,z:28,w:20,d:18,count:15,voiceKind:'chicken',label:'حظيرة الدجاج (١٥)'},
-  duck:{id:'duck',x:-80,z:28,w:20,d:18,count:15,voiceKind:'duck',label:'حظيرة البط (١٥)'},
-  alba:{id:'alba',x:-30,z:52,w:22,d:20,count:15,voiceKind:'alba',label:'حظيرة الألبا (١٥)'}
-};
-
-function terrainHeight(x,z){
-  const dCenter=Math.hypot(x,z);
-  const dField=Math.hypot(x-62,z);
-  const dBarn=Math.hypot(x+48,z+30);
-  if(dCenter<42||dField<44||dBarn<22)return 0;
-  for(const k in PENS){
-    const p=PENS[k];
-    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)*.85)return 0;
-  }
-  const ridge=Math.max(0,(dCenter-110)/260);
-  const h1=Math.sin(x*.012)*Math.cos(z*.012)*4.5*Math.min(1,ridge*1.4);
-  const h2=Math.sin(x*.035+z*.028)*1.1*Math.min(1,ridge);
-  return Math.max(0,h1+h2+ridge*14);
-}
-
-const colliders=[];
-function addColliderCircle(x,z,r){colliders.push({type:'circle',x,z,r});}
-function addColliderBox(x,z,hx,hz){colliders.push({type:'box',x,z,hx,hz});}
-
-function resolveSmoothMovement(posVec,dx,dz,radius){
-  let nx=posVec.x+dx;
-  let nz=posVec.z+dz;
-  for(let iter=0;iter<2;iter++){
-    for(const c of colliders){
-      if(c.type==='circle'){
-        const vx=nx-c.x,vz=nz-c.z;
-        const dist=Math.hypot(vx,vz);
-        const minD=radius+c.r;
-        if(dist<minD){
-          const inv=dist>.0001?1/dist:0;
-          const pushX=dist>.0001?vx*inv:1;
-          const pushZ=dist>.0001?vz*inv:0;
-          const pen=minD-dist;
-          nx+=pushX*pen;
-          nz+=pushZ*pen;
-        }
-      }else if(c.type==='box'){
-        const closestX=cl(nx,c.x-c.hx,c.x+c.hx);
-        const closestZ=cl(nz,c.z-c.hz,c.z+c.hz);
-        const vx=nx-closestX;
-        const vz=nz-closestZ;
-        const dSq=vx*vx+vz*vz;
-        if(dSq<radius*radius){
-          const d=Math.sqrt(dSq);
-          if(d>.0001){
-            const pen=radius-d;
-            nx+=(vx/d)*pen;
-            nz+=(vz/d)*pen;
-          }else{
-            const ox=c.hx+radius-Math.abs(nx-c.x);
-            const oz=c.hz+radius-Math.abs(nz-c.z);
-            if(ox<oz)nx+=(nx>=c.x?ox:-ox);
-            else nz+=(nz>=c.z?oz:-oz);
-          }
-        }
-      }
-    }
-  }
-  const movedX=nx-posVec.x;
-  const movedZ=nz-posVec.z;
-  posVec.x=nx;
-  posVec.z=nz;
-  return {movedX,movedZ};
-}
-
-const groundGeo=new T.PlaneGeometry(2400,2400,180,180);
-groundGeo.rotateX(-Math.PI/2);
-{
-  const p=groundGeo.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),z=p.getZ(i);
-    p.setY(i,terrainHeight(x,z));
-  }
-  groundGeo.computeVertexNormals();
-}
-const ground=new T.Mesh(groundGeo,M({map:grassT,roughness:.95}));
-ground.receiveShadow=true;S.add(ground);
-
-for(let i=0;i<36;i++){
-  const a=i/36*Math.PI*2;
-  const h=new T.Mesh(
-    new T.SphereGeometry(rnd(95,165),28,18),
-    M({color:new T.Color().setHSL(.26,.38,rnd(.18,.28)),roughness:1})
-  );
-  h.scale.y=rnd(.45,.85);
-  h.position.set(Math.cos(a)*680,rnd(-12,8),Math.sin(a)*680);
-  S.add(h);
-}
-
-const road=new T.Mesh(new T.PlaneGeometry(160,6.5),M({map:gravelT,roughness:.98}));
-road.rotation.x=-Math.PI/2;road.position.set(-4,.03,-4);road.receiveShadow=true;S.add(road);
-
-const FX=62,FZ=0,FS=72,N=24,CS=FS/N,CP=64,TOT=N*N;
-const fc=document.createElement('canvas');fc.width=fc.height=N*CP;const fx=fc.getContext('2d');
-const fT=new T.CanvasTexture(fc);fT.colorSpace=T.SRGBColorSpace;fT.anisotropy=16;
-const st=[],gr=[];for(let i=0;i<N;i++){st.push(new Array(N).fill(0));gr.push(new Array(N).fill(0))}
-function drawCell(i,j){
-  const s=st[i][j],px=i*CP,py=j*CP;
-  fx.fillStyle=['#a98d52','#493120','#3c2919','#3c2919','#9b8148'][s];
-  fx.fillRect(px,py,CP,CP);
-  if(s==1){
-    for(let k=0;k<CP;k+=4){fx.fillStyle=k%8?'#2c1b10':'#68492f';fx.fillRect(px+k,py,2,CP)}
-  }else{
-    for(let k=0;k<80;k++){
-      fx.strokeStyle=s>=2&&s<4?(Math.random()<.5?'#291a11':'#583e26'):(Math.random()<.5?'#cdb070':'#7e6638');
-      fx.lineWidth=1.2;const a=px+rnd(0,CP),b=py+rnd(0,CP);
-      fx.beginPath();fx.moveTo(a,b);fx.lineTo(a+rnd(-4,4),b+rnd(-4,4));fx.stroke();
-    }
-  }
-  fT.needsUpdate=true;
-}
-for(let i=0;i<N;i++)for(let j=0;j<N;j++)drawCell(i,j);
-const field=new T.Mesh(new T.PlaneGeometry(FS,FS),M({map:fT,roughness:.98}));
-field.rotation.x=-Math.PI/2;field.position.set(FX,.05,FZ);field.receiveShadow=true;S.add(field);
-
-const BL=MOB?40:76,bg=new T.ConeGeometry(.055,1,5);bg.translate(0,.5,0);
-const W=new T.InstancedMesh(bg,M({roughness:.78}),TOT*BL);W.frustumCulled=false;W.castShadow=false;S.add(W);
-const wp=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<BL;k++)wp.push([FX-FS/2+(i+Math.random())*CS,FZ-FS/2+(j+Math.random())*CS,rnd(-.22,.22),rnd(0,6.3),rnd(.82,1.25),i,j]);
-const dm=new T.Object3D(),col=new T.Color(),cG=new T.Color(.22,.48,.12),cY=new T.Color(.86,.69,.28);
-function updW(windPhase=0){
-  let n=0;
-  const gust=Math.sin(windPhase)*AI_DESIGN.windSpeed*.085;
-  for(const p of wp){
-    const s=st[p[5]][p[6]],g=gr[p[5]][p[6]],h=s==2?(.09+g*.98)*p[4]:.0001;
-    dm.position.set(p[0],.05,p[1]);dm.scale.set(1+g*.32,h,1+g*.32);dm.rotation.set(p[2]+gust*(.4+g*.6),p[3],p[2]*g+gust*.5);dm.updateMatrix();
-    W.setMatrixAt(n,dm.matrix);W.setColorAt(n++,col.copy(cG).lerp(cY,g));
-  }
-  W.instanceMatrix.needsUpdate=true;W.instanceColor.needsUpdate=true;
-}
-updW(0);
-
-{
-  const pos=[];
-  for(let b=0;b<7;b++){
-    const a=rnd(0,6.28),r=rnd(0,.28),x=Math.cos(a)*r,z=Math.sin(a)*r,h=rnd(.4,.88),l=rnd(-.2,.2),w=.038;
-    pos.push(x-w,0,z,x+w,0,z,x+l,h,z+rnd(-.1,.1));
-  }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
-  const n=MOB?20000:44000,G=new T.InstancedMesh(g,M({side:T.DoubleSide,roughness:1}),n);
-  let k=0;const d=new T.Object3D(),c=new T.Color();
-  while(k<n){
-    const x=rnd(-240,280),z=rnd(-220,220);
-    if(Math.abs(x-FX)<FS/2+2&&Math.abs(z-FZ)<FS/2+2)continue;
-    if(Math.abs(z+4)<3.6&&x<75)continue;
-    const y=terrainHeight(x,z);
-    d.position.set(x,y,z);d.rotation.y=rnd(0,6.3);d.scale.setScalar(rnd(.85,1.55));d.updateMatrix();
-    G.setMatrixAt(k,d.matrix);G.setColorAt(k++,c.setHSL(rnd(.21,.29),rnd(.46,.66),rnd(.21,.39)));
-  }
-  G.receiveShadow=true;S.add(G);
-}
-
-const lm=[0x5f9e3d,0x4e822e,0x70ab49].map(c=>M({map:leafT,color:c,roughness:.88}));
-const pineM=[0x2c5920,0x376926,0x234719].map(c=>M({map:pineLeafT,color:c,roughness:.9}));
-const bm=M({map:barkT,roughness:.98});
-
-function pineTree(x,z,s){
-  const g=new T.Group();
-  const h=7.5*s;
-  const trunk=new T.Mesh(new T.CylinderGeometry(.18*s,.38*s,h*.75,10),bm);
-  trunk.position.y=h*.375;trunk.castShadow=true;g.add(trunk);
-  const tiers=5;
-  for(let t=0;t<tiers;t++){
-    const ratio=1-t/(tiers+1);
-    const rad=(2.6*ratio+.7)*s;
-    const coneH=(2.3*ratio+1.1)*s;
-    const cone=new T.Mesh(new T.ConeGeometry(rad,coneH,10),pineM[t%pineM.length]);
-    cone.position.y=(2.2+t*1.25)*s;
-    cone.rotation.y=t*.7;
-    cone.castShadow=true;cone.receiveShadow=true;
-    g.add(cone);
-  }
-  g.position.set(x,terrainHeight(x,z),z);
-  S.add(g);
-  addColliderCircle(x,z,.55*s);
-}
-
-function leafyTree(x,z,s){
-  const g=new T.Group();
-  const trunk=new T.Mesh(new T.CylinderGeometry(.24*s,.44*s,5*s,10),bm);
-  trunk.position.y=2.5*s;trunk.castShadow=true;g.add(trunk);
-  for(let k=0;k<6;k++){
-    const geo=new T.IcosahedronGeometry(rnd(2.1,3.2)*s,MOB?2:3),p=geo.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const a=p.getX(i),b=p.getY(i),c=p.getZ(i),f=1+.18*Math.sin(a*3.1+c*2.7)*Math.cos(b*2.3);
-      p.setXYZ(i,a*f,b*f*.85,c*f);
-    }
-    geo.computeVertexNormals();
-    const m=new T.Mesh(geo,lm[k%3]);
-    m.position.set(rnd(-1.8,1.8)*s,(5+rnd(0,2.8))*s,rnd(-1.8,1.8)*s);
-    m.castShadow=true;g.add(m);
-  }
-  g.position.set(x,terrainHeight(x,z),z);
-  S.add(g);
-  addColliderCircle(x,z,.65*s);
-}
-
-for(let i=0;i<(MOB?95:175);i++){
-  const x=rnd(-340,360),z=rnd(-320,320);
-  if(x>FX-FS/2-9&&x<FX+FS/2+9&&Math.abs(z)<FS/2+9)continue;
-  if(Math.hypot(x+15,z)<36)continue;
-  if(Math.hypot(x+48,z+30)<22)continue;
-  let nearAnyPen=false;
-  for(const k in PENS){
-    const p=PENS[k];
-    if(Math.hypot(x-p.x,z-p.z)<Math.max(p.w,p.d)+7){nearAnyPen=true;break;}
-  }
-  if(nearAnyPen)continue;
-  if(i%2===0)pineTree(x,z,rnd(.95,1.75));
-  else leafyTree(x,z,rnd(.9,1.55));
-}
-
-const red=woodT('#8e2b22'),barn=new T.Group();
-const wl=new T.Mesh(new T.BoxGeometry(20,7,14),M({map:red,roughness:.88}));wl.position.y=3.5;
-const sh=new T.Shape();sh.moveTo(-10,0);sh.lineTo(10,0);sh.lineTo(0,4.5);
-const gb=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:14,bevelEnabled:false}),M({map:red,roughness:.88}));gb.position.set(0,7,-7);
-const rf=M({color:0x3a3a3e,roughness:.45,metalness:.55});
-for(const s of[-1,1]){const r=new T.Mesh(new T.BoxGeometry(11.4,.3,14.8),rf);r.position.set(s*5,9.35,0);r.rotation.z=-s*.4228;barn.add(r)}
-const dr=new T.Mesh(new T.BoxGeometry(6,5,.3),M({color:0x2a1a12,roughness:.85}));dr.position.set(0,2.5,7.1);
-barn.add(wl,gb,dr);barn.traverse(o=>{o.castShadow=o.receiveShadow=true});barn.position.set(-48,terrainHeight(-48,-30),-30);S.add(barn);
-addColliderBox(-48,-30,10.2,7.2);
-
-const hay=new T.CylinderGeometry(.9,.9,1.2,20),hm=M({color:0xc9a94e,roughness:.95});
-for(let i=0;i<5;i++){const h=new T.Mesh(hay,hm);h.rotation.z=1.57;const hx=-36+i*1.9,hz=-24;h.position.set(hx,terrainHeight(hx,hz)+.9,hz);h.castShadow=true;S.add(h)}
-
-function label(t,y){
-  const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d');
-  x.font='bold 30px sans-serif';x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,320,64);
-  x.fillStyle='#fff';x.textAlign='center';x.fillText(t,160,42);
-  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));
-  s.scale.set(4.5,1,1);s.position.y=y;return s;
-}
-
-const wm=M({map:woodT('#7a5a3a'),roughness:.92});
-const gateMat=M({map:woodT('#9e6b3b'),roughness:.84});
-const latchMat=M({color:0xd8ab16,roughness:.35,metalness:.6});
-
-function buildPenFence(cfg){
-  const cx=cfg.x,cz=cfg.z,hw=cfg.w*.5,hd=cfg.d*.5;
-  const gateHalfW=2.1;
-  const postsX=Math.max(2,Math.round(cfg.w/3));
-  const postsZ=Math.max(2,Math.round(cfg.d/3));
-
-  for(let i=0;i<=postsX;i++){
-    const px=-hw+(cfg.w/postsX)*i;
-    for(const pz of[-hd,hd]){
-      if(pz===-hd&&Math.abs(px)<gateHalfW-.25)continue;
-      const post=new T.Mesh(new T.BoxGeometry(.22,1.45,.22),wm);
-      const wx=cx+px,wz=cz+pz;
-      post.position.set(wx,terrainHeight(wx,wz)+.725,wz);
-      post.castShadow=true;S.add(post);
-    }
-  }
-  for(let j=0;j<=postsZ;j++){
-    const pz=-hd+(cfg.d/postsZ)*j;
-    for(const px of[-hw,hw]){
-      const post=new T.Mesh(new T.BoxGeometry(.22,1.45,.22),wm);
-      const wx=cx+px,wz=cz+pz;
-      post.position.set(wx,terrainHeight(wx,wz)+.725,wz);
-      post.castShadow=true;S.add(post);
-    }
-  }
-
-  for(const y of[.55,1.1]){
-    const backRail=new T.Mesh(new T.BoxGeometry(cfg.w,.1,.1),wm);
-    backRail.position.set(cx,terrainHeight(cx,cz+hd)+y,cz+hd);
-    backRail.castShadow=true;S.add(backRail);
-
-    const sideLen=Math.max(.4,hw-gateHalfW);
-    for(const side of[-1,1]){
-      const rx=cx+side*(gateHalfW+sideLen*.5);
-      const frontRail=new T.Mesh(new T.BoxGeometry(sideLen,.1,.1),wm);
-      frontRail.position.set(rx,terrainHeight(rx,cz-hd)+y,cz-hd);
-      frontRail.castShadow=true;S.add(frontRail);
-    }
-
-    for(const xOff of[-hw,hw]){
-      const rail=new T.Mesh(new T.BoxGeometry(.1,.1,cfg.d),wm);
-      const wx=cx+xOff,wz=cz;
-      rail.position.set(wx,terrainHeight(wx,wz)+y,wz);
-      rail.castShadow=true;S.add(rail);
-    }
-  }
-
-  for(const side of[-1,1]){
-    const gx=cx+side*gateHalfW,gz=cz-hd;
-    const gPost=new T.Mesh(new T.BoxGeometry(.28,1.7,.28),gateMat);
-    gPost.position.set(gx,terrainHeight(gx,gz)+.85,gz);
-    gPost.castShadow=true;S.add(gPost);
-
-    const cap=new T.Mesh(new T.BoxGeometry(.36,.12,.36),latchMat);
-    cap.position.set(gx,terrainHeight(gx,gz)+1.74,gz);
-    S.add(cap);
-
-    const doorLeaf=new T.Group();
-    const leafW=gateHalfW*.92;
-    for(const ry of[.35,.72,1.08]){
-      const bar=new T.Mesh(new T.BoxGeometry(leafW,.09,.08),gateMat);
-      bar.position.set(side>0?-leafW*.5:leafW*.5,ry,0);
-      bar.castShadow=true;doorLeaf.add(bar);
-    }
-    const brace=new T.Mesh(new T.BoxGeometry(leafW*1.02,.08,.07),gateMat);
-    brace.position.set(side>0?-leafW*.5:leafW*.5,.72,.02);
-    brace.rotation.z=side*.42;
-    doorLeaf.add(brace);
-
-    const handle=new T.Mesh(new T.BoxGeometry(.08,.22,.14),latchMat);
-    handle.position.set(side>0?-(leafW-.1):(leafW-.1),.75,.05);
-    doorLeaf.add(handle);
-
-    doorLeaf.position.set(gx,terrainHeight(gx,gz),gz);
-    doorLeaf.rotation.y=side*.38;
-    S.add(doorLeaf);
-  }
-
-  const wallT=.35;
-  addColliderBox(cx,cz+hd,hw,wallT);
-  addColliderBox(cx-hw,cz,wallT,hd);
-  addColliderBox(cx+hw,cz,wallT,hd);
-  const sideLen=Math.max(.4,hw-gateHalfW);
-  addColliderBox(cx-(gateHalfW+sideLen*.5),cz-hd,sideLen*.5,wallT);
-  addColliderBox(cx+(gateHalfW+sideLen*.5),cz-hd,sideLen*.5,wallT);
-
-  const tag=label(cfg.label,2.8);
-  tag.position.set(cx,terrainHeight(cx,cz-hd)+.25,cz-hd);
-  S.add(tag);
-}
-Object.values(PENS).forEach(buildPenFence);
-
-const tractor=new T.Group(),yel=M({color:0xd8ab16,roughness:.28,metalness:.45}),drk=M({color:0x1e1e1e,roughness:.6,metalness:.25}),wheels=[];
-const add=(g,geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-add(tractor,new T.BoxGeometry(1.2,.5,3.8),drk,0,1,0);
-add(tractor,new T.BoxGeometry(1.3,.95,1.9),yel,0,1.55,1.2);
-add(tractor,new T.BoxGeometry(1.6,1.5,1.5),M({color:0x9fc4d6,transparent:true,opacity:.35,roughness:.08,metalness:.1}),0,2.45,-.7);
-add(tractor,new T.BoxGeometry(1.8,.15,1.8),yel,0,3.25,-.7);
-for(const[x,z,r,w]of[[-1.1,-.9,.95,.65],[1.1,-.9,.95,.65],[-1,1.5,.65,.45],[1,1.5,.65,.45]]){
-  const sp=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(r,r,w,28),M({map:tireT,roughness:.92}));
-  t.rotation.z=Math.PI/2;t.castShadow=true;
-  const rim=new T.Mesh(new T.CylinderGeometry(r*.55,r*.55,w+.02,20),M({color:0xc02020,roughness:.35,metalness:.4}));
-  rim.rotation.z=Math.PI/2;sp.add(t,rim);sp.position.set(x,r,z);tractor.add(sp);wheels.push(sp);
-}
-const imp=add(tractor,new T.BoxGeometry(6,.5,1.4),M({color:0x555555,roughness:.45,metalness:.5}),0,.5,-3.6);imp.visible=false;
-tractor.position.set(10,terrainHeight(10,-14),-14);tractor.rotation.y=1;tractor.add(label('الجرار',5));S.add(tractor);
-
-function buildSpecializedRig(root,species){
-  const rig={
-    root,
-    species:species||'human',
-    bodyNodes:[],
-    headNodes:[],
-    legNodes:[],
-    footNodes:[],
-    forearmHandNodes:[],
-    sleeveClothNodes:[],
-    coatClothNodes:[],
-    meshParts:[],
-    baseRotX:root.rotation.x,
-    baseRotY:root.rotation.y,
-    baseRotZ:root.rotation.z,
-    basePosY:root.position.y
-  };
-
-  const reBody=/(spine|hips|pelvis|waist|torso|chest|abdomen|back|body)/i;
-  const reHead=/(head|neck|beak)/i;
-  const reFoot=/(foot|feet|ankle|toe|paw|hoof|talon|sole)/i;
-  const reLeg=/(leg|thigh|shin|calf|knee|hip|hind)/i;
-  const reLowerArmHand=/(forearm|lower_?arm|elbow|hand|wrist|palm|finger|thumb|fist)/i;
-  const reSleeve=/(sleeve|cuff|wing)/i;
-  const reCloth=/(jacket|coat|vest|shirt|robe|cape|scarf|cloth|fabric|skirt|hem|tail)/i;
-
-  const seen=new Set();
-  const addJoint=(arr,obj)=>{
-    if(!obj||seen.has(obj))return;
-    seen.add(obj);
-    arr.push({
-      node:obj,
-      bx:obj.rotation.x,
-      by:obj.rotation.y,
-      bz:obj.rotation.z,
-      px:obj.position.x,
-      py:obj.position.y,
-      pz:obj.position.z
-    });
-  };
-
-  root.traverse(obj=>{
-    const name=(obj.name||'').toLowerCase();
-    if(name){
-      if(reLowerArmHand.test(name))addJoint(rig.forearmHandNodes,obj);
-      else if(reCloth.test(name))addJoint(rig.coatClothNodes,obj);
-      else if(reSleeve.test(name))addJoint(rig.sleeveClothNodes,obj);
-      else if(reFoot.test(name))addJoint(rig.footNodes,obj);
-      else if(reLeg.test(name))addJoint(rig.legNodes,obj);
-      else if(reHead.test(name))addJoint(rig.headNodes,obj);
-      else if(reBody.test(name))addJoint(rig.bodyNodes,obj);
-    }
-
-    if(obj.isMesh&&obj.geometry&&obj.geometry.attributes&&obj.geometry.attributes.position){
-      const cloned=obj.geometry.clone();
-      obj.geometry=cloned;
-      const posAttr=cloned.attributes.position;
-      cloned.computeBoundingBox();
-      const bb=cloned.boundingBox;
-      if(bb){
-        const minY=bb.min.y,maxY=bb.max.y,hSpan=Math.max(.001,maxY-minY);
-        const midX=(bb.min.x+bb.max.x)*.5;
-        const midZ=(bb.min.z+bb.max.z)*.5;
-        const spanX=Math.max(.001,bb.max.x-bb.min.x);
-        const mName=((obj.name||'')+' '+(obj.material&&obj.material.name||'')).toLowerCase();
-        rig.meshParts.push({
-          posAttr,
-          baseArr:new Float32Array(posAttr.array),
-          minY,hSpan,midX,midZ,spanX,
-          isExplicitCloth:reCloth.test(mName),
-          isExplicitSleeve:reSleeve.test(mName),
-          isExplicitLowerHand:reLowerArmHand.test(mName)
+      localStorage.setItem('meshy_api_key', apiKey);
+      generateBtn.disabled = true;
+      statusText.textContent = `جاري بدء توليد "${organName}"...`;
+
+      try {
+        const createRes = await fetch('https://api.meshy.ai/openapi/v2/text-to-3d', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            mode: 'preview',
+            prompt: `realistic detailed 3D model of ${organName}, authentic textures, clean isolated object`,
+            art_style: 'realistic',
+            should_remesh: true
+          })
         });
-      }
-    }
-  });
 
-  return rig;
-}
-
-function applySpecializedMotion(rig,phase,speedRatio,isRunning,timeNow,dt,aiContext={}){
-  if(!rig||!rig.root)return;
-  const k=cl(speedRatio,0,1);
-  const s=Math.sin(phase);
-  const c=Math.cos(phase);
-  const s2=Math.sin(phase*2);
-  const smooth=Math.min(1,dt*15);
-  const breath=Math.sin(timeNow*(rig.species==='bird2'?4.2:2.2))*(1-k*.65);
-  const bank=cl(aiContext.turnRate||0,-1,1)*k*(isRunning?.14:.08);
-
-  if(rig.species==='human'){
-    const lean=k*(isRunning?.16:.08)+breath*.012;
-    const twist=s*k*(isRunning?.13:.08);
-    const sway=c*k*(isRunning?.055:.032)+bank*.55;
-    const bob=Math.abs(s)*k*(isRunning?.048:.026)+breath*.008;
-    rig.root.rotation.x+=(rig.baseRotX+lean-rig.root.rotation.x)*smooth;
-    rig.root.rotation.y+=(rig.baseRotY+twist-rig.root.rotation.y)*smooth;
-    rig.root.rotation.z+=(rig.baseRotZ+sway-rig.root.rotation.z)*smooth;
-    rig.root.position.y+=(rig.basePosY+bob-rig.root.position.y)*smooth;
-  }else if(rig.species==='quad'){
-    const backPitch=s2*k*.038+breath*.012;
-    const roll=c*k*.058+bank*.45;
-    const bob=Math.abs(s)*k*.03+breath*.007;
-    rig.root.rotation.x+=(rig.baseRotX+backPitch-rig.root.rotation.x)*smooth;
-    rig.root.rotation.z+=(rig.baseRotZ+roll-rig.root.rotation.z)*smooth;
-    rig.root.position.y+=(rig.basePosY+bob-rig.root.position.y)*smooth;
-  }else{
-    const peck=s*k*.075+breath*.016;
-    const waddle=c*k*.085+bank*.35;
-    const bob=Math.abs(s)*k*.032+breath*.008;
-    rig.root.rotation.x+=(rig.baseRotX+peck-rig.root.rotation.x)*smooth;
-    rig.root.rotation.z+=(rig.baseRotZ+waddle-rig.root.rotation.z)*smooth;
-    rig.root.position.y+=(rig.basePosY+bob-rig.root.position.y)*smooth;
-  }
-
-  rig.bodyNodes.forEach((item,i)=>{
-    const w=(i+1)/Math.max(1,rig.bodyNodes.length);
-    item.node.rotation.y+=(item.by+(s*k*.11*w)-item.node.rotation.y)*smooth;
-    item.node.rotation.z+=(item.bz+(c*k*.035*w+bank*.25*w)-item.node.rotation.z)*smooth;
-  });
-
-  const targetHeadYaw=aiContext.headYaw!=null?aiContext.headYaw:(-s*k*.08);
-  const targetHeadPitch=aiContext.headPitch!=null?aiContext.headPitch:(rig.species==='bird2'?(c*k*.18):(s2*k*.03-k*.04));
-  rig.headNodes.forEach(item=>{
-    item.node.rotation.x+=(item.bx+targetHeadPitch-item.node.rotation.x)*smooth;
-    item.node.rotation.y+=(item.by+targetHeadYaw-item.node.rotation.y)*smooth;
-  });
-
-  rig.legNodes.forEach((item,i)=>{
-    const pOff=(rig.species==='quad'&&i>=2)?Math.PI*.4:0;
-    const dir=(i%2===0)?1:-1;
-    const swing=Math.sin(phase+pOff)*k*(isRunning?.74:.54)*dir;
-    item.node.rotation.x+=(item.bx+swing-item.node.rotation.x)*smooth;
-  });
-
-  rig.footNodes.forEach((item,i)=>{
-    const pOff=(rig.species==='quad'&&i>=2)?Math.PI*.4:0;
-    const dir=(i%2===0)?1:-1;
-    const fPitch=Math.sin(phase+pOff-.4)*k*(isRunning?.52:.36)*dir;
-    const fLift=Math.max(0,Math.sin(phase+pOff))*k*.032;
-    item.node.rotation.x+=(item.bx+fPitch-item.node.rotation.x)*smooth;
-    item.node.position.y+=(item.py+fLift-item.node.position.y)*smooth;
-  });
-
-  rig.forearmHandNodes.forEach((item,i)=>{
-    const dir=(i%2===0)?-1:1;
-    const lowerSwing=s*k*(isRunning?.46:.29)*dir;
-    const elbowDrop=(.22+.24*Math.abs(s))*k;
-    item.node.rotation.x+=(item.bx+lowerSwing-elbowDrop-item.node.rotation.x)*smooth;
-  });
-
-  const windBoost=1+AI_DESIGN.windSpeed*.25;
-  const flutter=Math.sin(phase*1.7+timeNow*4.5*windBoost)*(.015+k*.065)*windBoost;
-  rig.coatClothNodes.forEach((item,i)=>{
-    const dir=(i%2===0)?1:-1;
-    item.node.rotation.x+=(item.bx+(flutter*dir+k*.04)-item.node.rotation.x)*smooth;
-    item.node.rotation.z+=(item.bz+(c*k*.05*dir)-item.node.rotation.z)*smooth;
-  });
-
-  rig.sleeveClothNodes.forEach((item,i)=>{
-    const dir=(i%2===0)?-1:1;
-    item.node.rotation.x+=(item.bx+(s*k*.22*dir+flutter*.5)-item.node.rotation.x)*smooth;
-    item.node.rotation.z+=(item.bz+(flutter*dir)-item.node.rotation.z)*smooth;
-  });
-
-  if(rig.meshParts.length){
-    for(const mp of rig.meshParts){
-      const arr=mp.posAttr.array;
-      const base=mp.baseArr;
-      const hSpan=mp.hSpan,minY=mp.minY,midX=mp.midX,midZ=mp.midZ,spanX=mp.spanX;
-      const stepZ=k*(isRunning?.25:.16)*hSpan;
-      const stepY=k*(isRunning?.105:.065)*hSpan;
-      const handSwingZ=k*(isRunning?.16:.1)*hSpan;
-      const clothFlutter=Math.sin(phase*1.8+timeNow*5*windBoost)*(.006+k*.028)*hSpan*windBoost;
-
-      for(let i=0;i<arr.length;i+=3){
-        const bx=base[i],by=base[i+1],bz=base[i+2];
-        const relY=cl((by-minY)/hSpan,0,1);
-        const side=(bx>=midX)?1:-1;
-        const distFromCenterX=Math.abs(bx-midX);
-
-        if(rig.species==='human'){
-          const isLowerHandZone=mp.isExplicitLowerHand||(relY>=.34&&relY<=.52&&distFromCenterX>spanX*.23);
-          const isClothZone=mp.isExplicitCloth||mp.isExplicitSleeve||(relY>=.46&&relY<=.72&&distFromCenterX>spanX*.16&&distFromCenterX<=spanX*.23);
-
-          if(relY<.45){
-            const legW=Math.pow(1-(relY/.45),1.3);
-            const lPhase=phase+(side>0?0:Math.PI);
-            arr[i]=bx;
-            arr[i+1]=by+Math.max(0,Math.cos(lPhase))*stepY*legW;
-            arr[i+2]=bz+Math.sin(lPhase)*stepZ*legW;
-          }else if(isLowerHandZone){
-            const downW=cl((.52-relY)/.18,.15,1);
-            const hPhase=phase+(side>0?Math.PI:0);
-            arr[i]=bx;
-            arr[i+1]=by-Math.abs(Math.sin(hPhase))*stepY*.25*downW;
-            arr[i+2]=bz+Math.sin(hPhase)*handSwingZ*downW;
-          }else if(isClothZone){
-            const cPhase=phase*1.3+(side>0?0:Math.PI);
-            arr[i]=bx+Math.sin(cPhase)*clothFlutter*.45;
-            arr[i+1]=by+Math.cos(cPhase)*clothFlutter*.25;
-            arr[i+2]=bz+Math.sin(cPhase)*clothFlutter*.8;
-          }else{
-            const tW=cl((relY-.45)/.55,0,1);
-            arr[i]=bx+c*k*.015*hSpan*tW;
-            arr[i+1]=by;
-            arr[i+2]=bz+k*.025*hSpan*tW;
-          }
-        }else if(rig.species==='quad'){
-          const isFront=(bz>=midZ)?1:-1;
-          if(relY<.48){
-            const legW=Math.pow(1-(relY/.48),1.25);
-            const qPhase=phase+(side>0?0:Math.PI)+(isFront<0?Math.PI*.45:0);
-            arr[i]=bx;
-            arr[i+1]=by+Math.max(0,Math.cos(qPhase))*stepY*legW;
-            arr[i+2]=bz+Math.sin(qPhase)*stepZ*.85*legW;
-          }else{
-            arr[i]=bx+c*k*.015*hSpan;
-            arr[i+1]=by;
-            arr[i+2]=bz+clothFlutter*.5;
-          }
-        }else{
-          if(relY<.36){
-            const legW=Math.pow(1-(relY/.36),1.2);
-            const bPhase=phase+(side>0?0:Math.PI);
-            arr[i]=bx;
-            arr[i+1]=by+Math.max(0,Math.cos(bPhase))*stepY*legW;
-            arr[i+2]=bz+Math.sin(bPhase)*stepZ*.75*legW;
-          }else{
-            arr[i]=bx;
-            arr[i+1]=by+Math.sin(phase*2)*k*.015*hSpan;
-            arr[i+2]=bz+clothFlutter*.4;
-          }
+        const createData = await createRes.json();
+        if (!createRes.ok || !createData.result) {
+          throw new Error(createData.message || 'تعذر بدء التوليد، تحقق من المفتاح والرصيد.');
         }
-      }
-      mp.posAttr.needsUpdate=true;
-    }
-  }
-}
 
-const L=new GLTFLoader(),mixers=[];
-let totalModels=0,doneModels=0;
-function updateLoadInfo(){
-  const info=$('loadInfo');
-  if(!info)return;
-  info.textContent=doneModels>=totalModels
-    ?`اكتمل تحميل ${totalModels} نماذج`
-    :`جارٍ تحميل النماذج في الخلفية (${doneModels}/${totalModels})...`;
-}
+        const taskId = createData.result;
+        let modelUrl = null;
 
-function loadModel(candidates,h,cb,useMax,face,species){
-  const list=Array.isArray(candidates)?candidates:[candidates];
-  totalModels++;
-  updateLoadInfo();
-  let settled=false;
-  const finish=(w,anim,rig)=>{
-    if(settled)return;
-    settled=true;doneModels++;updateLoadInfo();
-    cb(w,anim,rig||null);
-  };
-  const guard=setTimeout(()=>finish(null,[],null),6000);
-  function tryIdx(idx){
-    if(settled||idx>=list.length){clearTimeout(guard);finish(null,[],null);return;}
-    try{
-      L.load(encodeURI(list[idx]),g=>{
-        if(settled)return;
-        clearTimeout(guard);
-        try{
-          const o=g.scene,b=new T.Box3().setFromObject(o),z=b.getSize(new T.Vector3());
-          const denom=Math.max(useMax?Math.max(z.x,z.y,z.z):z.y,.001);
-          o.scale.setScalar(h/denom);
-          b.setFromObject(o);
-          const c=b.getCenter(new T.Vector3());
-          o.position.set(o.position.x-c.x,o.position.y-b.min.y,o.position.z-c.z);
-          o.rotation.y=face??FACE;
-          applyMaterialAIDesign(o,species||'human');
-          o.traverse(m=>{
-            if(m.isMesh){
-              m.castShadow=m.receiveShadow=true;
-              if(m.material&&m.material.map)m.material.map.anisotropy=16;
-            }
+        for (let attempt = 1; attempt <= 45; attempt++) {
+          statusText.textContent = `جاري توليد "${organName}" واقعياً... (${attempt}/45)`;
+          await new Promise((r) => setTimeout(r, 3000));
+
+          const statusRes = await fetch(`https://api.meshy.ai/openapi/v2/text-to-3d/${taskId}`, {
+            headers: { 'Authorization': `Bearer ${apiKey}` }
           });
-          const rig=buildSpecializedRig(o,species||'human');
-          const w=new T.Group();w.add(o);
-          finish(w,g.animations||[],rig);
-        }catch(e){tryIdx(idx+1)}
-      },undefined,()=>tryIdx(idx+1));
-    }catch(e){tryIdx(idx+1)}
-  }
-  tryIdx(0);
-}
+          const statusData = await statusRes.json();
 
-function attachClips(root,clips){
-  if(!clips||!clips.length)return null;
-  const m=new T.AnimationMixer(root);
-  const actions=[];
-  clips.forEach((clip,idx)=>{
-    const act=m.clipAction(clip);
-    act.play();
-    act.time=rnd(0,Math.max(.5,clip.duration||1));
-    if(idx>0)act.setEffectiveWeight(.35);
-    actions.push(act);
-  });
-  return {mixer:m,actions};
-}
+          if (!statusRes.ok) {
+            throw new Error(statusData.message || 'خطأ أثناء متابعة حالة التوليد.');
+          }
 
-function spawn(file,h,n,fn,mx,species){
-  loadModel(file,h,(w,cl)=>{
-    if(!w)return;
-    for(let i=0;i<n;i++){
-      const c=i?SU.clone(w):w;
-      applyMaterialAIDesign(c,species||'quad');
-      const rig=buildSpecializedRig(c,species||'quad');
-      const clipPack=attachClips(c,cl);
-      S.add(c);
-      fn(c,i,rig,clipPack);
-    }
-  },mx,FACE,species);
-}
+          if (statusData.status === 'SUCCEEDED' && statusData.model_urls?.glb) {
+            modelUrl = statusData.model_urls.glb;
+            break;
+          }
 
-const player=new T.Group();S.add(player);player.position.set(0,terrainHeight(0,0),0);
-let pm,playerRig=null,playerClipPack=null;
-loadModel(F.farmer,1.8,(w,cl)=>{
-  if(!w)return;
-  pm=w;
-  playerRig=buildSpecializedRig(w,'human');
-  playerClipPack=attachClips(w,cl);
-  player.add(w);
-},false,FARMER_FACE,'human');
-
-let walter,walterRig=null,walterClipPack=null;
-spawn(F.boy,1.75,1,(w,_,rig,clipPack)=>{
-  walter=w;
-  walterRig=rig;
-  walterClipPack=clipPack;
-  w.position.set(8,terrainHeight(8,8),8);w.add(label('والتر',2.4));
-},false,'human');
-
-let suv;
-spawn(F.suv,1.7,1,w=>{
-  suv=w;w.position.set(-18,terrainHeight(-18,-12),-12);w.rotation.y=.4;w.add(label('التاجر',3));
-  addColliderCircle(-18,-12,2.1);
-},true,'quad');
-
-const animals=[];
-function pickPenSpot(penCfg){
-  const rx=Math.max(1.5,penCfg.w*.5-1.6);
-  const rz=Math.max(1.5,penCfg.d*.5-1.6);
-  return {
-    x:cl(penCfg.x+rnd(-rx,rx),penCfg.x-rx,penCfg.x+rx),
-    z:cl(penCfg.z+rnd(-rz,rz),penCfg.z-rz,penCfg.z+rz)
-  };
-}
-
-const mkPen=(penCfg,sp,species,bobAmp=.02)=>(w,_,rig,clipPack)=>{
-  const p0=pickPenSpot(penCfg);
-  const t0=pickPenSpot(penCfg);
-  w.position.set(p0.x,terrainHeight(p0.x,p0.z),p0.z);
-  animals.push({
-    o:w,rig,clipPack,species,bobAmp,
-    pen:penCfg,
-    tx:t0.x,tz:t0.z,sp,
-    wait:rnd(.4,2.0),stride:rnd(0,6.28),
-    moving:false,
-    idleLookTimer:rnd(.8,2.5),
-    idleHeadYaw:0
-  });
-};
-
-spawn(F.sheep,1.0,PENS.sheep.count,mkPen(PENS.sheep,.85,'quad',.018),false,'quad');
-spawn(F.chicken,.55,PENS.chicken.count,mkPen(PENS.chicken,1.15,'bird2',.024),false,'bird2');
-spawn(F.duck,.48,PENS.duck.count,mkPen(PENS.duck,.8,'bird2',.02),false,'bird2');
-spawn(F.alba,1.25,PENS.alba.count,mkPen(PENS.alba,.72,'quad',.018),false,'quad');
-
-const penVoiceTimers={};
-for(const k in PENS)penVoiceTimers[k]=rnd(.8,2.2);
-let ambientVoiceTimer=2.5;
-
-let bird,plane,birdVoiceTimer=3;
-spawn(F.bird,1.2,1,w=>bird=w,true,'bird2');
-spawn(F.plane,7,1,w=>plane=w,true,'quad');
-
-const G={mode:'foot',m:0,money:500,wheat:0,fed:0,nPlow:0,nSow:0,nHarv:0,talked:false,sold:false};
-const MS=[
-  ['تحدّث مع والتر','اقترب من والتر واضغط «تفاعل»'],
-  ['اركب الجرار','اقترب من الجرار واضغط «اركب»'],
-  ['احرث الحقل','قُد الجرار فوق الحقل'],
-  ['ازرع القمح','قُد فوق الأرض المحروثة'],
-  ['أطعم الحيوانات','انزل من الجرار، اقترب من الحظائر واضغط «أطعم» ثلاث مرات'],
-  ['انتظر نضج القمح','القمح ينمو، تجوّل في المزرعة'],
-  ['احصد المحصول','اركب الجرار واحصد القمح الناضج'],
-  ['بِع المحصول','اذهب للتاجر (السيارة الزرقاء) واضغط «بِع»'],
-  ['🎉 أحسنت!','لقد أنهيت موسم الحصاد بنجاح']
-];
-const SAY=[
-  'والتر: أهلاً بك! قبل أن نزرع، يجب أن نحرث الأرض. اركب الجرار.',
-  'والتر: ممتاز! اذهب للحقل الأصفر وابدأ بالحراثة.',
-  'والتر: التربة جاهزة! الآن ازرع البذور.',
-  'والتر: رائع! لا تنس إطعام الحيوانات في الحظائر.',
-  'والتر: أحسنت، الحيوانات سعيدة. الآن ننتظر نضج القمح.',
-  'والتر: القمح نضج! اركب الجرار واحصد.',
-  'والتر: محصول ممتاز! بعه للتاجر.',
-  'والتر: أنت مزارع حقيقي!'
-];
-
-async function generateAIDialogue(fallbackText,speaker='walter'){
-  if(!AI_CONFIG.enabled||!AI_CONFIG.endpoint){
-    const stageHints=[
-      `أهلاً بك! الجو الآن (${AI_DESIGN.preset})، اركب الجرار لنبدأ العمل.`,
-      'الجرار جاهز الآن، توجه إلى الحقل وابدأ بحراثة التربة.',
-      'التربة محروثة جيداً، حان وقت بذر القمح.',
-      'لا تنسَ المرور على الحظائر وإطعام الحيوانات.',
-      'القمح ينمو تحت الشمس، راقب الحقل حتى يكتمل نضجه.',
-      'السنابل ناضجة الآن، اركب الجرار واحصد المحصول.',
-      'محصول وفير! توجه إلى التاجر لبيع القمح.',
-      'عمل رائع في المزرعة اليوم!'
-    ];
-    if(speaker==='walter'&&G.m<stageHints.length&&Math.random()<.55){
-      return 'والتر: '+stageHints[G.m];
-    }
-    return fallbackText;
-  }
-  const data=await queryExternalAIDesign({
-    speaker,
-    weather:AI_DESIGN.preset,
-    state:{mission:G.m,money:G.money,wheat:G.wheat,fed:G.fed,mode:G.mode},
-    fallback:fallbackText
-  });
-  if(data&&data.reply)return String(data.reply);
-  return fallbackText;
-}
-
-const tk=$('toast');let tt;
-function say(s,speaker='walter'){
-  const who=speaker||(/التاجر/.test(s)?'merchant':'walter');
-  tk.textContent=s;tk.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tk.style.opacity=0,5000);
-  SFX.humanSpeak(who,s);
-  generateAIDialogue(s,who).then(refined=>{
-    if(refined&&refined!==s){
-      tk.textContent=refined;
-      SFX.humanSpeak(who,refined);
-    }
-  });
-}
-const next=()=>{G.m++;if(SAY[G.m-1])say(SAY[G.m-1],'walter')};
-const keys={},pos=()=>G.mode=='tractor'?tractor.position:player.position,dist=o=>o?Math.hypot(o.position.x-pos().x,o.position.z-pos().z):999;
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')interact();if(e.code=='KeyF')feed()});
-addEventListener('keyup',e=>keys[e.code]=0);
-
-function interact(){
-  if(G.mode=='tractor'){
-    G.mode='foot';player.visible=true;
-    player.position.set(tractor.position.x,terrainHeight(tractor.position.x,tractor.position.z),tractor.position.z);
-    resolveSmoothMovement(player.position,2.6*Math.cos(h),-2.6*Math.sin(h),.55);
-    player.position.y=terrainHeight(player.position.x,player.position.z);
-    SFX.actionPing('step');
-    return;
-  }
-  const dt=dist(tractor),dw=dist(walter),ds=dist(suv),mn=Math.min(dt,dw,ds);if(mn>7)return;
-  if(mn==dt){G.mode='tractor';player.visible=false;SFX.actionPing('step')}
-  else if(mn==dw){G.talked=true;say(G.m==0?'والتر: أهلاً بك في المزرعة! هيا نبدأ العمل.':'والتر: واصل العمل، المحصول ينتظرك!','walter')}
-  else if(G.m==7&&G.wheat>0){G.money+=G.wheat*4;G.wheat=0;G.sold=true;SFX.actionPing('sell');say('التاجر: صفقة رائعة! تفضّل أموالك.','merchant')}
-  else say('التاجر: أحضر لي المحصول أولاً.','merchant')
-}
-function nearPen(){
-  if(G.mode!=='foot')return false;
-  for(const k in PENS){
-    const p=PENS[k];
-    if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<Math.max(p.w,p.d)*.75+5)return true;
-  }
-  return false;
-}
-function feed(){if(nearPen()){G.fed++;SFX.actionPing('feed');say('🌾 تم إطعام الحيوانات ('+Math.min(G.fed,3)+'/3)','walter')}}
-
-let h=1,tv=0,cy=0,pt=.28,RUN=false;
-
-function stick(id){
-  const el=$(id),kn=el.querySelector('.kn'),s={x:0,y:0,id:null};
-  function mv(e){
-    const r=el.getBoundingClientRect();
-    let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-    const d=Math.hypot(dx,dy),m=r.width/2*.7;
-    if(d>m){dx*=m/d;dy*=m/d}
-    kn.style.transform=`translate(${dx}px,${dy}px)`;
-    const x=dx/m,y=dy/m,l=Math.hypot(x,y);
-    if(l<.14){s.x=s.y=0}else{s.x=x;s.y=y}
-  }
-  el.addEventListener('pointerdown',e=>{e.preventDefault();s.id=e.pointerId;el.setPointerCapture(e.pointerId);mv(e)});
-  el.addEventListener('pointermove',e=>{if(e.pointerId==s.id)mv(e)});
-  const end=e=>{if(e.pointerId==s.id){s.id=null;s.x=s.y=0;kn.style.transform='translate(0,0)'}};
-  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
-  return s;
-}
-const JL=stick('jl');
-const JR=stick('jr');
-
-const press=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});
-press('bE',()=>interact());press('bF',()=>feed());
-$('bR').addEventListener('pointerdown',e=>{e.preventDefault();RUN=true});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('bR').addEventListener(ev,()=>RUN=false));
-
-addEventListener('mousemove',e=>{if(document.pointerLockElement){cy-=e.movementX*.0009;pt=cl(pt+e.movementY*.0008,.06,.92)}});
-
-window.__ON_START_GAME__=function(){
-  if($('ov')){$('ov').style.display='none';$('ov').style.visibility='hidden';}
-  if(!MOB){
-    try{if(R.domElement.requestPointerLock)R.domElement.requestPointerLock();}catch(_){}
-  }
-};
-if($('go'))$('go').onclick=window.__ON_START_GAME__;
-if(!MOB)R.domElement.onclick=()=>{if(document.pointerLockElement===null&&R.domElement.requestPointerLock)try{R.domElement.requestPointerLock()}catch(_){}};
-function onResize(){
-  const w=document.documentElement.clientWidth||innerWidth;
-  const hgt=document.documentElement.clientHeight||innerHeight;
-  R.setSize(w,hgt);C.aspect=w/hgt;C.updateProjectionMatrix();
-}
-addEventListener('resize',onResize);
-addEventListener('fullscreenchange',onResize);
-addEventListener('webkitfullscreenchange',onResize);
-
-const TASK={2:'plow',3:'sow',6:'harvest'},IC={plow:0x555555,sow:0xb02020,harvest:0xe0b018};
-function work(){
-  const task=TASK[G.m];imp.visible=G.mode=='tractor'&&!!task;if(!imp.visible)return;
-  imp.material.color.set(IC[task]);
-  const ix=tractor.position.x-Math.sin(h)*3.6,iz=tractor.position.z-Math.cos(h)*3.6;let ch=0;
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-    if(Math.hypot(FX-FS/2+(i+.5)*CS-ix,FZ-FS/2+(j+.5)*CS-iz)>3.6)continue;
-    const s=st[i][j];
-    if(task=='plow'&&(s==0||s==4)){st[i][j]=1;G.nPlow++;ch=1;drawCell(i,j)}
-    else if(task=='sow'&&s==1){st[i][j]=2;gr[i][j]=0;G.nSow++;ch=1;drawCell(i,j)}
-    else if(task=='harvest'&&s==2&&gr[i][j]>=1){st[i][j]=4;G.nHarv++;G.wheat+=25;ch=1;drawCell(i,j)}
-  }
-  if(ch)wd=1;
-}
-
-let wd=0,wt=0,walkStride=0,walterStride=0,tractorSoundTimer=0;
-const ang=(a,b)=>((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-const ck=new T.Clock();
-const camLookTarget=new T.Vector3();
-
-function loop(){
-  requestAnimationFrame(loop);
-  try{
-    const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
-    mixers.forEach(m=>m.update(dt));
-
-    const ripeCount=(()=>{let c=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]>=1)c++;return c})();
-    const ripeRatio=G.nSow>0?ripeCount/G.nSow:0;
-    const activePos=pos();
-    updateAIDesignAndWeather(dt,t,G.m,ripeRatio,activePos);
-
-    const fw=cl((keys.KeyW?1:0)-(keys.KeyS?1:0)-JL.y,-1,1);
-    const sd=cl((keys.KeyD?1:0)-(keys.KeyA?1:0)+JL.x,-1,1);
-    const run=keys.ShiftLeft||RUN;
-
-    const dirMag=Math.hypot(JR.x,JR.y);
-    if(dirMag>.08){
-      cy-=JR.x*dt*1.05;
-      pt=cl(pt+JR.y*dt*.72,.06,.92);
-    }
-    if(keys.ArrowLeft)cy+=dt*.75;
-    if(keys.ArrowRight)cy-=dt*.75;
-
-    let moving=false;
-    let moveMag=0;
-    let playerTurnRate=0;
-    if(G.mode=='tractor'){
-      tv+=((fw*(run?12:7))-tv)*Math.min(1,dt*2.4);
-      if(Math.abs(tv)>.25)h-=sd*dt*.88*Math.sign(tv);
-      tractor.rotation.y=h;
-      const slide=resolveSmoothMovement(tractor.position,Math.sin(h)*tv*dt,Math.cos(h)*tv*dt,1.85);
-      const actualSpeed=Math.hypot(slide.movedX,slide.movedZ)/Math.max(.004,dt);
-      tractor.position.y=terrainHeight(tractor.position.x,tractor.position.z);
-      wheels.forEach(w=>w.rotation.x+=actualSpeed*dt*1.1*Math.sign(tv||1));
-      if(dirMag<=.08&&!document.pointerLockElement)cy+=ang(cy,h)*Math.min(1,dt*.6);
-      tractorSoundTimer-=dt;
-      if(tractorSoundTimer<=0){
-        tractorSoundTimer=.14;
-        SFX.tractorPulse(Math.min(1,actualSpeed/12));
-      }
-      work();
-    }else{
-      tv=0;imp.visible=false;
-
-      const sp=run?6.0:3.2;
-      const rx=-Math.cos(cy),rz=Math.sin(cy);
-
-      let mx=Math.sin(cy)*fw+rx*sd;
-      let mz=Math.cos(cy)*fw+rz*sd;
-      const l=Math.hypot(mx,mz);
-
-      if(l>.03){
-        moveMag=Math.min(1,l);
-        mx/=l;mz/=l;
-        const slide=resolveSmoothMovement(player.position,mx*sp*moveMag*dt,mz*sp*moveMag*dt,.55);
-        const actualSpeed=Math.hypot(slide.movedX,slide.movedZ)/Math.max(.004,dt);
-        moving=actualSpeed>.15;
-        if(moving){
-          const targetYaw=Math.atan2(slide.movedX||mx,slide.movedZ||mz);
-          const deltaYaw=ang(player.rotation.y,targetYaw)*Math.min(1,dt*8.5);
-          player.rotation.y+=deltaYaw;
-          playerTurnRate=cl(deltaYaw/Math.max(.004,dt)/3.5,-1,1);
+          if (statusData.status === 'FAILED') {
+            throw new Error('فشل الذكاء الاصطناعي في توليد المجسم.');
+          }
         }
-      }
-      player.position.y=terrainHeight(player.position.x,player.position.z);
 
-      if(moving){
-        walkStride+=dt*(run?10.5:6.8)*(.6+.4*moveMag);
+        if (!modelUrl) {
+          throw new Error('انتهى وقت الانتظار قبل اكتمال التوليد.');
+        }
+
+        const newOrgan = { id: Date.now(), name: organName, url: modelUrl };
+        generatedOrgans.push(newOrgan);
+        renderOrgansList();
+        selectOrgan(newOrgan);
+        organInput.value = '';
+        statusText.textContent = `تم توليد "${organName}" وعرضه مع التأشير.`;
+      } catch (err) {
+        statusText.textContent = `خطأ: ${err.message}`;
+      } finally {
+        generateBtn.disabled = false;
       }
-      if(playerClipPack){
-        playerClipPack.actions.forEach(a=>{a.timeScale=moving?(run?1.35:.95):.15;});
-        playerClipPack.mixer.update(dt);
-      }
-      applySpecializedMotion(playerRig,walkStride,moving?moveMag:0,run,t,dt,{turnRate:playerTurnRate});
     }
 
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(st[i][j]==2&&gr[i][j]<1){gr[i][j]=Math.min(1,gr[i][j]+dt/30);wd=1}
-    if((wt+=dt)>.45){updW(t*AI_DESIGN.windSpeed);wd=0;wt=0}
-
-    for(const a of animals){
-      const rx=Math.max(1.5,a.pen.w*.5-1.5);
-      const rz=Math.max(1.5,a.pen.d*.5-1.5);
-      const dx=a.tx-a.o.position.x,dz=a.tz-a.o.position.z,d=Math.hypot(dx,dz);
-      let turnRate=0;
-
-      if(d<.35){
-        a.moving=false;
-        a.wait-=dt;
-        a.idleLookTimer-=dt;
-        if(a.idleLookTimer<=0){
-          a.idleLookTimer=rnd(1.1,2.8);
-          a.idleHeadYaw=rnd(-.32,.32);
-        }
-        if(a.wait<=0){
-          a.wait=rnd(1.4,3.8);
-          const nxt=pickPenSpot(a.pen);
-          a.tx=nxt.x;a.tz=nxt.z;
-        }
-      }else{
-        a.moving=true;
-        a.idleHeadYaw=0;
-        const vx=dx/d,vz=dz/d;
-        const nx=cl(a.o.position.x+vx*a.sp*dt,a.pen.x-rx,a.pen.x+rx);
-        const nz=cl(a.o.position.z+vz*a.sp*dt,a.pen.z-rz,a.pen.z+rz);
-        a.o.position.x=nx;
-        a.o.position.z=nz;
-        const desiredYaw=Math.atan2(vx,vz);
-        const dYaw=ang(a.o.rotation.y,desiredYaw)*Math.min(1,dt*4.5);
-        a.o.rotation.y+=dYaw;
-        turnRate=cl(dYaw/Math.max(.004,dt)/2.5,-1,1);
-        a.stride+=dt*(a.species==='quad'?a.sp*6.8:a.sp*9.0);
-      }
-
-      if(a.clipPack){
-        a.clipPack.actions.forEach(act=>{act.timeScale=a.moving?1:.15;});
-        a.clipPack.mixer.update(dt);
-      }
-      const gy=terrainHeight(a.o.position.x,a.o.position.z);
-      const bob=a.moving?Math.abs(Math.sin(a.stride))*a.bobAmp:0;
-      a.o.position.y+=(gy+bob-a.o.position.y)*Math.min(1,dt*10);
-      applySpecializedMotion(a.rig,a.stride,a.moving?1:0,false,t,dt,{
-        turnRate,
-        headYaw:a.moving?(-Math.sin(a.stride)*.08):a.idleHeadYaw
+    function renderOrgansList() {
+      organsList.innerHTML = '';
+      generatedOrgans.forEach((organ) => {
+        const div = document.createElement('div');
+        div.className = 'organ-item';
+        div.id = `item-${organ.id}`;
+        div.innerHTML = `<span>${organ.name}</span><span>📍 إظهار</span>`;
+        div.onclick = () => selectOrgan(organ);
+        organsList.appendChild(div);
       });
     }
 
-    const curPos=pos();
-    for(const k in PENS){
-      const p=PENS[k];
-      const dPen=Math.hypot(curPos.x-p.x,curPos.z-p.z);
-      const hearRadius=Math.max(p.w,p.d)*.85+12;
-      const prox=cl(1-(dPen-Math.max(p.w,p.d)*.4)/hearRadius,0,1);
-      penVoiceTimers[k]-=dt;
-      if(penVoiceTimers[k]<=0){
-        penVoiceTimers[k]=rnd(2.6,5.2);
-        if(prox>.05)SFX.animalVoice(p.voiceKind,prox);
-      }
+    function selectOrgan(organ) {
+      currentOrgan = organ;
+      toggleHotspotBtn.disabled = false;
+      downloadGlbBtn.disabled = false;
+
+      document.querySelectorAll('.organ-item').forEach(el => el.classList.remove('active'));
+      const activeEl = document.getElementById(`item-${organ.id}`);
+      if (activeEl) activeEl.classList.add('active');
+
+      viewer.src = organ.url;
+
+      viewer.addEventListener('load', () => {
+        const center = viewer.getBoundingBoxCenter();
+        const size = viewer.getDimensions();
+        hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
+        hotspot.textContent = `📍 ${organ.name}`;
+        hotspot.style.display = hotspotVisible ? 'block' : 'none';
+      }, { once: true });
     }
 
-    ambientVoiceTimer-=dt;
-    if(ambientVoiceTimer<=0){
-      ambientVoiceTimer=rnd(3.2,6.0);
-      const dBarn=Math.hypot(curPos.x+48,curPos.z+30);
-      if(dBarn<28){
-        SFX.ambientPulse('barn',cl(1-dBarn/28,0,1));
-      }else{
-        SFX.ambientPulse('wind',cl(AI_DESIGN.windSpeed*.45,0,1));
-      }
+    function toggleHotspot() {
+      if (!currentOrgan) return;
+      hotspotVisible = !hotspotVisible;
+      hotspot.style.display = hotspotVisible ? 'block' : 'none';
+      toggleHotspotBtn.textContent = hotspotVisible ? 'إخفاء المؤشر' : 'إظهار المؤشر';
     }
 
-    if(walter){
-      const wx=pos().x-walter.position.x,wz=pos().z-walter.position.z;
-      const wDist=Math.hypot(wx,wz);
-      const desiredWYaw=Math.atan2(wx,wz);
-      const dWYaw=ang(walter.rotation.y,desiredWYaw)*Math.min(1,dt*3.5);
-      walter.rotation.y+=dWYaw;
-      const wMoving=wDist>4.5&&wDist<22;
-      if(wMoving){
-        resolveSmoothMovement(walter.position,(wx/wDist)*1.45*dt,(wz/wDist)*1.45*dt,.5);
-        walterStride+=dt*6.4;
-      }
-      if(walterClipPack){
-        walterClipPack.actions.forEach(act=>{act.timeScale=wMoving?1:.15;});
-        walterClipPack.mixer.update(dt);
-      }
-      const wBob=wMoving?Math.abs(Math.sin(walterStride))*.025:0;
-      walter.position.y=terrainHeight(walter.position.x,walter.position.z)+wBob;
-      applySpecializedMotion(walterRig,walterStride,wMoving?.7:0,false,t,dt,{
-        turnRate:cl(dWYaw/Math.max(.004,dt)/2.5,-1,1),
-        headYaw:wMoving?0:Math.sin(t*1.2)*.14
-      });
-    }
-
-    if(bird){
-      const a=t*.22;
-      const bx=Math.cos(a)*65,bz=Math.sin(a)*65;
-      bird.position.set(bx,terrainHeight(bx,bz)+24+Math.sin(a*2.5)*1.5,bz);
-      bird.rotation.set(0,Math.atan2(-Math.sin(a),Math.cos(a)),.22,'YXZ');
-      birdVoiceTimer-=dt;
-      if(birdVoiceTimer<=0){
-        birdVoiceTimer=rnd(4.5,9.5);
-        const dB=Math.hypot(bx-pos().x,bz-pos().z);
-        SFX.animalVoice('bird',cl(1-dB/95,0,1)*.6);
+    async function downloadCurrentGlb() {
+      if (!currentOrgan || !currentOrgan.url) return;
+      try {
+        statusText.textContent = `جاري تجهيز ملف "${currentOrgan.name}.glb" للتحميل...`;
+        const res = await fetch(currentOrgan.url);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const safeName = currentOrgan.name.replace(/[^\w\u0600-\u06FF-]+/g, '_');
+        link.href = blobUrl;
+        link.download = `${safeName || 'organ_3d'}.glb`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(blobUrl);
+        statusText.textContent = `تم تحميل ملف "${safeName}.glb".`;
+      } catch (err) {
+        statusText.textContent = `تعذر التحميل المباشر، يمكنك فتح الرابط: ${currentOrgan.url}`;
       }
     }
-
-    if(plane){
-      const a=-t*.045;
-      const px2=Math.cos(a)*240,pz2=Math.sin(a)*240;
-      plane.position.set(px2,terrainHeight(px2,pz2)+75,pz2);
-      plane.rotation.set(0,Math.atan2(-Math.sin(a),Math.cos(a)),.18,'YXZ');
-    }
-
-    const tp=G.mode=='tractor';
-    if(G.m==0&&G.talked)next();else if(G.m==1&&tp)next();else if(G.m==2&&G.nPlow>=TOT*.85)next();else if(G.m==3&&G.nSow>=TOT*.85)next();
-    else if(G.m==4&&G.fed>=3)next();else if(G.m==5&&ripeCount>=G.nSow*.95)next();else if(G.m==6&&G.nHarv>=TOT*.8)next();else if(G.m==7&&G.sold)next();
-    const pr=[0,0,G.nPlow/TOT/.85,G.nSow/TOT/.85,G.fed/3,G.nSow?ripeCount/G.nSow:0,G.nHarv/TOT/.8,0,1][G.m];
-    $('ms').innerHTML='<b>المهمة '+(G.m+1)+'/8: '+MS[G.m][0]+'</b><br>'+MS[G.m][1]+(pr?'<br>التقدم: '+Math.min(100,pr*100|0)+'٪':'');
-    $('st').innerHTML='💰 '+G.money+' · 🌾 '+G.wheat+'<br>🤖 '+AI_DESIGN.preset;
-    const ea=tp?'انزل':dist(tractor)<7?'اركب':dist(walter)<7?'تحدّث':dist(suv)<7?'بِع':'';
-    $('bE').textContent=ea||'تفاعل';$('bE').classList.toggle('off',!ea);$('bF').classList.toggle('off',!nearPen());
-
-    const p=pos(),d=tp?11.5:5.8,hh=tp?2.6:1.65;
-    const desiredCamX=p.x-Math.sin(cy)*Math.cos(pt)*d;
-    const desiredCamY=Math.max(terrainHeight(desiredCamX,p.z-Math.cos(cy)*Math.cos(pt)*d)+.7,p.y+hh+Math.sin(pt)*d);
-    const desiredCamZ=p.z-Math.cos(cy)*Math.cos(pt)*d;
-    const camSmooth=Math.min(1,dt*5.5);
-    C.position.x+=(desiredCamX-C.position.x)*camSmooth;
-    C.position.y+=(desiredCamY-C.position.y)*camSmooth;
-    C.position.z+=(desiredCamZ-C.position.z)*camSmooth;
-
-    camLookTarget.lerp(new T.Vector3(p.x,p.y+(tp?2:1.45),p.z),Math.min(1,dt*9));
-    C.lookAt(camLookTarget);
-
-    dl.target.position.copy(p);dl.position.copy(p).addScaledVector(sun,120);
-    R.render(S,C);
-  }catch(err){
-    window.__SHOW_ERR__(err.message||err);
-  }
-}
-loop();
-}catch(err){
-  window.__SHOW_ERR__(err.message||err);
-}
-</script></body></html>
+  </script>
+</body>
+</html>
