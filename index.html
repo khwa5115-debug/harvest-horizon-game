@@ -3,15 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مختبر الأحياء والنبات 3D التفاعلي — تشريح حر</title>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <title>مختبر 3D التفاعلي بالذكاء الاصطناعي — تشريح واستكشاف داخلي</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body {
@@ -29,96 +22,41 @@
       background: radial-gradient(circle at 50% 45%, #1e293b 0%, #070d19 75%);
       min-width: 0;
     }
-    #canvasHost {
+    model-viewer {
       width: 100%;
       height: 100%;
-      display: block;
+      --poster-color: transparent;
     }
 
-    #hotspotsLayer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 4;
-    }
-    .hotspot-pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
+    .hotspot {
       background: rgba(2, 132, 199, 0.94);
       color: #fff;
-      border: 1.5px solid #e0f2fe;
+      border: 2px solid #e0f2fe;
       border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
+      padding: 6px 14px;
+      font-size: 0.88rem;
       font-weight: 700;
-      white-space: nowrap;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-      pointer-events: auto;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .hotspot-pin:hover {
-      transform: translate(-50%, -50%) scale(1.08);
-      background: #0369a1;
-    }
-    .hotspot-pin.internal {
-      background: rgba(190, 18, 60, 0.94);
-      border-color: #ffe4e6;
-    }
-
-    .hud-top {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      left: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      z-index: 5;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
       pointer-events: none;
-    }
-    .badge-card {
-      background: rgba(15, 23, 42, 0.86);
-      backdrop-filter: blur(8px);
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 10px 14px;
-      max-width: 460px;
-      pointer-events: auto;
-    }
-    .badge-title {
-      font-weight: 800;
-      color: #38bdf8;
-      font-size: 1rem;
-      margin-bottom: 3px;
-    }
-    .badge-sub {
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      line-height: 1.45;
+      white-space: nowrap;
     }
 
-    .hud-bottom {
+    .hud-hint {
       position: absolute;
       bottom: 12px;
       right: 12px;
-      left: 12px;
-      z-index: 5;
-      pointer-events: none;
-    }
-    .hint-pill {
-      display: inline-block;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 7px 12px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: #cbd5e1;
+      pointer-events: none;
+      z-index: 5;
     }
 
     .sidebar {
-      width: 400px;
+      width: 390px;
       background: #0f172a;
       border-right: 1px solid #1e293b;
       padding: 16px;
@@ -133,11 +71,7 @@
       justify-content: space-between;
       align-items: center;
     }
-    .sidebar h2 {
-      margin: 0;
-      font-size: 1.06rem;
-      color: #38bdf8;
-    }
+    .sidebar h2 { margin: 0; font-size: 1.06rem; color: #38bdf8; }
 
     .row-input { display: flex; gap: 8px; }
     input[type="text"] {
@@ -188,34 +122,54 @@
       color: #cbd5e1;
       font-weight: 700;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #38bdf8;
-      cursor: pointer;
-    }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
 
-    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    .clear-btn {
+      background: transparent;
+      color: #94a3b8;
+      padding: 2px 6px;
+      font-size: 0.78rem;
+      font-weight: normal;
+    }
+    .clear-btn:hover { color: #f8fafc; background: transparent; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 9px 11px;
       background: #1e293b;
       border: 1px solid #334155;
-      color: #e2e8f0;
-      padding: 5px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
     }
-    .chip:hover { background: #0369a1; border-color: #38bdf8; }
+    .history-item.active { border-color: #38bdf8; background: #172554; }
 
-    .anatomy-note {
-      background: #132038;
-      border-right: 3px solid #38bdf8;
+    .status-box {
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 8px;
       padding: 9px 11px;
-      font-size: 0.82rem;
-      line-height: 1.5;
-      color: #e2e8f0;
+      min-height: 38px;
+      line-height: 1.45;
     }
-    .status-line { font-size: 0.8rem; color: #94a3b8; min-height: 20px; }
     .collapse-btn { display: none; }
 
     @media (max-width: 820px) {
@@ -237,25 +191,26 @@
   </style>
 </head>
 <body>
-  <div class="viewer-area" id="viewerArea">
-    <div id="canvasHost"></div>
-    <div id="hotspotsLayer"></div>
-
-    <div class="hud-top">
-      <div class="badge-card">
-        <div class="badge-title" id="specimenTitle">ساق نبات (تشريح 3D)</div>
-        <div class="badge-sub" id="specimenSubtitle">البشرة، القشرة، الحزم الوعائية (خشب ولحاء)، والنخاع الداخلي</div>
+  <div class="viewer-area">
+    <model-viewer
+      id="viewer3D"
+      src=""
+      alt="مجسم ثلاثي الأبعاد"
+      camera-controls
+      auto-rotate
+      shadow-intensity="1.2"
+      environment-image="neutral"
+      exposure="1.2">
+      <div slot="hotspot-main" id="mainHotspot" class="hotspot" data-position="0m 0.1m 0m" data-normal="0m 1m 0m" style="display: none;">
+        العنصر
       </div>
-    </div>
-
-    <div class="hud-bottom">
-      <div class="hint-pill">اسحب لتدوير 360° • قرّب/بعّد باللمس أو العجلة • اختر اتجاه القطع وشريط التعمق</div>
-    </div>
+    </model-viewer>
+    <div class="hud-hint">اسحب للتدوير 360° • قرّب/بعّد للعمق الداخلي • حرك شريط التعمق والإضاءة</div>
   </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <h2>مختبر التشريح 3D التفاعلي</h2>
+      <h2>مولّد ومشرّح 3D بالذكاء الاصطناعي</h2>
       <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
     </div>
 
@@ -263,621 +218,212 @@
       <div class="row-input">
         <input
           type="text"
-          id="queryInput"
-          placeholder="اكتب أي شيء: ساق نبات، قلب بشري، قلب سمكة، قلب ضفدع، عين، دماغ..."
-          onkeydown="if(event.key==='Enter') loadSpecimen()"
+          id="promptInput"
+          placeholder="اكتب أي شيء (مثلاً: قلب بشري، قلب ضفدع، ساق نبات)..."
+          onkeydown="if(event.key==='Enter') generateAndShow()"
         />
-        <button onclick="loadSpecimen()">إظهار</button>
-      </div>
-
-      <div class="quick-chips">
-        <button class="chip" onclick="quickSelect('ساق نبات')">ساق نبات</button>
-        <button class="chip" onclick="quickSelect('قلب بشري')">قلب بشري</button>
-        <button class="chip" onclick="quickSelect('قلب سمكة')">قلب سمكة</button>
-        <button class="chip" onclick="quickSelect('قلب ضفدع')">قلب ضفدع</button>
-        <button class="chip" onclick="quickSelect('قلب طير')">قلب طير</button>
-        <button class="chip" onclick="quickSelect('عين')">العين</button>
-        <button class="chip" onclick="quickSelect('دماغ')">الدماغ</button>
+        <button id="genBtn" onclick="generateAndShow()">توليد</button>
       </div>
 
       <div class="grid-3">
-        <button id="modeExternalBtn" class="btn-sec" onclick="setDissectionMode('external')">خارجي</button>
-        <button id="modeDissectBtn" class="btn-sec active-mode" onclick="setDissectionMode('dissect')">تشريح داخلي</button>
-        <button id="modeXrayBtn" class="btn-sec" onclick="setDissectionMode('xray')">شفاف</button>
+        <button id="mNormal" class="btn-sec active-mode" onclick="setViewMode('normal')">عادي</button>
+        <button id="mDeep" class="btn-sec" onclick="setViewMode('deep')">تعمق داخلي</button>
+        <button id="mBright" class="btn-sec" onclick="setViewMode('bright')">إضاءة تشريح</button>
       </div>
 
       <div class="panel-box">
         <div class="panel-label">
-          <span>اتجاه التشريح والفتح</span>
+          <span>التعمق والتقريب داخل المجسم</span>
+          <span id="zoomLabel">100%</span>
         </div>
-        <div class="grid-3">
-          <button id="axisZBtn" class="btn-sec active-mode" onclick="setCutAxis('z')">أمامي/خلفي</button>
-          <button id="axisXBtn" class="btn-sec" onclick="setCutAxis('x')">طولي/جانبي</button>
-          <button id="axisYBtn" class="btn-sec" onclick="setCutAxis('y')">عرضي/علوي</button>
-        </div>
-      </div>
-
-      <div class="panel-box">
-        <div class="panel-label">
-          <span>عمق التشريح وفتح الطبقات</span>
-          <span id="depthValue">60%</span>
-        </div>
-        <input id="depthSlider" type="range" min="0" max="100" value="60" oninput="onDepthChange(this.value)" />
+        <input id="zoomSlider" type="range" min="35" max="175" value="100" oninput="onZoomChange(this.value)" />
       </div>
 
       <div class="grid-2">
-        <button id="togglePinsBtn" class="btn-sec" onclick="toggleHotspots()">إخفاء المؤشرات</button>
-        <button class="btn-sec" onclick="resetView()">إعادة ضبط الزاوية</button>
+        <button id="pinBtn" class="btn-sec" onclick="togglePin()" disabled>إخفاء المؤشر</button>
+        <button id="resetBtn" class="btn-sec" onclick="resetCam()" disabled>إعادة الزاوية</button>
       </div>
 
-      <button class="btn-sec" onclick="exportGlb()">تحميل المجسم (.glb)</button>
+      <button id="dlBtn" class="btn-sec" onclick="downloadGlb()" disabled>تحميل المجسم (.glb)</button>
 
-      <div class="anatomy-note" id="anatomyInfo">
-        اكتب أي اسم في الحقل واضغط «إظهار»، ثم حرّك المجسم وغيّر اتجاه القطع وشريط العمق لاستكشاف الأجزاء الداخلية.
+      <div class="status-box" id="statusBox">اكتب اسم العضو أو الشيء واضغط «توليد» ليولّده الذكاء الاصطناعي.</div>
+
+      <div class="list-header">
+        <span>العناصر المولّدة:</span>
+        <button class="clear-btn" onclick="clearHistory()">مسح</button>
       </div>
-
-      <div class="status-line" id="statusLine">جاهز.</div>
+      <div class="history-list" id="historyList"></div>
     </div>
   </aside>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+  <script>
+    let items = [];
+    let current = null;
+    let pinVisible = true;
+    let baseRadius = null;
 
-    const host = document.getElementById('canvasHost');
-    const hotspotsLayer = document.getElementById('hotspotsLayer');
-    const queryInput = document.getElementById('queryInput');
-    const depthSlider = document.getElementById('depthSlider');
-    const depthValue = document.getElementById('depthValue');
-    const specimenTitle = document.getElementById('specimenTitle');
-    const specimenSubtitle = document.getElementById('specimenSubtitle');
-    const anatomyInfo = document.getElementById('anatomyInfo');
-    const statusLine = document.getElementById('statusLine');
-    const togglePinsBtn = document.getElementById('togglePinsBtn');
+    const promptInput = document.getElementById('promptInput');
+    const genBtn = document.getElementById('genBtn');
+    const statusBox = document.getElementById('statusBox');
+    const viewer = document.getElementById('viewer3D');
+    const hotspot = document.getElementById('mainHotspot');
+    const historyList = document.getElementById('historyList');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomLabel = document.getElementById('zoomLabel');
+    const pinBtn = document.getElementById('pinBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const dlBtn = document.getElementById('dlBtn');
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / Math.max(host.clientHeight, 1), 0.05, 100);
-    camera.position.set(0.3, 0.45, 3.4);
+    viewer.addEventListener('load', () => {
+      if (!current) return;
+      const center = viewer.getBoundingBoxCenter();
+      const size = viewer.getDimensions();
+      hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
+      hotspot.textContent = `📍 ${current.name}`;
+      hotspot.style.display = pinVisible ? 'block' : 'none';
+      baseRadius = viewer.getCameraOrbit().radius;
+      statusBox.textContent = `تم توليد وعرض «${current.name}» — حرّكه وقرّب للداخل كما تريد.`;
+    });
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
-    host.appendChild(renderer.domElement);
+    viewer.addEventListener('error', () => {
+      if (!current) return;
+      hotspot.style.display = 'none';
+      statusBox.textContent = `تعذر تحميل ملف المجسم لـ «${current.name}».`;
+    });
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.minDistance = 0.9;
-    controls.maxDistance = 7.5;
+    async function generateAndShow() {
+      const name = promptInput.value.trim();
+      if (!name) {
+        statusBox.textContent = 'يرجى كتابة اسم العضو أو الشيء أولاً.';
+        return;
+      }
 
-    scene.add(new THREE.AmbientLight(0xe2e8f0, 1.0));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.75);
-    keyLight.position.set(2.8, 3.8, 3.2);
-    scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
-    fillLight.position.set(-2.5, -1.5, -2.5);
-    scene.add(fillLight);
+      genBtn.disabled = true;
+      statusBox.textContent = `جاري إرسال طلب التوليد بالذكاء الاصطناعي لـ «${name}»...`;
 
-    const specimenGroup = new THREE.Group();
-    scene.add(specimenGroup);
-
-    let outerParts = [];
-    let innerParts = [];
-    let hotspotEntries = [];
-    let currentMode = 'dissect';
-    let cutAxis = 'z';
-    let depthRatio = 0.6;
-    let hotspotsVisible = true;
-    let activeTitle = 'ساق نبات (تشريح 3D)';
-
-    // توليد خامة عضوية/نباتية بتضاريس لإعطاء مظهر أقرب للواقع داخل المتصفح
-    function createOrganicTexture(baseHex, veinHex, mode = 'organic') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 256);
-
-      for (let i = 0; i < 420; i++) {
-        const x = Math.random() * 256;
-        const y = Math.random() * 256;
-        const r = 1 + Math.random() * 5;
-        ctx.fillStyle = veinHex;
-        ctx.globalAlpha = 0.08 + Math.random() * 0.14;
-        ctx.beginPath();
-        if (mode === 'plant') {
-          ctx.ellipse(x, y, r * 0.55, r * 2.4, 0, 0, Math.PI * 2);
-        } else {
-          ctx.arc(x, y, r, 0, Math.PI * 2);
+      try {
+        const startRes = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'start', prompt: name })
+        });
+        const startData = await startRes.json();
+        if (!startRes.ok) {
+          throw new Error(startData.error || 'تعذر بدء التوليد (تأكد من نشر المشروع على Vercel وضبط MESHY_API_KEY)');
         }
-        ctx.fill();
-      }
 
-      ctx.globalAlpha = 0.16;
-      ctx.strokeStyle = veinHex;
-      ctx.lineWidth = 1.2;
-      for (let j = 0; j < 26; j++) {
-        ctx.beginPath();
-        const startX = (j / 26) * 256;
-        ctx.moveTo(startX, 0);
-        ctx.bezierCurveTo(startX + 18, 85, startX - 18, 170, startX, 256);
-        ctx.stroke();
-      }
+        const taskId = startData.taskId;
+        let modelUrl = null;
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2, 2);
-      return tex;
+        for (let i = 1; i <= 50; i++) {
+          statusBox.textContent = `الذكاء الاصطناعي يولّد «${name}»... (${i}/50)`;
+          await new Promise((r) => setTimeout(r, 3000));
+
+          const stRes = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'status', taskId })
+          });
+          const stData = await stRes.json();
+          if (!stRes.ok) throw new Error(stData.error || 'خطأ أثناء متابعة التوليد');
+
+          if (stData.status === 'SUCCEEDED' && stData.modelUrl) {
+            modelUrl = stData.modelUrl;
+            break;
+          }
+          if (stData.status === 'FAILED') {
+            throw new Error('فشل توليد المجسم من خدمة الذكاء الاصطناعي');
+          }
+        }
+
+        if (!modelUrl) throw new Error('انتهى وقت الانتظار قبل اكتمال المجسم');
+
+        const entry = { id: Date.now(), name, url: modelUrl };
+        items.unshift(entry);
+        renderHistory();
+        selectEntry(entry);
+        promptInput.value = '';
+      } catch (err) {
+        statusBox.textContent = `تنبيه: ${err.message}`;
+      } finally {
+        genBtn.disabled = false;
+      }
     }
 
-    function makeRealisticMat(baseHex, veinHex, mode = 'organic', roughness = 0.55) {
-      const tex = createOrganicTexture(baseHex, veinHex, mode);
-      return new THREE.MeshStandardMaterial({
-        map: tex,
-        bumpMap: tex,
-        bumpScale: 0.035,
-        roughness,
-        metalness: 0.04,
-        transparent: true,
-        opacity: 1,
-        side: THREE.DoubleSide
+    function renderHistory() {
+      historyList.innerHTML = '';
+      items.forEach((it) => {
+        const div = document.createElement('div');
+        div.className = 'history-item' + (current && current.id === it.id ? ' active' : '');
+        div.innerHTML = `<span>${it.name}</span><span>📍 عرض</span>`;
+        div.onclick = () => selectEntry(it);
+        historyList.appendChild(div);
       });
     }
 
-    function clearCurrentSpecimen() {
-      while (specimenGroup.children.length > 0) {
-        specimenGroup.remove(specimenGroup.children[0]);
-      }
-      outerParts = [];
-      innerParts = [];
-      hotspotEntries = [];
-      hotspotsLayer.innerHTML = '';
+    function clearHistory() {
+      items = [];
+      current = null;
+      hotspot.style.display = 'none';
+      pinBtn.disabled = true;
+      resetBtn.disabled = true;
+      dlBtn.disabled = true;
+      renderHistory();
+      statusBox.textContent = 'تم مسح القائمة.';
     }
 
-    function addHotspot(posVec, label, detail, isInternal = false) {
-      const el = document.createElement('div');
-      el.className = 'hotspot-pin' + (isInternal ? ' internal' : '');
-      el.textContent = label;
-      el.onclick = () => {
-        anatomyInfo.innerHTML = `<strong>${label}:</strong> ${detail}`;
-      };
-      hotspotsLayer.appendChild(el);
-      hotspotEntries.push({ el, pos: posVec.clone(), isInternal });
+    function selectEntry(it) {
+      current = it;
+      pinBtn.disabled = false;
+      resetBtn.disabled = false;
+      dlBtn.disabled = false;
+      hotspot.style.display = 'none';
+      renderHistory();
+      statusBox.textContent = `جاري تحميل المجسم «${it.name}»...`;
+      viewer.src = it.url;
     }
 
-    function registerOuter(mesh) {
-      mesh.userData.basePos = mesh.position.clone();
-      specimenGroup.add(mesh);
-      outerParts.push(mesh);
-    }
+    window.setViewMode = (mode) => {
+      document.getElementById('mNormal').classList.toggle('active-mode', mode === 'normal');
+      document.getElementById('mDeep').classList.toggle('active-mode', mode === 'deep');
+      document.getElementById('mBright').classList.toggle('active-mode', mode === 'bright');
 
-    function registerInner(mesh) {
-      mesh.userData.basePos = mesh.position.clone();
-      specimenGroup.add(mesh);
-      innerParts.push(mesh);
-    }
-
-    function buildPlantStemModel() {
-      // البشرة الخارجية القابلة للفتح / التشريح
-      const epidermisFront = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.76, 0.8, 1.85, 36, 1, false, -Math.PI * 0.5, Math.PI),
-        makeRealisticMat('#2f6f3e', '#143d1d', 'plant', 0.52)
-      );
-      epidermisFront.userData.splitDir = new THREE.Vector3(0, 0, 1);
-      registerOuter(epidermisFront);
-
-      const epidermisBack = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.76, 0.8, 1.85, 36, 1, false, Math.PI * 0.5, Math.PI),
-        makeRealisticMat('#265c33', '#123319', 'plant', 0.58)
-      );
-      epidermisBack.userData.splitDir = new THREE.Vector3(0, 0, -1);
-      registerOuter(epidermisBack);
-
-      // طبقة القشرة
-      const cortex = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.62, 0.65, 1.84, 32),
-        makeRealisticMat('#4d8b46', '#284d24', 'plant', 0.6)
-      );
-      registerInner(cortex);
-
-      // النخاع المركزي
-      const pith = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.32, 1.84, 28),
-        makeRealisticMat('#b9d68c', '#77944d', 'plant', 0.65)
-      );
-      registerInner(pith);
-
-      // حزم وعائية (خشب ولحاء) موزعة حول الحلقة
-      const bundleCount = 8;
-      for (let i = 0; i < bundleCount; i++) {
-        const angle = (i / bundleCount) * Math.PI * 2;
-        const r = 0.48;
-        const bundle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.085, 0.085, 1.84, 14),
-          makeRealisticMat(i % 2 === 0 ? '#8c5a2b' : '#4ade80', '#3b230d', 'plant', 0.45)
-        );
-        bundle.position.set(Math.cos(angle) * r, 0, Math.sin(angle) * r);
-        registerInner(bundle);
-      }
-
-      addHotspot(new THREE.Vector3(0.62, 0.55, 0.45), 'البشرة والقشرة', 'الطبقة الخارجية الحامية تليها خلايا القشرة.', false);
-      addHotspot(new THREE.Vector3(0.52, 0.15, 0.15), 'الحزم الوعائية (خشب ولحاء)', 'تنقل الماء والأملاح والغذاء الجاهز على طول الساق.', true);
-      addHotspot(new THREE.Vector3(0.0, -0.35, 0.25), 'النخاع', 'نسيج برانشيمي مركزي لتخزين المواد الغذائية.', true);
-    }
-
-    function buildHeartModel(variant) {
-      const frontShell = new THREE.Mesh(
-        new THREE.SphereGeometry(0.95, 36, 36, 0, Math.PI, 0, Math.PI),
-        makeRealisticMat(variant === 'fish' ? '#881f24' : '#9f1d27', '#4a080e', 'organic', 0.46)
-      );
-      frontShell.scale.set(0.92, 1.12, 0.72);
-      frontShell.rotation.y = -Math.PI / 2;
-      frontShell.userData.splitDir = new THREE.Vector3(0, 0, 1);
-      registerOuter(frontShell);
-
-      const backShell = new THREE.Mesh(
-        new THREE.SphereGeometry(0.92, 32, 32, Math.PI / 2, Math.PI, 0, Math.PI),
-        makeRealisticMat('#6e131a', '#3b0509', 'organic', 0.55)
-      );
-      backShell.scale.set(0.9, 1.1, 0.7);
-      backShell.userData.splitDir = new THREE.Vector3(0, 0, -1);
-      registerOuter(backShell);
-
-      if (variant === 'fish') {
-        const atrium = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), makeRealisticMat('#2554a8', '#112959', 'organic', 0.4));
-        atrium.position.set(-0.22, 0.25, 0.12);
-        registerInner(atrium);
-
-        const ventricle = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), makeRealisticMat('#b91c1c', '#5c0909', 'organic', 0.42));
-        ventricle.position.set(0.18, -0.18, 0.15);
-        registerInner(ventricle);
-
-        addHotspot(new THREE.Vector3(-0.35, 0.35, 0.35), 'أذين واحد', 'يستقبل الدم من الجسم عبر الجيب الوريدي.', true);
-        addHotspot(new THREE.Vector3(0.25, -0.25, 0.35), 'بطين واحد', 'يضخ الدم نحو الخياشيم في دورة مفردة.', true);
-        addHotspot(new THREE.Vector3(0.0, 0.65, 0.1), 'جدار القلب', 'الغلاف العضلي الخارجي.', false);
-      } else if (variant === 'frog') {
-        const ra = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), makeRealisticMat('#2554a8', '#112959', 'organic', 0.4));
-        ra.position.set(-0.32, 0.32, 0.14);
-        registerInner(ra);
-
-        const la = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeRealisticMat('#c81e4b', '#630920', 'organic', 0.4));
-        la.position.set(0.32, 0.32, 0.14);
-        registerInner(la);
-
-        const sv = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.95, 28), makeRealisticMat('#9f1d27', '#4a080e', 'organic', 0.44));
-        sv.rotation.x = Math.PI;
-        sv.position.set(0, -0.26, 0.14);
-        registerInner(sv);
-
-        addHotspot(new THREE.Vector3(-0.42, 0.42, 0.32), 'الأذين الأيمن', 'يستقبل الدم غير المؤكسج من الجسم.', true);
-        addHotspot(new THREE.Vector3(0.42, 0.42, 0.32), 'الأذين الأيسر', 'يستقبل الدم المؤكسج من الرئتين والجلد.', true);
-        addHotspot(new THREE.Vector3(0.0, -0.35, 0.36), 'البطين المشترك', 'يضخ الدم مع اختلاط جزئي.', true);
-        addHotspot(new THREE.Vector3(0.0, 0.72, 0.1), 'غلاف القلب', 'الطبقة الخارجية المحيطة.', false);
+      if (mode === 'bright') {
+        viewer.exposure = '1.55';
+        viewer.shadowIntensity = '0.6';
+      } else if (mode === 'deep') {
+        viewer.exposure = '1.25';
+        viewer.shadowIntensity = '1.3';
+        zoomSlider.value = '60';
+        onZoomChange('60');
       } else {
-        const ra = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeRealisticMat('#2554a8', '#112959', 'organic', 0.4));
-        ra.position.set(-0.34, 0.3, 0.12);
-        registerInner(ra);
-
-        const la = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeRealisticMat('#c81e4b', '#630920', 'organic', 0.4));
-        la.position.set(0.34, 0.3, 0.12);
-        registerInner(la);
-
-        const rv = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 24), makeRealisticMat('#1d4ed8', '#0f296e', 'organic', 0.42));
-        rv.rotation.x = Math.PI;
-        rv.position.set(-0.26, -0.25, 0.14);
-        registerInner(rv);
-
-        const lv = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.92, 24), makeRealisticMat('#a61b29', '#520810', 'organic', 0.42));
-        lv.rotation.x = Math.PI;
-        lv.position.set(0.28, -0.28, 0.14);
-        registerInner(lv);
-
-        const aorta = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.12, 16, 32, Math.PI * 1.15), makeRealisticMat('#dc2626', '#660c0c', 'organic', 0.36));
-        aorta.position.set(0.08, 0.68, 0.05);
-        registerInner(aorta);
-
-        addHotspot(new THREE.Vector3(-0.45, 0.36, 0.34), 'الأذين الأيمن', 'يستقبل الدم غير المؤكسج.', true);
-        addHotspot(new THREE.Vector3(0.45, 0.36, 0.34), 'الأذين الأيسر', 'يستقبل الدم المؤكسج من الرئتين.', true);
-        addHotspot(new THREE.Vector3(-0.34, -0.32, 0.36), 'البطين الأيمن', 'يضخ الدم إلى الشريان الرئوي.', true);
-        addHotspot(new THREE.Vector3(0.36, -0.34, 0.36), 'البطين الأيسر', 'يضخ الدم المؤكسج إلى الأبهر.', true);
-        addHotspot(new THREE.Vector3(0.12, 0.96, 0.12), 'الشريان الأبهر', 'الشريان الرئيسي للجسم.', true);
-        addHotspot(new THREE.Vector3(0.0, 0.68, 0.28), 'عضلة القلب', 'الجدار العضلي الخارجي.', false);
+        viewer.exposure = '1.2';
+        viewer.shadowIntensity = '1.2';
+        zoomSlider.value = '100';
+        onZoomChange('100');
       }
-    }
-
-    function buildEyeModel() {
-      const sclera = new THREE.Mesh(
-        new THREE.SphereGeometry(0.85, 32, 32, 0, Math.PI * 1.45, 0, Math.PI),
-        makeRealisticMat('#e2e8f0', '#94a3b8', 'organic', 0.32)
-      );
-      sclera.userData.splitDir = new THREE.Vector3(0, 0, 1);
-      registerOuter(sclera);
-
-      const iris = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.09, 16, 32), makeRealisticMat('#0369a1', '#082f49', 'organic', 0.35));
-      iris.position.set(0, 0, 0.72);
-      registerInner(iris);
-
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), makeRealisticMat('#bae6fd', '#38bdf8', 'organic', 0.18));
-      lens.scale.set(1, 1, 0.55);
-      lens.position.set(0, 0, 0.52);
-      registerInner(lens);
-
-      const nerve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.65, 20), makeRealisticMat('#eab308', '#854d0e', 'organic', 0.5));
-      nerve.rotation.x = Math.PI / 2;
-      nerve.position.set(0, 0, -1.05);
-      registerInner(nerve);
-
-      addHotspot(new THREE.Vector3(0, 0.38, 0.78), 'القزحية والحدقة', 'تتحكم بكمية الضوء الداخلة.', true);
-      addHotspot(new THREE.Vector3(0, -0.25, 0.58), 'العدسة', 'تركّز الضوء على الشبكية.', true);
-      addHotspot(new THREE.Vector3(0, 0, -1.25), 'العصب البصري', 'ينقل الإشارات البصرية.', true);
-      addHotspot(new THREE.Vector3(0.65, 0.45, 0.2), 'الصلبة', 'الغلاف الخارجي للعين.', false);
-    }
-
-    function buildBrainModel() {
-      const leftHem = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 28), makeRealisticMat('#d4829c', '#7a344c', 'organic', 0.52));
-      leftHem.scale.set(0.75, 0.85, 1.15);
-      leftHem.position.set(-0.34, 0.22, 0);
-      leftHem.userData.splitDir = new THREE.Vector3(-1, 0, 0);
-      registerOuter(leftHem);
-
-      const rightHem = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 28), makeRealisticMat('#c26d88', '#6b283e', 'organic', 0.52));
-      rightHem.scale.set(0.75, 0.85, 1.15);
-      rightHem.position.set(0.34, 0.22, 0);
-      rightHem.userData.splitDir = new THREE.Vector3(1, 0, 0);
-      registerOuter(rightHem);
-
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), makeRealisticMat('#d97706', '#78350f', 'organic', 0.48));
-      core.position.set(0, 0.05, 0);
-      registerInner(core);
-
-      const cerebellum = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), makeRealisticMat('#9333ea', '#4c1d95', 'organic', 0.5));
-      cerebellum.scale.set(1.1, 0.65, 0.7);
-      cerebellum.position.set(0, -0.35, -0.68);
-      registerInner(cerebellum);
-
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.65, 20), makeRealisticMat('#cbd5e1', '#64748b', 'organic', 0.5));
-      stem.rotation.x = 0.35;
-      stem.position.set(0, -0.58, -0.15);
-      registerInner(stem);
-
-      addHotspot(new THREE.Vector3(0, 0.08, 0.35), 'التراكيب العميقة', 'مركز تنسيق الإشارات داخل الدماغ.', true);
-      addHotspot(new THREE.Vector3(0, -0.35, -0.82), 'المخيخ', 'ينظم التوازن وتناسق الحركة.', true);
-      addHotspot(new THREE.Vector3(0, -0.75, -0.15), 'جذع الدماغ', 'يربط بالحبل الشوكي.', true);
-      addHotspot(new THREE.Vector3(0.55, 0.45, 0.35), 'القشرة المخية', 'الطبقة الخارجية للدماغ.', false);
-    }
-
-    function buildCustomSpecimen(name) {
-      const isBotanical = /نبات|ساق|ورق|جذر|زهر|شجر|عشب|plant|stem|leaf|root/i.test(name);
-      if (isBotanical) {
-        buildPlantStemModel();
-        return;
-      }
-
-      const shell = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.72, 0.78, 1.55, 32, 1, false, -Math.PI * 0.5, Math.PI),
-        makeRealisticMat('#8b5cf6', '#4c1d95', 'organic', 0.48)
-      );
-      shell.userData.splitDir = new THREE.Vector3(0, 0, 1);
-      registerOuter(shell);
-
-      const innerCore = new THREE.Mesh(
-        new THREE.SphereGeometry(0.46, 24, 24),
-        makeRealisticMat('#f59e0b', '#92400e', 'organic', 0.45)
-      );
-      innerCore.position.set(0, 0.1, 0);
-      registerInner(innerCore);
-
-      const subCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.24, 0.9, 20),
-        makeRealisticMat('#10b981', '#065f46', 'organic', 0.45)
-      );
-      subCore.position.set(0, -0.32, 0);
-      registerInner(subCore);
-
-      addHotspot(new THREE.Vector3(0.55, 0.35, 0.45), 'الطبقة الخارجية', `الغلاف الخارجي لـ ${name}.`, false);
-      addHotspot(new THREE.Vector3(0.0, 0.15, 0.35), 'التركيب الداخلي', `الجزء الداخلي الرئيسي لـ ${name}.`, true);
-      addHotspot(new THREE.Vector3(0.0, -0.35, 0.25), 'الجزء السفلي / المحوري', `الممر أو الجزء السفلي لـ ${name}.`, true);
-    }
-
-    function resolveSpecimen(text) {
-      const q = text.trim().toLowerCase();
-      if (!q || q.includes('ساق') || q.includes('نبات') || q.includes('plant') || q.includes('stem')) {
-        return {
-          title: text.trim() ? `${text.trim()} (تشريح نباتي 3D)` : 'ساق نبات (تشريح 3D)',
-          subtitle: 'البشرة، القشرة، الحزم الوعائية (خشب ولحاء)، والنخاع الداخلي',
-          summary: 'في ساق النبات يظهر الترتيب النسيجي من الخارج للداخل: البشرة، القشرة، الحزم الوعائية، والنخاع؛ استخدم اتجاه القطع وشريط العمق لاستكشافها.',
-          build: () => buildPlantStemModel()
-        };
-      }
-      if (q.includes('سمك') || q.includes('fish')) {
-        return {
-          title: 'قلب السمكة (حجرتان)',
-          subtitle: 'أذين واحد + بطين واحد + جيب وريدي ومخروط شرياني',
-          summary: 'قلب السمكة يضخ دماً غير مؤكسج نحو الخياشيم في دورة دموية مفردة.',
-          build: () => buildHeartModel('fish')
-        };
-      }
-      if (q.includes('ضفدع') || q.includes('برمائ') || q.includes('frog')) {
-        return {
-          title: 'قلب الضفدع (3 حجرات)',
-          subtitle: 'أذينان + بطين واحد مشترك',
-          summary: 'في قلب البرمائيات يصب الأذينان في بطين واحد مشترك.',
-          build: () => buildHeartModel('frog')
-        };
-      }
-      if (q.includes('طير') || q.includes('عصفور') || q.includes('bird')) {
-        return {
-          title: 'قلب الطير (4 حجرات)',
-          subtitle: 'فصل تام بين الجانب الأيمن والأيسر',
-          summary: 'قلب رباعي الحجرات يفصل الدم المؤكسج عن غير المؤكسج بالكامل.',
-          build: () => buildHeartModel('bird')
-        };
-      }
-      if (q.includes('عين') || q.includes('بصر') || q.includes('eye')) {
-        return {
-          title: 'العين (تشريح طبقي)',
-          subtitle: 'الصلبة، القزحية والحدقة، العدسة، والعصب البصري',
-          summary: 'تُركّز العدسة الضوء وتنتقل الإشارات عبر العصب البصري.',
-          build: () => buildEyeModel()
-        };
-      }
-      if (q.includes('دماغ') || q.includes('مخ') || q.includes('brain')) {
-        return {
-          title: 'الدماغ (نصفا الكرة والتراكيب العميقة)',
-          subtitle: 'القشرة المخية، التراكيب العميقة، المخيخ، وجذع الدماغ',
-          summary: 'يتكون الدماغ من نصفي كرة مخية ومخيخ وجذع دماغ وتراكيب داخلية.',
-          build: () => buildBrainModel()
-        };
-      }
-      if (q.includes('قلب') || q.includes('heart')) {
-        return {
-          title: 'القلب البشري (4 حجرات)',
-          subtitle: 'أذينان + بطينان + الأبهر + الجدار العضلي',
-          summary: 'يفصل القلب البشري بين الدم المؤكسج وغير المؤكسج عبر أربع حجرات.',
-          build: () => buildHeartModel('human')
-        };
-      }
-
-      const clean = text.trim();
-      return {
-        title: `${clean} (مجسم تشريحي 3D)`,
-        subtitle: `استكشاف الطبقات الخارجية والداخلية لـ «${clean}»`,
-        summary: `تم توليد نموذج تشريحي تفاعلي لـ «${clean}»؛ غيّر اتجاه القطع وشريط العمق لفتح الداخل ومعاينة الأجزاء.`,
-        build: () => buildCustomSpecimen(clean)
-      };
-    }
-
-    function getAxisVector(fallbackVec) {
-      if (cutAxis === 'x') return new THREE.Vector3(1, 0, 0);
-      if (cutAxis === 'y') return new THREE.Vector3(0, 1, 0);
-      return fallbackVec ? fallbackVec.clone() : new THREE.Vector3(0, 0, 1);
-    }
-
-    function applyDissectionState() {
-      const d = depthRatio;
-      outerParts.forEach((mesh, idx) => {
-        const sign = idx % 2 === 0 ? 1 : -1;
-        const axisVec = getAxisVector(mesh.userData.splitDir);
-        if (cutAxis !== 'z') axisVec.multiplyScalar(sign);
-
-        if (currentMode === 'external') {
-          mesh.visible = true;
-          mesh.material.opacity = 1;
-          mesh.position.copy(mesh.userData.basePos);
-        } else if (currentMode === 'xray') {
-          mesh.visible = true;
-          mesh.material.opacity = 0.22;
-          mesh.position.copy(mesh.userData.basePos);
-        } else {
-          mesh.visible = true;
-          mesh.material.opacity = d > 0.88 ? 0.16 : Math.max(0.25, 1 - d * 0.7);
-          mesh.position.copy(mesh.userData.basePos).addScaledVector(axisVec, d * 1.1);
-        }
-      });
-
-      innerParts.forEach((mesh) => {
-        mesh.visible = true;
-        mesh.material.opacity = 1;
-        const spread = currentMode === 'external' ? 0 : d * 0.25;
-        mesh.position.set(
-          mesh.userData.basePos.x * (1 + spread),
-          mesh.userData.basePos.y * (1 + spread * 0.5),
-          mesh.userData.basePos.z * (1 + spread)
-        );
-      });
-    }
-
-    function updateHotspotsScreenPos() {
-      const w = host.clientWidth;
-      const h = host.clientHeight;
-      hotspotEntries.forEach(({ el, pos, isInternal }) => {
-        if (!hotspotsVisible) {
-          el.style.display = 'none';
-          return;
-        }
-        if (isInternal && currentMode === 'external' && depthRatio < 0.2) {
-          el.style.display = 'none';
-          return;
-        }
-        const worldPos = pos.clone();
-        if (currentMode === 'dissect' && isInternal) {
-          worldPos.multiplyScalar(1 + depthRatio * 0.15);
-        }
-        worldPos.project(camera);
-        const visible = worldPos.z < 1;
-        el.style.display = visible ? 'block' : 'none';
-        if (visible) {
-          el.style.left = `${(worldPos.x * 0.5 + 0.5) * w}px`;
-          el.style.top = `${(-worldPos.y * 0.5 + 0.5) * h}px`;
-        }
-      });
-    }
-
-    function loadSpecimen(customText) {
-      const raw = (typeof customText === 'string' ? customText : queryInput.value).trim();
-      const spec = resolveSpecimen(raw || 'ساق نبات');
-      activeTitle = spec.title;
-
-      clearCurrentSpecimen();
-      spec.build();
-
-      specimenTitle.textContent = spec.title;
-      specimenSubtitle.textContent = spec.subtitle;
-      anatomyInfo.textContent = spec.summary;
-      statusLine.textContent = `تم عرض: ${spec.title}`;
-
-      applyDissectionState();
-      if (typeof customText !== 'string') queryInput.value = '';
-    }
-
-    window.quickSelect = (name) => {
-      queryInput.value = name;
-      loadSpecimen(name);
     };
 
-    window.setDissectionMode = (mode) => {
-      currentMode = mode;
-      document.getElementById('modeExternalBtn').classList.toggle('active-mode', mode === 'external');
-      document.getElementById('modeDissectBtn').classList.toggle('active-mode', mode === 'dissect');
-      document.getElementById('modeXrayBtn').classList.toggle('active-mode', mode === 'xray');
-      applyDissectionState();
+    window.onZoomChange = (val) => {
+      zoomLabel.textContent = `${val}%`;
+      if (!baseRadius) return;
+      const orbit = viewer.getCameraOrbit();
+      const factor = 100 / Number(val);
+      viewer.cameraOrbit = `${orbit.theta}rad ${orbit.phi}rad ${baseRadius * factor}m`;
     };
 
-    window.setCutAxis = (axis) => {
-      cutAxis = axis;
-      document.getElementById('axisZBtn').classList.toggle('active-mode', axis === 'z');
-      document.getElementById('axisXBtn').classList.toggle('active-mode', axis === 'x');
-      document.getElementById('axisYBtn').classList.toggle('active-mode', axis === 'y');
-      if (currentMode === 'external') window.setDissectionMode('dissect');
-      else applyDissectionState();
+    window.togglePin = () => {
+      if (!current) return;
+      pinVisible = !pinVisible;
+      hotspot.style.display = pinVisible ? 'block' : 'none';
+      pinBtn.textContent = pinVisible ? 'إخفاء المؤشر' : 'إظهار المؤشر';
     };
 
-    window.onDepthChange = (val) => {
-      depthRatio = Number(val) / 100;
-      depthValue.textContent = `${val}%`;
-      if (currentMode === 'external' && depthRatio > 0.1) {
-        window.setDissectionMode('dissect');
-        return;
-      }
-      applyDissectionState();
-    };
-
-    window.toggleHotspots = () => {
-      hotspotsVisible = !hotspotsVisible;
-      togglePinsBtn.textContent = hotspotsVisible ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
-      updateHotspotsScreenPos();
-    };
-
-    window.resetView = () => {
-      controls.target.set(0, 0, 0);
-      camera.position.set(0.3, 0.45, 3.4);
-      controls.update();
+    window.resetCam = () => {
+      viewer.cameraOrbit = 'auto auto auto';
+      viewer.fieldOfView = 'auto';
+      zoomSlider.value = '100';
+      zoomLabel.textContent = '100%';
     };
 
     window.toggleSidebar = () => {
@@ -886,44 +432,23 @@
       document.getElementById('collapseBtn').textContent = sb.classList.contains('collapsed') ? 'توسيع' : 'تصغير';
     };
 
-    window.exportGlb = () => {
-      const exporter = new GLTFExporter();
-      exporter.parse(
-        specimenGroup,
-        (result) => {
-          const blob = new Blob([result], { type: 'model/gltf-binary' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const safeTitle = activeTitle.replace(/[^\w\u0600-\u06FF-]+/g, '_');
-          a.href = url;
-          a.download = `${safeTitle}.glb`;
-          a.click();
-          URL.revokeObjectURL(url);
-          statusLine.textContent = `تم تحميل ${safeTitle}.glb`;
-        },
-        () => {
-          statusLine.textContent = 'تعذر تصدير ملف GLB في هذا المتصفح.';
-        },
-        { binary: true }
-      );
+    window.downloadGlb = async () => {
+      if (!current || !current.url) return;
+      try {
+        const res = await fetch(current.url);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safe = current.name.replace(/[^\w\u0600-\u06FF-]+/g, '_');
+        a.href = url;
+        a.download = `${safe || 'model_3d'}.glb`;
+        a.click();
+        URL.revokeObjectURL(url);
+        statusBox.textContent = `تم تحميل ${safe}.glb`;
+      } catch (e) {
+        statusBox.textContent = `تعذر التحميل المباشر: ${current.url}`;
+      }
     };
-
-    window.addEventListener('resize', () => {
-      if (!host.clientWidth || !host.clientHeight) return;
-      camera.aspect = host.clientWidth / host.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(host.clientWidth, host.clientHeight);
-    });
-
-    loadSpecimen('ساق نبات');
-
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      updateHotspotsScreenPos();
-      renderer.render(scene, camera);
-    }
-    animate();
   </script>
 </body>
 </html>
