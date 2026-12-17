@@ -20,21 +20,13 @@
       --card-bg: #ffffff;
       --border: #d8e2f0;
       --text-main: #0f172a;
-      --text-muted: #64748b;
       --green: #16a34a;
       --red: #dc2626;
       --amber: #d97706;
     }
 
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg-page);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    body { margin: 0; background: var(--bg-page); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
 
     .top-banner {
       background: linear-gradient(90deg, #071e46 0%, #16499a 45%, #679be0 82%, #b8d3f5 100%);
@@ -71,19 +63,8 @@
       font-size: 1.05rem;
     }
     .school-center { text-align: center; flex: 1; }
-    .school-center h1 {
-      margin: 0;
-      font-size: 1.55rem;
-      font-weight: 900;
-      color: #071e46;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
-    }
-    .school-center .motto {
-      font-size: 0.88rem;
-      color: #0c3272;
-      font-weight: 700;
-      margin-top: 2px;
-    }
+    .school-center h1 { margin: 0; font-size: 1.55rem; font-weight: 900; color: #071e46; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); }
+    .school-center .motto { font-size: 0.88rem; color: #0c3272; font-weight: 700; margin-top: 2px; }
     .school-emblem {
       width: 58px;
       height: 58px;
@@ -96,7 +77,6 @@
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
       flex-shrink: 0;
     }
     .school-emblem span:first-child { font-size: 1.25rem; line-height: 1; }
@@ -113,7 +93,20 @@
       cursor: pointer;
     }
 
-    .layout-body { display: flex; flex: 1; min-height: calc(100vh - 84px); }
+    .sync-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .layout-body { display: flex; flex: 1; }
     .main-content { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
     .sidebar {
@@ -125,7 +118,6 @@
       flex-direction: column;
       justify-content: space-between;
       flex-shrink: 0;
-      box-shadow: -3px 0 14px rgba(7, 30, 70, 0.14);
     }
     .nav-list { display: flex; flex-direction: column; gap: 6px; }
     .nav-item {
@@ -144,18 +136,9 @@
       cursor: pointer;
     }
     .nav-item:hover { background: rgba(255, 255, 255, 0.1); }
-    .nav-item.active {
-      background: linear-gradient(90deg, #1d6fe8 0%, #0b5ed7 100%);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(11, 94, 215, 0.45);
-    }
+    .nav-item.active { background: linear-gradient(90deg, #1d6fe8 0%, #0b5ed7 100%); color: #fff; }
 
-    .sidebar-quote {
-      text-align: center;
-      padding: 18px 8px 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      margin-top: 14px;
-    }
+    .sidebar-quote { text-align: center; padding: 18px 8px 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 14px; }
     .sidebar-quote .q-line1 { font-size: 1.05rem; font-weight: 800; color: #f8fafc; }
     .sidebar-quote .q-line2 { font-size: 1.35rem; font-weight: 900; color: #facc15; margin-top: 2px; }
     .sidebar-quote .q-book { font-size: 2rem; margin-top: 6px; }
@@ -172,7 +155,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
     }
     .kpi-card.c-purple { background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); }
     .kpi-card.c-green { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); }
@@ -206,7 +188,6 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -225,13 +206,7 @@
     }
     .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
     .bar-pct { font-size: 0.76rem; font-weight: 800; color: #0c3272; margin-bottom: 4px; }
-    .bar-fill {
-      width: 72%;
-      max-width: 34px;
-      border-radius: 6px 6px 0 0;
-      background: linear-gradient(180deg, #38bdf8 0%, #0b5ed7 100%);
-      min-height: 4px;
-    }
+    .bar-fill { width: 72%; max-width: 34px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #38bdf8 0%, #0b5ed7 100%); min-height: 4px; }
     .bar-day { font-size: 0.76rem; font-weight: 700; color: #334155; margin-top: 6px; }
 
     .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
@@ -269,14 +244,13 @@
     .btn-primary { background: var(--blue-btn); color: #fff; border: none; padding: 9px 15px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
     .btn-primary:hover { background: var(--blue-btn-hover); }
     .btn-success { background: var(--green); color: #fff; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
-    .btn-success:hover { background: #15803d; }
     .btn-warn { background: var(--amber); color: #fff; border: none; padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .btn-danger { background: var(--red); color: #fff; border: none; padding: 6px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .btn-detail { background: #0b5ed7; color: #fff; border: none; padding: 5px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th { background: #0c3272; color: #fff; padding: 10px 10px; text-align: center; font-weight: 800; }
+    th { background: #0c3272; color: #fff; padding: 10px; text-align: center; font-weight: 800; }
     td { padding: 9px 10px; text-align: center; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
     tr:nth-child(even) td { background: #f8fafc; }
 
@@ -342,9 +316,14 @@
     </div>
   </header>
 
+  <div class="sync-bar">
+    <span id="dbSyncStatus">قاعدة البيانات: جارٍ الفحص...</span>
+    <button class="btn-detail" onclick="pullFromCloud(true)">🔄 مزامنة الآن من قاعدة البيانات</button>
+  </div>
+
   <div class="layout-body">
     <main class="main-content">
-      <!-- 1. الصفحة الرئيسية -->
+      <!-- 1. الرئيسية -->
       <section id="homePage" class="page-view active">
         <div class="kpi-grid">
           <div class="kpi-card c-purple">
@@ -448,7 +427,7 @@
         </div>
       </section>
 
-      <!-- 2. صفحة تسجيل الغياب والحضور -->
+      <!-- 2. الغياب والحضور -->
       <section id="attendancePage" class="page-view">
         <div class="panel-card">
           <h2 class="panel-title">📅 تسجيل الغياب اليومي (الافتراضي حضور — حدّد الغائب فقط)</h2>
@@ -485,7 +464,7 @@
         </div>
       </section>
 
-      <!-- 3. صفحة إدارة الطلاب واستيراد Word / PDF -->
+      <!-- 3. إدارة الطلاب واستيراد Word / PDF -->
       <section id="studentsPage" class="page-view">
         <div class="panel-card">
           <h2 class="panel-title">👥 إدارة قوائم الطلاب (استيراد Word / PDF — إضافة — تعديل — نقل — حذف)</h2>
@@ -512,16 +491,11 @@
             <label style="display:block; font-size:0.86rem; font-weight:800; color:#0c3272; margin-bottom:6px;">
               📄 استيراد أسماء الطلاب من ملف Word (.docx) أو PDF (.pdf) وإضافتها للصف والشعبة المحددين:
             </label>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <input type="file" id="docFileInput" accept=".docx,.pdf" onchange="handleRosterFileImport(event)" />
-              <span style="font-size:0.8rem; color:#475569;">يستخرج الأسماء تلقائياً ويتجاهل الأرقام والترويسات الفارغة.</span>
-            </div>
+            <input type="file" id="docFileInput" accept=".docx,.pdf" onchange="handleRosterFileImport(event)" />
           </div>
 
           <div>
-            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">
-              أو ألصق قائمة أسماء يدوياً (كل اسم في سطر)
-            </label>
+            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">أو ألصق قائمة أسماء يدوياً (كل اسم في سطر)</label>
             <textarea id="bulkNamesInput" rows="4" placeholder="أحمد محمد علي&#10;محمد خالد عبدالله&#10;علي حسين محمود"></textarea>
             <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
               <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة في هذه الشعبة</button>
@@ -547,7 +521,7 @@
         </div>
       </section>
 
-      <!-- 4. صفحة البحث والتقارير والنسخ الاحتياطي -->
+      <!-- 4. التقارير والبحث -->
       <section id="reportsPage" class="page-view">
         <div class="panel-card">
           <h2 class="panel-title">📑 بحث سجل الطالب والتقارير</h2>
@@ -583,10 +557,10 @@
         </div>
       </section>
 
-      <!-- 5. صفحة الإعدادات -->
+      <!-- 5. الإعدادات -->
       <section id="settingsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">⚙️ إعدادات المدرسة</h2>
+          <h2 class="panel-title">⚙️ إعدادات المدرسة وقاعدة البيانات</h2>
           <div class="form-grid-3">
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">اسم المدرسة</label>
@@ -597,8 +571,12 @@
               <input type="text" id="cfgSchoolMotto" />
             </div>
             <div>
-              <button class="btn-primary" onclick="saveSchoolSettings()">حفظ الإعدادات</button>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">رابط Firebase Realtime Database</label>
+              <input type="text" id="cfgDbUrl" placeholder="https://school-id-6a0df-default-rtdb.firebaseio.com" />
             </div>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn-primary" onclick="saveSchoolSettings()">حفظ الإعدادات وربط القاعدة</button>
           </div>
         </div>
       </section>
@@ -624,11 +602,14 @@
   </div>
 
   <script>
-    const DB_KEY = 'school_attendance_real_v2';
+    // ضع رابط قاعدة البيانات هنا مباشرة (بدون شرطة مائلة في النهاية)
+    const DEFAULT_FIREBASE_DB_URL = 'https://school-id-6a0df-default-rtdb.firebaseio.com';
+    const DB_URL_KEY = 'school_firebase_db_url_v1';
+    const LOCAL_KEY = 'school_attendance_cloud_cache_v1';
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
 
-    function initialData() {
+    function emptyModel() {
       return {
         schoolName: 'ثانوية المتفوقين الثانية للبنين',
         schoolMotto: 'معاً نحو مستقبل أكثر تميّزاً',
@@ -637,23 +618,80 @@
       };
     }
 
-    let state = loadData();
+    let dbUrl = (localStorage.getItem(DB_URL_KEY) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
+    let state = loadLocalCache();
     let activeAbsentNames = new Set();
 
-    function loadData() {
+    function loadLocalCache() {
       try {
-        const raw = localStorage.getItem(DB_KEY);
+        const raw = localStorage.getItem(LOCAL_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.students && parsed.records) return parsed;
+          const p = JSON.parse(raw);
+          if (p && p.students && p.records) return p;
         }
       } catch (_) {}
-      return initialData();
+      return emptyModel();
     }
 
-    function saveData() {
-      localStorage.setItem(DB_KEY, JSON.stringify(state));
+    function setSyncStatus(text, ok = true) {
+      const el = document.getElementById('dbSyncStatus');
+      el.textContent = text;
+      el.style.color = ok ? '#15803d' : '#b91c1c';
     }
+
+    async function saveAllData() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      if (!dbUrl || dbUrl.includes('REPLACE_WITH_YOUR_DB')) {
+        setSyncStatus('محفوظ محلياً فقط (أضف رابط قاعدة البيانات في الإعدادات)', false);
+        return;
+      }
+      try {
+        setSyncStatus('جارٍ الحفظ في قاعدة البيانات...');
+        const res = await fetch(`${dbUrl}/school_data.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('تعذر الكتابة في القاعدة (تحقق من Rules)');
+        setSyncStatus('متصل ومحفوظ في قاعدة البيانات سحابياً ✓', true);
+      } catch (err) {
+        setSyncStatus(`محفوظ محلياً — تعذرت المزامنة السحابية: ${err.message}`, false);
+      }
+    }
+
+    window.pullFromCloud = async (showAlert = false) => {
+      if (!dbUrl || dbUrl.includes('REPLACE_WITH_YOUR_DB')) {
+        setSyncStatus('لم يتم ضبط رابط قاعدة البيانات بعد', false);
+        return;
+      }
+      try {
+        setSyncStatus('جارٍ جلب البيانات من قاعدة البيانات...');
+        const res = await fetch(`${dbUrl}/school_data.json`);
+        if (!res.ok) throw new Error('تعذر القراءة من القاعدة');
+        const cloudData = await res.json();
+        if (cloudData && typeof cloudData === 'object') {
+          state = {
+            schoolName: cloudData.schoolName || state.schoolName,
+            schoolMotto: cloudData.schoolMotto || state.schoolMotto,
+            students: cloudData.students || {},
+            records: cloudData.records || {}
+          };
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+          document.getElementById('cfgSchoolName').value = state.schoolName;
+          document.getElementById('cfgSchoolMotto').value = state.schoolMotto;
+          renderDashboard();
+          if (document.getElementById('studentsPage').classList.contains('active')) renderClassRosterTable();
+          if (document.getElementById('attendancePage').classList.contains('active')) loadRosterEditor();
+          if (document.getElementById('reportsPage').classList.contains('active')) renderStudentSearch();
+          setSyncStatus('تمت المزامنة مع قاعدة البيانات ✓', true);
+          if (showAlert) alert('تم تحديث البيانات من قاعدة البيانات بنجاح.');
+        } else {
+          setSyncStatus('قاعدة البيانات جاهزة (لا توجد بيانات محفوظة بعد)', true);
+        }
+      } catch (err) {
+        setSyncStatus(`تعذر الاتصال بقاعدة البيانات: ${err.message}`, false);
+      }
+    };
 
     function clsKey(g, s) { return `${g}|${s}`; }
     function recKey(d, g, s) { return `${d}|${g}|${s}`; }
@@ -670,6 +708,7 @@
       document.getElementById('attDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('cfgSchoolName').value = state.schoolName;
       document.getElementById('cfgSchoolMotto').value = state.schoolMotto;
+      document.getElementById('cfgDbUrl').value = dbUrl;
     }
 
     window.toggleMobileSidebar = () => {
@@ -705,15 +744,15 @@
       document.getElementById('bannerSchoolName').textContent = state.schoolName;
       document.getElementById('bannerSchoolMotto').textContent = state.schoolMotto;
 
-      const entries = Object.entries(state.students).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+      const entries = Object.entries(state.students || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
       const totalStudents = entries.reduce((sum, [, arr]) => sum + arr.length, 0);
       const today = new Date().toISOString().split('T')[0];
 
       let todayAbsent = 0;
       const allAbsRows = [];
-      const dayStats = {}; // date -> { absent: n }
+      const dayStats = {};
 
-      Object.entries(state.records).forEach(([rk, list]) => {
+      Object.entries(state.records || {}).forEach(([rk, list]) => {
         const [d, g, s] = rk.split('|');
         const arr = Array.isArray(list) ? list : [];
         if (!dayStats[d]) dayStats[d] = { absent: 0 };
@@ -738,7 +777,6 @@
       document.getElementById('kpiAbsentCount').textContent = `${todayAbsent} غائب اليوم`;
       document.getElementById('kpiActiveClasses').textContent = entries.length;
 
-      // مخطط حقيقي للأيام المسجلة فعلياً
       const datesSorted = Object.keys(dayStats).sort().slice(-6);
       const chart = document.getElementById('weeklyChart');
       if (datesSorted.length === 0 || totalStudents === 0) {
@@ -757,7 +795,6 @@
         }).join('');
       }
 
-      // جدول أحدث سجلات الغياب الحقيقية
       allAbsRows.sort((a, b) => b.date.localeCompare(a.date));
       const tbody = document.getElementById('recentAbsencesBody');
       if (!allAbsRows.length) {
@@ -786,9 +823,9 @@
       const g = document.getElementById('attGrade').value;
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
-      const roster = state.students[clsKey(g, s)] || [];
-      const saved = state.records[recKey(d, g, s)] || [];
-      activeAbsentNames = new Set(saved.map((x) => (typeof x === 'string' ? x : x.name)));
+      const roster = (state.students && state.students[clsKey(g, s)]) || [];
+      const saved = (state.records && state.records[recKey(d, g, s)]) || [];
+      activeAbsentNames = new Set((Array.isArray(saved) ? saved : []).map((x) => (typeof x === 'string' ? x : x.name)));
       drawRosterTiles(roster);
     };
 
@@ -822,21 +859,23 @@
       });
     }
 
-    window.saveRosterAttendance = () => {
+    window.saveRosterAttendance = async () => {
       const g = document.getElementById('attGrade').value;
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
       const reason = document.getElementById('attReason').value;
       if (!d) return;
 
+      state.records = state.records || {};
       const list = Array.from(activeAbsentNames).map((name) => ({ name, reason }));
       state.records[recKey(d, g, s)] = list;
-      saveData();
+      await saveAllData();
       document.getElementById('attSummaryStrip').textContent =
         `تم حفظ غياب الصف ${g} - شعبة (${s}) بتاريخ ${d} — الغائبون: ${list.length}، وباقي الطلاب حضور.`;
     };
 
     function insertNamesIntoClass(grade, section, rawNames) {
+      state.students = state.students || {};
       const key = clsKey(grade, section);
       state.students[key] = state.students[key] || [];
       let added = 0;
@@ -847,11 +886,10 @@
           added++;
         }
       });
-      if (added > 0) saveData();
       return added;
     }
 
-    window.addOneStudent = () => {
+    window.addOneStudent = async () => {
       const inp = document.getElementById('singleNameInput');
       const name = inp.value.trim();
       if (!name) return;
@@ -859,19 +897,21 @@
       const s = document.getElementById('mngSection').value;
       const added = insertNamesIntoClass(g, s, [name]);
       inp.value = '';
+      if (added) await saveAllData();
       document.getElementById('mngFeedback').textContent = added
-        ? `تمت إضافة «${name}» إلى الصف ${g} - شعبة (${s}).`
+        ? `تمت إضافة «${name}» وحفظها في الصف ${g} - شعبة (${s}).`
         : `الطالب «${name}» مسجل مسبقاً في هذه الشعبة.`;
       renderClassRosterTable();
     };
 
-    window.addBulkRoster = () => {
+    window.addBulkRoster = async () => {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
       const lines = document.getElementById('bulkNamesInput').value.split(/\r?\n/).filter((x) => x.trim());
       const added = insertNamesIntoClass(g, s, lines);
       document.getElementById('bulkNamesInput').value = '';
-      document.getElementById('mngFeedback').textContent = `تمت إضافة ${added} طالب/طالبة إلى الصف ${g} - شعبة (${s}).`;
+      if (added) await saveAllData();
+      document.getElementById('mngFeedback').textContent = `تمت إضافة ${added} طالب/طالبة وحفظهم في الصف ${g} - شعبة (${s}).`;
       renderClassRosterTable();
     };
 
@@ -887,12 +927,12 @@
       try {
         let extractedText = '';
         if (ext === 'docx') {
-          if (!window.mammoth) throw new Error('مكتبة قراءة ملفات Word غير متاحة حالياً (تأكد من الاتصال بالإنترنت).');
+          if (!window.mammoth) throw new Error('مكتبة قراءة ملفات Word غير متاحة حالياً.');
           const buf = await file.arrayBuffer();
           const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
           extractedText = res.value || '';
         } else if (ext === 'pdf') {
-          if (!window.pdfjsLib) throw new Error('مكتبة قراءة ملفات PDF غير متاحة حالياً (تأكد من الاتصال بالإنترنت).');
+          if (!window.pdfjsLib) throw new Error('مكتبة قراءة ملفات PDF غير متاحة حالياً.');
           const buf = await file.arrayBuffer();
           const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
           const pages = [];
@@ -913,6 +953,7 @@
           .filter((x) => x.length >= 2);
 
         const added = insertNamesIntoClass(g, s, lines);
+        if (added) await saveAllData();
         document.getElementById('mngFeedback').textContent =
           `تم استيراد ${added} اسم/أسماء من الملف «${file.name}» وحفظها في الصف ${g} - شعبة (${s}).`;
         renderClassRosterTable();
@@ -923,7 +964,7 @@
       }
     };
 
-    window.editStudentName = (idx) => {
+    window.editStudentName = async (idx) => {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
       const key = clsKey(g, s);
@@ -933,22 +974,20 @@
       const trimmed = nextName.trim();
       state.students[key][idx] = trimmed;
 
-      // تحديث الاسم في سجلات الغياب السابقة لنفس الصف والشعبة
-      Object.entries(state.records).forEach(([rk, arr]) => {
+      Object.entries(state.records || {}).forEach(([rk, arr]) => {
         const [, rg, rs] = rk.split('|');
         if (rg === g && rs === s && Array.isArray(arr)) {
           arr.forEach((item) => {
-            if (typeof item === 'string' && item === currentName) item = trimmed;
-            else if (item && item.name === currentName) item.name = trimmed;
+            if (typeof item === 'object' && item && item.name === currentName) item.name = trimmed;
           });
         }
       });
 
-      saveData();
+      await saveAllData();
       renderClassRosterTable();
     };
 
-    window.transferStudent = (idx) => {
+    window.transferStudent = async (idx) => {
       const srcG = document.getElementById('mngGrade').value;
       const srcS = document.getElementById('mngSection').value;
       const srcKey = clsKey(srcG, srcS);
@@ -970,8 +1009,7 @@
       }
       state.students[srcKey].splice(idx, 1);
 
-      // نقل سجلات الغياب للطالب إلى الصف والشعبة الجديدين
-      Object.entries(state.records).forEach(([rk, arr]) => {
+      Object.entries(state.records || {}).forEach(([rk, arr]) => {
         const [d, rg, rs] = rk.split('|');
         if (rg === srcG && rs === srcS && Array.isArray(arr)) {
           const pos = arr.findIndex((item) => (typeof item === 'string' ? item : item.name) === studentName);
@@ -984,24 +1022,24 @@
         }
       });
 
-      saveData();
+      await saveAllData();
       document.getElementById('mngFeedback').textContent = `تم نقل «${studentName}» إلى الصف ${dstG} - شعبة (${dstS}).`;
       renderClassRosterTable();
     };
 
-    window.deleteStudentFromClass = (idx) => {
+    window.deleteStudentFromClass = async (idx) => {
       const key = clsKey(document.getElementById('mngGrade').value, document.getElementById('mngSection').value);
       state.students[key].splice(idx, 1);
-      saveData();
+      await saveAllData();
       renderClassRosterTable();
     };
 
-    window.clearCurrentRoster = () => {
+    window.clearCurrentRoster = async () => {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
       if (!confirm(`هل أنت متأكد من حذف جميع طلاب الصف ${g} - شعبة (${s})؟`)) return;
       state.students[clsKey(g, s)] = [];
-      saveData();
+      await saveAllData();
       document.getElementById('mngFeedback').textContent = `تم حذف جميع طلاب الصف ${g} - شعبة (${s}).`;
       renderClassRosterTable();
     };
@@ -1009,7 +1047,7 @@
     function renderClassRosterTable() {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
-      const roster = state.students[clsKey(g, s)] || [];
+      const roster = (state.students && state.students[clsKey(g, s)]) || [];
       const tbody = document.getElementById('classRosterBody');
 
       if (!roster.length) {
@@ -1038,15 +1076,15 @@
       const tbody = document.getElementById('studentSearchBody');
       const rows = [];
 
-      Object.entries(state.students).forEach(([key, list]) => {
+      Object.entries(state.students || {}).forEach(([key, list]) => {
         const [grade, section] = key.split('|');
-        (list || []).forEach((name) => {
+        (Array.isArray(list) ? list : []).forEach((name) => {
           if (q && !name.toLowerCase().includes(q)) return;
           const dates = [];
-          Object.entries(state.records).forEach(([rk, absArr]) => {
+          Object.entries(state.records || {}).forEach(([rk, absArr]) => {
             const [d, g, s] = rk.split('|');
             if (g === grade && s === section) {
-              const found = (absArr || []).some((x) => (typeof x === 'string' ? x : x.name) === name);
+              const found = (Array.isArray(absArr) ? absArr : []).some((x) => (typeof x === 'string' ? x : x.name) === name);
               if (found) dates.push(d);
             }
           });
@@ -1071,19 +1109,21 @@
       `).join('');
     };
 
-    window.saveSchoolSettings = () => {
+    window.saveSchoolSettings = async () => {
       state.schoolName = document.getElementById('cfgSchoolName').value.trim() || 'ثانوية المتفوقين الثانية للبنين';
       state.schoolMotto = document.getElementById('cfgSchoolMotto').value.trim() || 'معاً نحو مستقبل أكثر تميّزاً';
-      saveData();
+      dbUrl = document.getElementById('cfgDbUrl').value.trim().replace(/\/+$/, '');
+      localStorage.setItem(DB_URL_KEY, dbUrl);
+      await saveAllData();
       renderDashboard();
-      alert('تم حفظ إعدادات المدرسة.');
+      alert('تم حفظ الإعدادات وربط قاعدة البيانات.');
     };
 
     window.exportCsvFile = () => {
       const lines = ['التاريخ,الصف,الشعبة,اسم الطالب,السبب'];
-      Object.entries(state.records).forEach(([rk, absArr]) => {
+      Object.entries(state.records || {}).forEach(([rk, absArr]) => {
         const [d, g, s] = rk.split('|');
-        (absArr || []).forEach((item) => {
+        (Array.isArray(absArr) ? absArr : []).forEach((item) => {
           const name = typeof item === 'string' ? item : item.name;
           const reason = typeof item === 'string' ? 'غياب' : (item.reason || 'غياب');
           lines.push(`${d},${g},${s},"${name}","${reason}"`);
@@ -1112,15 +1152,15 @@
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && parsed.students && parsed.records) {
             state = parsed;
-            saveData();
+            await saveAllData();
             populateSelectors();
             renderDashboard();
-            alert('تمت استعادة النسخة الاحتياطية بنجاح.');
+            alert('تمت استعادة النسخة الاحتياطية ورفعها إلى قاعدة البيانات.');
           }
         } catch (_) {
           alert('تعذر قراءة ملف النسخة الاحتياطية.');
@@ -1131,6 +1171,7 @@
 
     populateSelectors();
     renderDashboard();
+    pullFromCloud(false);
   </script>
 </body>
 </html>
