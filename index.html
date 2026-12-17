@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عارض الواقع والتشريح بالذكاء الاصطناعي — Gemini API</title>
+  <title>عارض الواقع والتشريح والتأشير — Gemini API</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body {
@@ -35,42 +35,67 @@
       justify-content: center;
       cursor: grab;
       touch-action: none;
+      position: relative;
     }
     .canvas-viewport:active { cursor: grabbing; }
+    .canvas-viewport.pin-mode { cursor: crosshair; }
+
+    .media-stage {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+    }
 
     #realImage {
-      max-width: 92%;
-      max-height: 92%;
+      max-width: 88vw;
+      max-height: 82vh;
       object-fit: contain;
       border-radius: 14px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      transform-origin: center center;
       transition: filter 0.2s ease;
       display: none;
       user-select: none;
       -webkit-user-drag: none;
     }
 
+    .pin-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(2, 132, 199, 0.95);
+      color: #fff;
+      border: 2px solid #e0f2fe;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      z-index: 6;
+    }
+    .pin-marker:hover { background: #be123c; }
+
     .empty-msg {
       color: #94a3b8;
       font-size: 0.98rem;
       text-align: center;
       padding: 20px;
-      max-width: 420px;
-      line-height: 1.6;
+      max-width: 440px;
+      line-height: 1.65;
     }
 
     .hud-top {
       position: absolute;
       top: 12px;
       right: 12px;
-      left: 12px;
-      z-index: 5;
+      z-index: 8;
       pointer-events: none;
     }
     .title-pill {
       display: inline-block;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid #334155;
       border-radius: 12px;
       padding: 8px 14px;
@@ -83,12 +108,12 @@
       position: absolute;
       bottom: 12px;
       right: 12px;
-      z-index: 5;
+      z-index: 8;
       pointer-events: none;
     }
     .hint-pill {
       display: inline-block;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 7px 12px;
@@ -97,7 +122,7 @@
     }
 
     .sidebar {
-      width: 390px;
+      width: 395px;
       background: #0f172a;
       border-right: 1px solid #1e293b;
       padding: 16px;
@@ -108,7 +133,7 @@
       z-index: 10;
     }
     .sidebar-top { display: flex; justify-content: space-between; align-items: center; }
-    .sidebar h2 { margin: 0; font-size: 1.06rem; color: #38bdf8; }
+    .sidebar h2 { margin: 0; font-size: 1.05rem; color: #38bdf8; }
 
     .row-input { display: flex; gap: 8px; }
     input[type="text"] {
@@ -129,7 +154,7 @@
       background: #0284c7;
       color: #fff;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       cursor: pointer;
     }
     button:hover:not(:disabled) { background: #0369a1; }
@@ -137,6 +162,7 @@
 
     .btn-sec { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
     .btn-sec:hover:not(:disabled) { background: #334155; }
+    .btn-sec.active-pin { background: #0d9488; border-color: #5eead4; color: #fff; }
     .btn-dissect { background: #be123c; color: #fff; }
     .btn-dissect:hover:not(:disabled) { background: #9f1239; }
 
@@ -160,6 +186,16 @@
     }
     input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
 
+    .note-box {
+      background: #132038;
+      border-right: 3px solid #38bdf8;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
     .status-box {
       font-size: 0.83rem;
       color: #cbd5e1;
@@ -167,7 +203,7 @@
       border: 1px solid #334155;
       border-radius: 8px;
       padding: 9px 11px;
-      min-height: 38px;
+      min-height: 36px;
       line-height: 1.45;
     }
 
@@ -175,11 +211,11 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 175px;
+      max-height: 150px;
       overflow-y: auto;
     }
     .history-item {
-      padding: 9px 11px;
+      padding: 8px 10px;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 8px;
@@ -187,7 +223,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
     .history-item.active { border-color: #38bdf8; background: #172554; }
     .collapse-btn { display: none; }
@@ -218,19 +254,21 @@
 
     <div class="canvas-viewport" id="viewport">
       <div class="empty-msg" id="emptyMsg">
-        اكتب اسم أي شيء (مثل: ساق نبات، قلب بشري، قلب ضفدع، أو أي كائن) واضغط «إظهار» ليولّده الذكاء الاصطناعي بشكل واقعي.
+        اكتب اسم أي شيء (مثل: ساق نبات، قلب بشري، قلب ضفدع، أو أي كائن) واضغط «إظهار» ليولّده الذكاء الاصطناعي بشكل واقعي مع إمكانية التشريح والتأشير.
       </div>
-      <img id="realImage" alt="صورة واقعية مولّدة بالذكاء الاصطناعي" />
+      <div class="media-stage" id="mediaStage">
+        <img id="realImage" alt="صورة واقعية مولّدة بالذكاء الاصطناعي" />
+      </div>
     </div>
 
     <div class="hud-bottom">
-      <div class="hint-pill">اسحب لتحريك الصورة • قرّب/بعّد بالتمرير أو الشريط للتعمق في التفاصيل</div>
+      <div class="hint-pill">اسحب للتحريك • قرّب/بعّد للتعمق • اضغط مؤشراً للشرح أو فعّل «إضافة مؤشر»</div>
     </div>
   </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <h2>مولّد الواقع والتشريح — Gemini API</h2>
+      <h2>الواقع والتشريح والتأشير — Gemini API</h2>
       <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
     </div>
 
@@ -239,7 +277,7 @@
         <input
           type="text"
           id="itemInput"
-          placeholder="اكتب أي شيء تريد ظهوره واقعياً..."
+          placeholder="اكتب ما تريد ظهوره (مثلاً: ساق نبات، قلب بشري)..."
           onkeydown="if(event.key==='Enter') requestItem('realistic')"
         />
         <button id="showBtn" onclick="requestItem('realistic')">إظهار</button>
@@ -258,11 +296,20 @@
       </div>
 
       <div class="grid-2">
+        <button id="togglePinsBtn" class="btn-sec" onclick="togglePins()" disabled>إخفاء المؤشرات</button>
+        <button id="addPinModeBtn" class="btn-sec" onclick="toggleAddPinMode()" disabled>إضافة مؤشر</button>
+      </div>
+
+      <div class="grid-2">
         <button id="detailBtn" class="btn-sec" onclick="toggleDetailFilter()" disabled>إبراز التفاصيل</button>
         <button id="resetPosBtn" class="btn-sec" onclick="resetTransform()" disabled>إعادة الضبط</button>
       </div>
 
       <button id="saveBtn" class="btn-sec" onclick="downloadCurrentImage()" disabled>تحميل الصورة</button>
+
+      <div class="note-box" id="noteBox">
+        بعد ظهور العنصر أو تشريحه، اضغط على أي مؤشر لقراءة شرح الجزء، أو اضغط «إضافة مؤشر» ثم انقر على أي موضع في الصورة لتسميته.
+      </div>
 
       <div class="status-box" id="statusBox">جاهز.</div>
 
@@ -277,19 +324,26 @@
     let panX = 0;
     let panY = 0;
     let dragging = false;
+    let movedDuringDrag = false;
     let startX = 0;
     let startY = 0;
     let detailBoost = false;
+    let pinsVisible = true;
+    let addPinMode = false;
 
     const itemInput = document.getElementById('itemInput');
     const showBtn = document.getElementById('showBtn');
     const dissectBtn = document.getElementById('dissectBtn');
+    const togglePinsBtn = document.getElementById('togglePinsBtn');
+    const addPinModeBtn = document.getElementById('addPinModeBtn');
     const detailBtn = document.getElementById('detailBtn');
     const resetPosBtn = document.getElementById('resetPosBtn');
     const saveBtn = document.getElementById('saveBtn');
+    const noteBox = document.getElementById('noteBox');
     const statusBox = document.getElementById('statusBox');
     const activeTitle = document.getElementById('activeTitle');
     const realImage = document.getElementById('realImage');
+    const mediaStage = document.getElementById('mediaStage');
     const emptyMsg = document.getElementById('emptyMsg');
     const viewport = document.getElementById('viewport');
     const zoomSlider = document.getElementById('zoomSlider');
@@ -297,8 +351,26 @@
     const historyList = document.getElementById('historyList');
 
     function applyTransform() {
-      realImage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      mediaStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
       realImage.style.filter = detailBoost ? 'contrast(1.22) saturate(1.18) brightness(1.05)' : 'none';
+    }
+
+    function renderPins() {
+      mediaStage.querySelectorAll('.pin-marker').forEach((n) => n.remove());
+      if (!current || !pinsVisible || !Array.isArray(current.pins)) return;
+
+      current.pins.forEach((p) => {
+        const marker = document.createElement('div');
+        marker.className = 'pin-marker';
+        marker.style.left = `${p.x}%`;
+        marker.style.top = `${p.y}%`;
+        marker.textContent = `📍 ${p.label}`;
+        marker.onclick = (ev) => {
+          ev.stopPropagation();
+          noteBox.innerHTML = `<strong>${p.label}:</strong> ${p.info || 'مؤشر تشريحي محدد.'}`;
+        };
+        mediaStage.appendChild(marker);
+      });
     }
 
     window.setZoom = (pct) => {
@@ -313,6 +385,22 @@
       applyTransform();
     };
 
+    window.togglePins = () => {
+      pinsVisible = !pinsVisible;
+      togglePinsBtn.textContent = pinsVisible ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
+      renderPins();
+    };
+
+    window.toggleAddPinMode = () => {
+      if (!current) return;
+      addPinMode = !addPinMode;
+      addPinModeBtn.classList.toggle('active-pin', addPinMode);
+      viewport.classList.toggle('pin-mode', addPinMode);
+      statusBox.textContent = addPinMode
+        ? 'انقر على أي مكان في الصورة لإضافة مؤشر باسم الجزء.'
+        : 'تم إيقاف وضع إضافة المؤشر.';
+    };
+
     window.resetTransform = () => {
       zoom = 1;
       panX = 0;
@@ -325,6 +413,7 @@
     viewport.addEventListener('pointerdown', (e) => {
       if (!current) return;
       dragging = true;
+      movedDuringDrag = false;
       startX = e.clientX - panX;
       startY = e.clientY - panY;
       viewport.setPointerCapture(e.pointerId);
@@ -332,14 +421,32 @@
 
     viewport.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      if (Math.abs(e.clientX - startX - panX) > 3 || Math.abs(e.clientY - startY - panY) > 3) {
+        movedDuringDrag = true;
+      }
       panX = e.clientX - startX;
       panY = e.clientY - startY;
       applyTransform();
     });
 
     viewport.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
       dragging = false;
       if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
+
+      if (addPinMode && !movedDuringDrag && current && e.target === realImage) {
+        const rect = realImage.getBoundingClientRect();
+        const xPct = Math.min(95, Math.max(5, ((e.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.min(95, Math.max(5, ((e.clientY - rect.top) / rect.height) * 100));
+        const label = prompt('اكتب اسم الجزء لهذا المؤشر:');
+        if (label && label.trim()) {
+          const info = prompt('اكتب شرحاً مختصراً للجزء (اختياري):') || 'مؤشر مضاف يدوياً.';
+          current.pins = current.pins || [];
+          current.pins.push({ label: label.trim(), x: xPct, y: yPct, info });
+          renderPins();
+          window.toggleAddPinMode();
+        }
+      }
     });
 
     viewport.addEventListener('wheel', (e) => {
@@ -357,10 +464,14 @@
       realImage.style.display = 'block';
       emptyMsg.style.display = 'none';
       dissectBtn.disabled = false;
+      togglePinsBtn.disabled = false;
+      addPinModeBtn.disabled = false;
       detailBtn.disabled = false;
       resetPosBtn.disabled = false;
       saveBtn.disabled = false;
+      if (addPinMode) window.toggleAddPinMode();
       window.resetTransform();
+      renderPins();
       renderHistory();
     }
 
@@ -384,29 +495,30 @@
 
       showBtn.disabled = true;
       dissectBtn.disabled = true;
-      statusBox.textContent = `جاري توليد صورة واقعية لـ «${text}» عبر Gemini API...`;
+      statusBox.textContent = `جاري توليد صورة واقعية ومؤشرات لـ «${text}» عبر Gemini API...`;
 
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: text, mode })
+          body: JSON.stringify({ prompt: text, mode, wantPins: true })
         });
         const data = await res.json();
         if (!res.ok || !data.imageBase64) {
-          throw new Error(data.error || 'تعذر التوليد (تأكد من رفع المشروع على Vercel وضبط GEMINI_API_KEY)');
+          throw new Error(data.error || 'تعذر التوليد من الخادم');
         }
 
         const entry = {
           id: Date.now(),
           prompt: text,
           label: text,
-          src: `data:${data.mimeType};base64,${data.imageBase64}`
+          src: `data:${data.mimeType};base64,${data.imageBase64}`,
+          pins: Array.isArray(data.annotations) ? data.annotations : []
         };
         items.unshift(entry);
         selectEntry(entry);
         itemInput.value = '';
-        statusBox.textContent = `تم إظهار «${text}» — يمكنك تكبيره وتحريكه أو تشريحه.`;
+        statusBox.textContent = `تم إظهار «${text}» — يمكنك تكبيره وتحريكه أو تشريحه والتأشير عليه.`;
       } catch (err) {
         statusBox.textContent = `تنبيه: ${err.message}`;
         if (current) dissectBtn.disabled = false;
@@ -426,7 +538,7 @@
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: baseName, mode: 'dissection' })
+          body: JSON.stringify({ prompt: baseName, mode: 'dissection', wantPins: true })
         });
         const data = await res.json();
         if (!res.ok || !data.imageBase64) {
@@ -437,11 +549,12 @@
           id: Date.now(),
           prompt: baseName,
           label: `تشريح: ${baseName}`,
-          src: `data:${data.mimeType};base64,${data.imageBase64}`
+          src: `data:${data.mimeType};base64,${data.imageBase64}`,
+          pins: Array.isArray(data.annotations) ? data.annotations : []
         };
         items.unshift(entry);
         selectEntry(entry);
-        statusBox.textContent = `تم عرض التشريح الداخلي لـ «${baseName}».`;
+        statusBox.textContent = `تم عرض التشريح الداخلي لـ «${baseName}» ومؤشرات أجزائه.`;
       } catch (err) {
         statusBox.textContent = `تنبيه: ${err.message}`;
       } finally {
