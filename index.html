@@ -8,28 +8,37 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; height: 100vh; overflow: hidden; }
+
     .sidebar {
-      width: 360px;
+      width: 370px;
       background: #1e293b;
-      padding: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       border-left: 1px solid #334155;
-      z-index: 2;
+      overflow-y: auto;
+      z-index: 3;
     }
-    .sidebar h2 { margin: 0; font-size: 1.15rem; color: #38bdf8; }
-    .input-group { display: flex; flex-direction: column; gap: 10px; }
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar h2 { margin: 0; font-size: 1.1rem; color: #38bdf8; }
+
+    .input-group { display: flex; flex-direction: column; gap: 8px; }
     input {
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 8px;
       border: 1px solid #475569;
       background: #0f172a;
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.96rem;
     }
     button {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
       border: none;
       background: #0284c7;
@@ -39,7 +48,8 @@
       transition: 0.2s;
     }
     button:hover:not(:disabled) { background: #0369a1; }
-    button:disabled { background: #475569; cursor: not-allowed; }
+    button:disabled { background: #475569; cursor: not-allowed; opacity: 0.75; }
+
     .actions-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -48,26 +58,56 @@
     .secondary-btn {
       background: #334155;
       color: #f8fafc;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       padding: 9px 10px;
     }
     .secondary-btn:hover:not(:disabled) { background: #475569; }
+    .collapse-btn {
+      display: none;
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+
     .status-box {
-      font-size: 0.88rem;
-      color: #94a3b8;
-      min-height: 36px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 11px;
+      min-height: 40px;
       line-height: 1.45;
     }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .clear-link {
+      background: transparent;
+      color: #94a3b8;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      font-weight: normal;
+    }
+    .clear-link:hover { color: #f8fafc; background: transparent; }
+
     .organs-list {
       flex: 1;
+      min-height: 90px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 4px;
+      gap: 7px;
     }
     .organ-item {
-      padding: 11px 12px;
+      padding: 10px 12px;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
@@ -76,11 +116,13 @@
       justify-content: space-between;
       align-items: center;
       transition: 0.2s;
+      font-size: 0.92rem;
     }
     .organ-item:hover, .organ-item.active {
       border-color: #38bdf8;
       background: #1e3a5f;
     }
+
     .viewer-container {
       flex: 1;
       position: relative;
@@ -96,61 +138,55 @@
       --poster-color: transparent;
     }
     .hotspot {
-      background: rgba(14, 165, 233, 0.92);
+      background: rgba(14, 165, 233, 0.94);
       color: #fff;
       border: 2px solid #fff;
       border-radius: 20px;
       padding: 6px 14px;
       font-size: 0.9rem;
       font-weight: bold;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
       pointer-events: none;
+      white-space: nowrap;
     }
     .hint-bar {
       position: absolute;
-      bottom: 14px;
-      right: 14px;
-      background: rgba(15, 23, 42, 0.78);
+      bottom: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid #334155;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       color: #cbd5e1;
       pointer-events: none;
     }
+
     @media (max-width: 768px) {
-      body { flex-direction: column; overflow: auto; height: auto; }
-      .sidebar { width: 100%; border-left: none; border-bottom: 1px solid #334155; }
-      .viewer-container { height: 62vh; }
+      body { flex-direction: column; overflow-y: auto; height: auto; min-height: 100vh; }
+      .collapse-btn { display: inline-block; }
+      .viewer-container {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        height: 46vh;
+        min-height: 260px;
+        flex: none;
+        z-index: 10;
+        border-bottom: 1px solid #334155;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        border-left: none;
+      }
+      .sidebar.collapsed .collapsible-body { display: none; }
+      .organs-list { max-height: 220px; }
     }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <h2>نظام الأعضاء 3D التفاعلي</h2>
-    <div class="input-group">
-      <input
-        type="text"
-        id="organInput"
-        placeholder="اكتب ما تريد (مثال: قلب، دماغ، عين، رئة، كبد)..."
-        onkeydown="if(event.key==='Enter') showRequestedItem()"
-      />
-      <button id="generateBtn" onclick="showRequestedItem()">إظهار وتأشير</button>
-    </div>
-
-    <div class="actions-row">
-      <button id="toggleHotspotBtn" class="secondary-btn" onclick="toggleHotspot()" disabled>إخفاء المؤشر</button>
-      <button id="resetCameraBtn" class="secondary-btn" onclick="resetCamera()" disabled>إعادة ضبط الزاوية</button>
-    </div>
-
-    <button id="downloadGlbBtn" class="secondary-btn" onclick="downloadCurrentGlb()" disabled>تحميل المجسم (.glb)</button>
-
-    <div class="status-box" id="statusText">اكتب اسم العضو أو الشيء واضغط إظهار وتأشير.</div>
-    <hr style="border-color: #334155; width: 100%; margin: 2px 0;">
-    <div style="font-size: 0.9rem; color: #cbd5e1;">العناصر (اضغط على الاسم للإظهار والتأشير):</div>
-    <div class="organs-list" id="organsList"></div>
-  </div>
-
   <div class="viewer-container">
     <model-viewer
       id="viewer3D"
@@ -165,11 +201,44 @@
         اسم العنصر
       </div>
     </model-viewer>
-    <div class="hint-bar">اسحب للتدوير • قرّب/بعّد للزووم • اسحب بإصبعين للتحريك</div>
+    <div class="hint-bar">اسحب للتدوير • قرّب/بعّد • اسحب بإصبعين للتحريك</div>
+  </div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2>نظام الأعضاء 3D التفاعلي</h2>
+      <button class="collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير القائمة</button>
+    </div>
+
+    <div class="collapsible-body" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="input-group">
+        <input
+          type="text"
+          id="organInput"
+          placeholder="اكتب ما تريد (مثال: قلب، دماغ، عين، رئة، كبد)..."
+          onkeydown="if(event.key==='Enter') showRequestedItem()"
+        />
+        <button id="generateBtn" onclick="showRequestedItem()">إظهار وتأشير</button>
+      </div>
+
+      <div class="actions-row">
+        <button id="toggleHotspotBtn" class="secondary-btn" onclick="toggleHotspot()" disabled>إخفاء المؤشر</button>
+        <button id="resetCameraBtn" class="secondary-btn" onclick="resetCamera()" disabled>إعادة ضبط الزاوية</button>
+      </div>
+
+      <button id="downloadGlbBtn" class="secondary-btn" onclick="downloadCurrentGlb()" disabled>تحميل المجسم (.glb)</button>
+
+      <div class="status-box" id="statusText">اكتب اسم العضو أو الشيء واضغط إظهار وتأشير.</div>
+
+      <div class="list-header">
+        <span>العناصر (اضغط على الاسم للإظهار والتأشير):</span>
+        <button class="clear-link" onclick="clearItems()">مسح</button>
+      </div>
+      <div class="organs-list" id="organsList"></div>
+    </div>
   </div>
 
   <script>
-    // مكتبة مطابقة سريعة للظهور الفوري بدون أي مفاتيح أو رفع ملفات
     const catalog = [
       {
         keys: ['قلب', 'القلب', 'قلب بشري', 'heart'],
@@ -209,10 +278,13 @@
       'https://modelviewer.dev/shared-assets/models/Horse.glb'
     ];
 
-    const historyItems = [];
+    let historyItems = [];
     let currentItem = null;
     let hotspotVisible = true;
+    let loadSeq = 0;
 
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapseBtn');
     const organInput = document.getElementById('organInput');
     const viewer = document.getElementById('viewer3D');
     const hotspot = document.getElementById('organHotspot');
@@ -222,19 +294,44 @@
     const downloadGlbBtn = document.getElementById('downloadGlbBtn');
     const organsList = document.getElementById('organsList');
 
-    function resolveModelUrl(query) {
+    viewer.addEventListener('progress', (e) => {
+      if (!currentItem) return;
+      const pct = Math.round((e.detail.totalProgress || 0) * 100);
+      if (pct > 0 && pct < 100) {
+        statusText.textContent = `جاري تحميل مجسم "${currentItem.name}" (${pct}%)...`;
+      }
+    });
+
+    viewer.addEventListener('load', () => {
+      if (!currentItem) return;
+      const center = viewer.getBoundingBoxCenter();
+      const size = viewer.getDimensions();
+      hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
+      hotspot.textContent = `📍 ${currentItem.name}`;
+      hotspot.style.display = hotspotVisible ? 'block' : 'none';
+      statusText.textContent = `تم إظهار "${currentItem.name}" — حرّكه أو قرّبه بحرية.`;
+    });
+
+    viewer.addEventListener('error', () => {
+      if (!currentItem) return;
+      hotspot.style.display = 'none';
+      statusText.textContent = `تعذر تحميل ملف المجسم لـ "${currentItem.name}" (تحقق من الاتصال أو رابط الملف).`;
+    });
+
+    function resolveModel(query) {
       const q = query.trim().toLowerCase();
       const matched = catalog.find((entry) =>
         entry.keys.some((k) => q === k.toLowerCase() || q.includes(k.toLowerCase()) || k.toLowerCase().includes(q))
       );
-      if (matched) return matched.url;
+      if (matched) {
+        return { label: matched.label, url: matched.url };
+      }
 
-      // اختيار مجسم جاهز ثابت بحسب النص المكتوب لأي اسم آخر
       let hash = 0;
       for (let i = 0; i < q.length; i++) {
         hash = (hash * 31 + q.charCodeAt(i)) >>> 0;
       }
-      return fallbackModels[hash % fallbackModels.length];
+      return { label: query.trim(), url: fallbackModels[hash % fallbackModels.length] };
     }
 
     function showRequestedItem() {
@@ -244,15 +341,17 @@
         return;
       }
 
-      const url = resolveModelUrl(rawName);
-      const existing = historyItems.find((item) => item.name.toLowerCase() === rawName.toLowerCase());
+      const resolved = resolveModel(rawName);
+      const existing = historyItems.find(
+        (item) => item.name.toLowerCase() === rawName.toLowerCase() || item.url === resolved.url
+      );
 
       if (existing) {
+        existing.name = rawName;
         selectItem(existing);
       } else {
-        const newItem = { id: Date.now(), name: rawName, url };
+        const newItem = { id: Date.now(), name: rawName, url: resolved.url };
         historyItems.unshift(newItem);
-        renderList();
         selectItem(newItem);
       }
 
@@ -271,23 +370,20 @@
     }
 
     function selectItem(item) {
+      loadSeq += 1;
       currentItem = item;
       toggleHotspotBtn.disabled = false;
       resetCameraBtn.disabled = false;
       downloadGlbBtn.disabled = false;
+      hotspot.style.display = 'none';
       renderList();
 
-      statusText.textContent = `جاري عرض "${item.name}" — يمكنك تحريكه بحرية.`;
-      viewer.src = item.url;
-
-      viewer.addEventListener('load', () => {
-        const center = viewer.getBoundingBoxCenter();
-        const size = viewer.getDimensions();
-        hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
-        hotspot.textContent = `📍 ${item.name}`;
-        hotspot.style.display = hotspotVisible ? 'block' : 'none';
-        statusText.textContent = `تم إظهار "${item.name}" مع التأشير.`;
-      }, { once: true });
+      statusText.textContent = `جاري طلب مجسم "${item.name}"...`;
+      if (viewer.getAttribute('src') === item.url && viewer.modelIsLoaded) {
+        viewer.dispatchEvent(new Event('load'));
+      } else {
+        viewer.src = item.url;
+      }
     }
 
     function toggleHotspot() {
@@ -303,9 +399,26 @@
       viewer.fieldOfView = 'auto';
     }
 
+    function toggleSidebar() {
+      sidebar.classList.toggle('collapsed');
+      collapseBtn.textContent = sidebar.classList.contains('collapsed') ? 'توسيع القائمة' : 'تصغير القائمة';
+    }
+
+    function clearItems() {
+      historyItems = [];
+      currentItem = null;
+      hotspot.style.display = 'none';
+      toggleHotspotBtn.disabled = true;
+      resetCameraBtn.disabled = true;
+      downloadGlbBtn.disabled = true;
+      renderList();
+      statusText.textContent = 'تم مسح القائمة.';
+    }
+
     async function downloadCurrentGlb() {
       if (!currentItem || !currentItem.url) return;
       try {
+        statusText.textContent = `جاري تجهيز "${currentItem.name}.glb"...`;
         const res = await fetch(currentItem.url);
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
