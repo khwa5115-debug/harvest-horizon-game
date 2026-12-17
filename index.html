@@ -572,7 +572,7 @@
             </div>
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">رابط Firebase Realtime Database</label>
-              <input type="text" id="cfgDbUrl" placeholder="https://school-id-6a0df-default-rtdb.firebaseio.com" />
+              <input type="text" id="cfgDbUrl" placeholder="https://school-std-default-rtdb.firebaseio.com" />
             </div>
           </div>
           <div style="margin-top:10px;">
@@ -602,15 +602,15 @@
   </div>
 
   <script>
-    // ضع رابط قاعدة البيانات هنا مباشرة (بدون شرطة مائلة في النهاية)
-    const DEFAULT_FIREBASE_DB_URL = 'https://school-id-6a0df-default-rtdb.firebaseio.com';
-    const DB_URL_KEY = 'school_firebase_db_url_v1';
-    const LOCAL_KEY = 'school_attendance_cloud_cache_v1';
+    const DEFAULT_FIREBASE_DB_URL = 'https://school-std-default-rtdb.firebaseio.com';
+    const DB_URL_KEY = 'school_firebase_db_url_v2';
+    const LOCAL_KEY = 'school_attendance_cloud_cache_v2';
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
 
     function emptyModel() {
       return {
+        updatedAt: 0,
         schoolName: 'ثانوية المتفوقين الثانية للبنين',
         schoolMotto: 'معاً نحو مستقبل أكثر تميّزاً',
         students: {},
@@ -640,8 +640,9 @@
     }
 
     async function saveAllData() {
+      state.updatedAt = Date.now();
       localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-      if (!dbUrl || dbUrl.includes('REPLACE_WITH_YOUR_DB')) {
+      if (!dbUrl) {
         setSyncStatus('محفوظ محلياً فقط (أضف رابط قاعدة البيانات في الإعدادات)', false);
         return;
       }
@@ -660,17 +661,18 @@
     }
 
     window.pullFromCloud = async (showAlert = false) => {
-      if (!dbUrl || dbUrl.includes('REPLACE_WITH_YOUR_DB')) {
+      if (!dbUrl) {
         setSyncStatus('لم يتم ضبط رابط قاعدة البيانات بعد', false);
         return;
       }
       try {
-        setSyncStatus('جارٍ جلب البيانات من قاعدة البيانات...');
-        const res = await fetch(`${dbUrl}/school_data.json`);
-        if (!res.ok) throw new Error('تعذر القراءة من القاعدة');
+        if (showAlert) setSyncStatus('جارٍ جلب البيانات من قاعدة البيانات...');
+        const res = await fetch(`${dbUrl}/school_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('تعذر القراءة من القاعدة (تحقق من Rules)');
         const cloudData = await res.json();
         if (cloudData && typeof cloudData === 'object') {
           state = {
+            updatedAt: cloudData.updatedAt || Date.now(),
             schoolName: cloudData.schoolName || state.schoolName,
             schoolMotto: cloudData.schoolMotto || state.schoolMotto,
             students: cloudData.students || {},
@@ -686,7 +688,7 @@
           setSyncStatus('تمت المزامنة مع قاعدة البيانات ✓', true);
           if (showAlert) alert('تم تحديث البيانات من قاعدة البيانات بنجاح.');
         } else {
-          setSyncStatus('قاعدة البيانات جاهزة (لا توجد بيانات محفوظة بعد)', true);
+          setSyncStatus('قاعدة البيانات متصلة وجاهزة ✓', true);
         }
       } catch (err) {
         setSyncStatus(`تعذر الاتصال بقاعدة البيانات: ${err.message}`, false);
@@ -732,6 +734,7 @@
       if (pageId === 'attendancePage') loadRosterEditor();
       if (pageId === 'studentsPage') renderClassRosterTable();
       if (pageId === 'reportsPage') renderStudentSearch();
+      pullFromCloud(false);
     };
 
     window.goToSelectedClassAttendance = () => {
@@ -1172,6 +1175,7 @@
     populateSelectors();
     renderDashboard();
     pullFromCloud(false);
+    setInterval(() => pullFromCloud(false), 15000);
   </script>
 </body>
 </html>
