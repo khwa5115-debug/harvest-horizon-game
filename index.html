@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عارض الواقع والتشريح والتأشير — Gemini API</title>
+  <title>عارض الواقع والتشريح الفوري</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body {
@@ -249,26 +249,26 @@
 <body>
   <div class="stage-area">
     <div class="hud-top">
-      <div class="title-pill" id="activeTitle">اكتب أي شيء ليظهر واقعياً</div>
+      <div class="title-pill" id="activeTitle">اكتب أي شيء ليظهر فوراً</div>
     </div>
 
     <div class="canvas-viewport" id="viewport">
       <div class="empty-msg" id="emptyMsg">
-        اكتب اسم أي شيء (مثل: ساق نبات، قلب بشري، قلب ضفدع، أو أي كائن) واضغط «إظهار» ليولّده الذكاء الاصطناعي بشكل واقعي مع إمكانية التشريح والتأشير.
+        اكتب اسم أي شيء (مثل: ساق نبات، قلب بشري، قلب ضفدع، عين) واضغط «إظهار» ليظهر مباشرة بدون رفع ملفات أو مفاتيح.
       </div>
       <div class="media-stage" id="mediaStage">
-        <img id="realImage" alt="صورة واقعية مولّدة بالذكاء الاصطناعي" />
+        <img id="realImage" alt="صورة واقعية" crossorigin="anonymous" />
       </div>
     </div>
 
     <div class="hud-bottom">
-      <div class="hint-pill">اسحب للتحريك • قرّب/بعّد للتعمق • اضغط مؤشراً للشرح أو فعّل «إضافة مؤشر»</div>
+      <div class="hint-pill">اسحب للتحريك • قرّب/بعّد للتعمق • اضغط «إضافة مؤشر» ثم انقر للتأشير</div>
     </div>
   </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <h2>الواقع والتشريح والتأشير — Gemini API</h2>
+      <h2>الواقع والتشريح الفوري</h2>
       <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
     </div>
 
@@ -277,7 +277,7 @@
         <input
           type="text"
           id="itemInput"
-          placeholder="اكتب ما تريد ظهوره (مثلاً: ساق نبات، قلب بشري)..."
+          placeholder="اكتب ما تريد (مثلاً: قلب بشري، ساق نبات)..."
           onkeydown="if(event.key==='Enter') requestItem('realistic')"
         />
         <button id="showBtn" onclick="requestItem('realistic')">إظهار</button>
@@ -308,10 +308,10 @@
       <button id="saveBtn" class="btn-sec" onclick="downloadCurrentImage()" disabled>تحميل الصورة</button>
 
       <div class="note-box" id="noteBox">
-        بعد ظهور العنصر أو تشريحه، اضغط على أي مؤشر لقراءة شرح الجزء، أو اضغط «إضافة مؤشر» ثم انقر على أي موضع في الصورة لتسميته.
+        اضغط «إضافة مؤشر» ثم انقر على أي جزء في الصورة لتسميته، أو اضغط على أي مؤشر موجود لعرض شرحه.
       </div>
 
-      <div class="status-box" id="statusBox">جاهز.</div>
+      <div class="status-box" id="statusBox">جاهز — لا يحتاج أي إعداد أو مفتاح.</div>
 
       <div class="history-list" id="historyList"></div>
     </div>
@@ -350,6 +350,14 @@
     const zoomVal = document.getElementById('zoomVal');
     const historyList = document.getElementById('historyList');
 
+    function buildPromptUrl(userText, mode) {
+      const base = mode === 'dissection'
+        ? `Ultra-realistic scientific anatomical cross-section and dissection photography of ${userText}, showing clear internal layers, tissues, chambers, vessels, sharp focus, studio lighting, dark background, no text labels, photorealistic`
+        : `Ultra-realistic high-detail scientific macro photograph of ${userText}, lifelike natural textures, sharp focus, studio lighting, clean dark background, no text or watermarks, photorealistic`;
+      const seed = Math.floor(Math.random() * 999999);
+      return `https://image.pollinations.ai/prompt/${encodeURIComponent(base)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+    }
+
     function applyTransform() {
       mediaStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
       realImage.style.filter = detailBoost ? 'contrast(1.22) saturate(1.18) brightness(1.05)' : 'none';
@@ -367,7 +375,7 @@
         marker.textContent = `📍 ${p.label}`;
         marker.onclick = (ev) => {
           ev.stopPropagation();
-          noteBox.innerHTML = `<strong>${p.label}:</strong> ${p.info || 'مؤشر تشريحي محدد.'}`;
+          noteBox.innerHTML = `<strong>${p.label}:</strong> ${p.info || 'مؤشر محدد.'}`;
         };
         mediaStage.appendChild(marker);
       });
@@ -486,81 +494,50 @@
       });
     }
 
-    async function requestItem(mode) {
+    function loadGeneratedImage(text, mode, label) {
+      const url = buildPromptUrl(text, mode);
+      showBtn.disabled = true;
+      dissectBtn.disabled = true;
+      statusBox.textContent = mode === 'dissection'
+        ? `جاري توليد المقطع التشريحي الداخلي لـ «${text}»...`
+        : `جاري توليد صورة واقعية لـ «${text}»...`;
+
+      const tempImg = new Image();
+      tempImg.crossOrigin = 'anonymous';
+      tempImg.onload = () => {
+        const entry = {
+          id: Date.now(),
+          prompt: text,
+          label,
+          src: url,
+          pins: []
+        };
+        items.unshift(entry);
+        selectEntry(entry);
+        itemInput.value = '';
+        statusBox.textContent = `تم إظهار «${label}» — يمكنك تكبيره وتحريكه أو إضافة مؤشرات.`;
+        showBtn.disabled = false;
+      };
+      tempImg.onerror = () => {
+        statusBox.textContent = 'تعذر تحميل الصورة مؤقتاً — تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
+        showBtn.disabled = false;
+        if (current) dissectBtn.disabled = false;
+      };
+      tempImg.src = url;
+    }
+
+    window.requestItem = (mode) => {
       const text = itemInput.value.trim();
       if (!text) {
         statusBox.textContent = 'اكتب ما تريد إظهاره أولاً.';
         return;
       }
+      loadGeneratedImage(text, mode, text);
+    };
 
-      showBtn.disabled = true;
-      dissectBtn.disabled = true;
-      statusBox.textContent = `جاري توليد صورة واقعية ومؤشرات لـ «${text}» عبر Gemini API...`;
-
-      try {
-        const res = await fetch('/api/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: text, mode, wantPins: true })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.imageBase64) {
-          throw new Error(data.error || 'تعذر التوليد من الخادم');
-        }
-
-        const entry = {
-          id: Date.now(),
-          prompt: text,
-          label: text,
-          src: `data:${data.mimeType};base64,${data.imageBase64}`,
-          pins: Array.isArray(data.annotations) ? data.annotations : []
-        };
-        items.unshift(entry);
-        selectEntry(entry);
-        itemInput.value = '';
-        statusBox.textContent = `تم إظهار «${text}» — يمكنك تكبيره وتحريكه أو تشريحه والتأشير عليه.`;
-      } catch (err) {
-        statusBox.textContent = `تنبيه: ${err.message}`;
-        if (current) dissectBtn.disabled = false;
-      } finally {
-        showBtn.disabled = false;
-      }
-    }
-
-    window.requestDissection = async () => {
+    window.requestDissection = () => {
       if (!current) return;
-      const baseName = current.prompt;
-      dissectBtn.disabled = true;
-      showBtn.disabled = true;
-      statusBox.textContent = `جاري تشريح وإظهار ما بداخل «${baseName}»...`;
-
-      try {
-        const res = await fetch('/api/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: baseName, mode: 'dissection', wantPins: true })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.imageBase64) {
-          throw new Error(data.error || 'تعذر إظهار التشريح الداخلي');
-        }
-
-        const entry = {
-          id: Date.now(),
-          prompt: baseName,
-          label: `تشريح: ${baseName}`,
-          src: `data:${data.mimeType};base64,${data.imageBase64}`,
-          pins: Array.isArray(data.annotations) ? data.annotations : []
-        };
-        items.unshift(entry);
-        selectEntry(entry);
-        statusBox.textContent = `تم عرض التشريح الداخلي لـ «${baseName}» ومؤشرات أجزائه.`;
-      } catch (err) {
-        statusBox.textContent = `تنبيه: ${err.message}`;
-      } finally {
-        dissectBtn.disabled = false;
-        showBtn.disabled = false;
-      }
+      loadGeneratedImage(current.prompt, 'dissection', `تشريح: ${current.prompt}`);
     };
 
     window.toggleSidebar = () => {
@@ -569,14 +546,22 @@
       document.getElementById('collapseBtn').textContent = sb.classList.contains('collapsed') ? 'توسيع' : 'تصغير';
     };
 
-    window.downloadCurrentImage = () => {
+    window.downloadCurrentImage = async () => {
       if (!current || !current.src) return;
-      const a = document.createElement('a');
-      const safe = current.label.replace(/[^\w\u0600-\u06FF-]+/g, '_');
-      a.href = current.src;
-      a.download = `${safe || 'image'}.png`;
-      a.click();
-      statusBox.textContent = `تم حفظ ${safe}.png`;
+      try {
+        const res = await fetch(current.src);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safe = current.label.replace(/[^\w\u0600-\u06FF-]+/g, '_');
+        a.href = url;
+        a.download = `${safe || 'image'}.jpg`;
+        a.click();
+        URL.revokeObjectURL(url);
+        statusBox.textContent = `تم حفظ ${safe}.jpg`;
+      } catch (e) {
+        window.open(current.src, '_blank');
+      }
     };
   </script>
 </body>
