@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مختبر 3D التفاعلي بالذكاء الاصطناعي — تشريح واستكشاف داخلي</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <title>مختبر التشريح 3D بـ Gemini API</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body {
@@ -22,41 +29,74 @@
       background: radial-gradient(circle at 50% 45%, #1e293b 0%, #070d19 75%);
       min-width: 0;
     }
-    model-viewer {
-      width: 100%;
-      height: 100%;
-      --poster-color: transparent;
-    }
+    #canvasHost { width: 100%; height: 100%; display: block; }
 
-    .hotspot {
+    #hotspotsLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+    .hotspot-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
       background: rgba(2, 132, 199, 0.94);
       color: #fff;
-      border: 2px solid #e0f2fe;
+      border: 1.5px solid #e0f2fe;
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.88rem;
+      padding: 4px 10px;
+      font-size: 0.78rem;
       font-weight: 700;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-      pointer-events: none;
       white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .hotspot-pin.internal {
+      background: rgba(190, 18, 60, 0.94);
+      border-color: #ffe4e6;
     }
 
-    .hud-hint {
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .badge-card {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 14px;
+      max-width: 480px;
+      pointer-events: auto;
+    }
+    .badge-title { font-weight: 800; color: #38bdf8; font-size: 1rem; margin-bottom: 3px; }
+    .badge-sub { font-size: 0.82rem; color: #cbd5e1; line-height: 1.45; }
+
+    .hud-bottom {
       position: absolute;
       bottom: 12px;
       right: 12px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .hint-pill {
+      display: inline-block;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 7px 12px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: #cbd5e1;
-      pointer-events: none;
-      z-index: 5;
     }
 
     .sidebar {
-      width: 390px;
+      width: 400px;
       background: #0f172a;
       border-right: 1px solid #1e293b;
       padding: 16px;
@@ -66,11 +106,7 @@
       overflow-y: auto;
       z-index: 6;
     }
-    .sidebar-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .sidebar-top { display: flex; justify-content: space-between; align-items: center; }
     .sidebar h2 { margin: 0; font-size: 1.06rem; color: #38bdf8; }
 
     .row-input { display: flex; gap: 8px; }
@@ -94,7 +130,6 @@
       font-weight: 700;
       font-size: 0.85rem;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
     button:hover:not(:disabled) { background: #0369a1; }
     button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
@@ -124,52 +159,16 @@
     }
     input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
 
-    .list-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-    }
-    .clear-btn {
-      background: transparent;
-      color: #94a3b8;
-      padding: 2px 6px;
-      font-size: 0.78rem;
-      font-weight: normal;
-    }
-    .clear-btn:hover { color: #f8fafc; background: transparent; }
-
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 180px;
-      overflow-y: auto;
-    }
-    .history-item {
-      padding: 9px 11px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.88rem;
-    }
-    .history-item.active { border-color: #38bdf8; background: #172554; }
-
-    .status-box {
-      font-size: 0.83rem;
-      color: #cbd5e1;
-      background: #1e293b;
-      border: 1px solid #334155;
+    .anatomy-note {
+      background: #132038;
+      border-right: 3px solid #38bdf8;
       border-radius: 8px;
       padding: 9px 11px;
-      min-height: 38px;
-      line-height: 1.45;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #e2e8f0;
     }
+    .status-line { font-size: 0.8rem; color: #94a3b8; min-height: 20px; }
     .collapse-btn { display: none; }
 
     @media (max-width: 820px) {
@@ -192,25 +191,24 @@
 </head>
 <body>
   <div class="viewer-area">
-    <model-viewer
-      id="viewer3D"
-      src=""
-      alt="مجسم ثلاثي الأبعاد"
-      camera-controls
-      auto-rotate
-      shadow-intensity="1.2"
-      environment-image="neutral"
-      exposure="1.2">
-      <div slot="hotspot-main" id="mainHotspot" class="hotspot" data-position="0m 0.1m 0m" data-normal="0m 1m 0m" style="display: none;">
-        العنصر
+    <div id="canvasHost"></div>
+    <div id="hotspotsLayer"></div>
+
+    <div class="hud-top">
+      <div class="badge-card">
+        <div class="badge-title" id="specimenTitle">مختبر التشريح 3D بـ Gemini API</div>
+        <div class="badge-sub" id="specimenSubtitle">اكتب اسم أي عضو أو نبات أو كائن لتوليد بنائه التشريحي واستكشاف داخله</div>
       </div>
-    </model-viewer>
-    <div class="hud-hint">اسحب للتدوير 360° • قرّب/بعّد للعمق الداخلي • حرك شريط التعمق والإضاءة</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hint-pill">اسحب للتدوير 360° • قرّب/بعّد • حرك شريط التشريح • اضغط مؤشراً للشرح</div>
+    </div>
   </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <h2>مولّد ومشرّح 3D بالذكاء الاصطناعي</h2>
+      <h2>مختبر 3D — Gemini API</h2>
       <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
     </div>
 
@@ -218,212 +216,334 @@
       <div class="row-input">
         <input
           type="text"
-          id="promptInput"
-          placeholder="اكتب أي شيء (مثلاً: قلب بشري، قلب ضفدع، ساق نبات)..."
-          onkeydown="if(event.key==='Enter') generateAndShow()"
+          id="queryInput"
+          placeholder="اكتب مثلاً: قلب بشري، قلب ضفدع، ساق نبات..."
+          onkeydown="if(event.key==='Enter') generateAnatomy()"
         />
-        <button id="genBtn" onclick="generateAndShow()">توليد</button>
+        <button id="genBtn" onclick="generateAnatomy()">توليد</button>
       </div>
 
       <div class="grid-3">
-        <button id="mNormal" class="btn-sec active-mode" onclick="setViewMode('normal')">عادي</button>
-        <button id="mDeep" class="btn-sec" onclick="setViewMode('deep')">تعمق داخلي</button>
-        <button id="mBright" class="btn-sec" onclick="setViewMode('bright')">إضاءة تشريح</button>
+        <button id="modeExternalBtn" class="btn-sec" onclick="setMode('external')">خارجي</button>
+        <button id="modeDissectBtn" class="btn-sec active-mode" onclick="setMode('dissect')">تشريح داخلي</button>
+        <button id="modeXrayBtn" class="btn-sec" onclick="setMode('xray')">شفاف</button>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-label"><span>اتجاه التشريح</span></div>
+        <div class="grid-3">
+          <button id="axisZBtn" class="btn-sec active-mode" onclick="setAxis('z')">أمامي/خلفي</button>
+          <button id="axisXBtn" class="btn-sec" onclick="setAxis('x')">طولي/جانبي</button>
+          <button id="axisYBtn" class="btn-sec" onclick="setAxis('y')">عرضي/علوي</button>
+        </div>
       </div>
 
       <div class="panel-box">
         <div class="panel-label">
-          <span>التعمق والتقريب داخل المجسم</span>
-          <span id="zoomLabel">100%</span>
+          <span>عمق التشريح وفتح الغلاف</span>
+          <span id="depthValue">60%</span>
         </div>
-        <input id="zoomSlider" type="range" min="35" max="175" value="100" oninput="onZoomChange(this.value)" />
+        <input id="depthSlider" type="range" min="0" max="100" value="60" oninput="onDepthChange(this.value)" />
       </div>
 
       <div class="grid-2">
-        <button id="pinBtn" class="btn-sec" onclick="togglePin()" disabled>إخفاء المؤشر</button>
-        <button id="resetBtn" class="btn-sec" onclick="resetCam()" disabled>إعادة الزاوية</button>
+        <button id="togglePinsBtn" class="btn-sec" onclick="togglePins()">إخفاء المؤشرات</button>
+        <button class="btn-sec" onclick="resetView()">إعادة الزاوية</button>
       </div>
 
-      <button id="dlBtn" class="btn-sec" onclick="downloadGlb()" disabled>تحميل المجسم (.glb)</button>
+      <button class="btn-sec" onclick="exportGlb()">تحميل المجسم (.glb)</button>
 
-      <div class="status-box" id="statusBox">اكتب اسم العضو أو الشيء واضغط «توليد» ليولّده الذكاء الاصطناعي.</div>
-
-      <div class="list-header">
-        <span>العناصر المولّدة:</span>
-        <button class="clear-btn" onclick="clearHistory()">مسح</button>
+      <div class="anatomy-note" id="anatomyInfo">
+        اكتب اسم العضو أو النبات واضغط «توليد» ليحلله Gemini API ويعرض طبقاته ومؤشراته التشريحية.
       </div>
-      <div class="history-list" id="historyList"></div>
+
+      <div class="status-line" id="statusLine">جاهز.</div>
     </div>
   </aside>
 
-  <script>
-    let items = [];
-    let current = null;
-    let pinVisible = true;
-    let baseRadius = null;
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
-    const promptInput = document.getElementById('promptInput');
+    const host = document.getElementById('canvasHost');
+    const hotspotsLayer = document.getElementById('hotspotsLayer');
+    const queryInput = document.getElementById('queryInput');
     const genBtn = document.getElementById('genBtn');
-    const statusBox = document.getElementById('statusBox');
-    const viewer = document.getElementById('viewer3D');
-    const hotspot = document.getElementById('mainHotspot');
-    const historyList = document.getElementById('historyList');
-    const zoomSlider = document.getElementById('zoomSlider');
-    const zoomLabel = document.getElementById('zoomLabel');
-    const pinBtn = document.getElementById('pinBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const dlBtn = document.getElementById('dlBtn');
+    const depthValue = document.getElementById('depthValue');
+    const specimenTitle = document.getElementById('specimenTitle');
+    const specimenSubtitle = document.getElementById('specimenSubtitle');
+    const anatomyInfo = document.getElementById('anatomyInfo');
+    const statusLine = document.getElementById('statusLine');
+    const togglePinsBtn = document.getElementById('togglePinsBtn');
 
-    viewer.addEventListener('load', () => {
-      if (!current) return;
-      const center = viewer.getBoundingBoxCenter();
-      const size = viewer.getDimensions();
-      hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
-      hotspot.textContent = `📍 ${current.name}`;
-      hotspot.style.display = pinVisible ? 'block' : 'none';
-      baseRadius = viewer.getCameraOrbit().radius;
-      statusBox.textContent = `تم توليد وعرض «${current.name}» — حرّكه وقرّب للداخل كما تريد.`;
-    });
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / Math.max(host.clientHeight, 1), 0.05, 100);
+    camera.position.set(0.25, 0.4, 3.3);
 
-    viewer.addEventListener('error', () => {
-      if (!current) return;
-      hotspot.style.display = 'none';
-      statusBox.textContent = `تعذر تحميل ملف المجسم لـ «${current.name}».`;
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    host.appendChild(renderer.domElement);
 
-    async function generateAndShow() {
-      const name = promptInput.value.trim();
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    scene.add(new THREE.AmbientLight(0xe2e8f0, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.7);
+    keyLight.position.set(2.8, 3.6, 3.2);
+    scene.add(keyLight);
+
+    const specimenGroup = new THREE.Group();
+    scene.add(specimenGroup);
+
+    let outerParts = [];
+    let innerParts = [];
+    let hotspotEntries = [];
+    let mode = 'dissect';
+    let axis = 'z';
+    let depth = 0.6;
+    let pinsVisible = true;
+    let currentTitle = 'anatomy_3d';
+
+    function createTexture(baseHex, isPlant) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex || '#991b1b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.globalAlpha = 0.16;
+      ctx.strokeStyle = '#ffffff';
+      for (let i = 0; i < 24; i++) {
+        ctx.beginPath();
+        const x = (i / 24) * 256;
+        ctx.moveTo(x, 0);
+        if (isPlant) ctx.lineTo(x + (Math.random() - 0.5) * 14, 256);
+        else ctx.bezierCurveTo(x + 16, 85, x - 16, 170, x, 256);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function makeMat(colorHex, isPlant) {
+      const tex = createTexture(colorHex, isPlant);
+      return new THREE.MeshStandardMaterial({
+        map: tex,
+        bumpMap: tex,
+        bumpScale: 0.03,
+        roughness: 0.5,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 1,
+        side: THREE.DoubleSide
+      });
+    }
+
+    function makeGeo(shape) {
+      if (shape === 'cylinder') return new THREE.CylinderGeometry(0.28, 0.3, 0.85, 24);
+      if (shape === 'cone') return new THREE.ConeGeometry(0.36, 0.75, 24);
+      if (shape === 'torus') return new THREE.TorusGeometry(0.32, 0.1, 14, 28);
+      return new THREE.SphereGeometry(0.35, 24, 24);
+    }
+
+    function clearSceneModel() {
+      while (specimenGroup.children.length > 0) specimenGroup.remove(specimenGroup.children[0]);
+      outerParts = [];
+      innerParts = [];
+      hotspotEntries = [];
+      hotspotsLayer.innerHTML = '';
+    }
+
+    function buildFromAnatomy(data) {
+      clearSceneModel();
+      const isPlant = data.category === 'stem' || /نبات|ساق|ورق|جذر|plant|stem/i.test(data.title || '');
+      currentTitle = data.title || 'anatomy_3d';
+
+      specimenTitle.textContent = currentTitle;
+      specimenSubtitle.textContent = data.subtitle || '';
+      anatomyInfo.textContent = data.summary || '';
+
+      // الغلاف الخارجي القابل للفتح
+      const frontShell = new THREE.Mesh(
+        isPlant
+          ? new THREE.CylinderGeometry(0.75, 0.78, 1.75, 32, 1, false, -Math.PI * 0.5, Math.PI)
+          : new THREE.SphereGeometry(0.92, 32, 32, 0, Math.PI, 0, Math.PI),
+        makeMat(data.outerColor || (isPlant ? '#2f6f3e' : '#9f1d27'), isPlant)
+      );
+      if (!isPlant) {
+        frontShell.scale.set(0.92, 1.1, 0.72);
+        frontShell.rotation.y = -Math.PI / 2;
+      }
+      frontShell.userData.basePos = frontShell.position.clone();
+      frontShell.userData.splitDir = new THREE.Vector3(0, 0, 1);
+      specimenGroup.add(frontShell);
+      outerParts.push(frontShell);
+
+      const backShell = new THREE.Mesh(
+        isPlant
+          ? new THREE.CylinderGeometry(0.74, 0.77, 1.75, 32, 1, false, Math.PI * 0.5, Math.PI)
+          : new THREE.SphereGeometry(0.9, 32, 32, Math.PI / 2, Math.PI, 0, Math.PI),
+        makeMat(data.outerColor || (isPlant ? '#245830' : '#7f1d1d'), isPlant)
+      );
+      if (!isPlant) backShell.scale.set(0.9, 1.08, 0.7);
+      backShell.userData.basePos = backShell.position.clone();
+      backShell.userData.splitDir = new THREE.Vector3(0, 0, -1);
+      specimenGroup.add(backShell);
+      outerParts.push(backShell);
+
+      const parts = Array.isArray(data.parts) ? data.parts : [];
+      parts.forEach((p, idx) => {
+        const mesh = new THREE.Mesh(makeGeo(p.shape), makeMat(p.color || data.innerColor || '#2563eb', isPlant));
+        const pos = Array.isArray(p.pos) ? p.pos : [0, 0, 0];
+        const sc = Array.isArray(p.scale) ? p.scale : [0.35, 0.35, 0.35];
+        mesh.position.set(Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0);
+        mesh.scale.set(Number(sc[0]) || 0.35, Number(sc[1]) || 0.35, Number(sc[2]) || 0.35);
+        mesh.userData.basePos = mesh.position.clone();
+        specimenGroup.add(mesh);
+
+        const isInternal = p.isInternal !== false;
+        if (isInternal) innerParts.push(mesh);
+        else outerParts.push(mesh);
+
+        const pin = document.createElement('div');
+        pin.className = 'hotspot-pin' + (isInternal ? ' internal' : '');
+        pin.textContent = p.name || `جزء ${idx + 1}`;
+        pin.onclick = () => {
+          anatomyInfo.innerHTML = `<strong>${pin.textContent}:</strong> ${p.detail || ''}`;
+        };
+        hotspotsLayer.appendChild(pin);
+        hotspotEntries.push({ el: pin, pos: mesh.position.clone(), isInternal });
+      });
+
+      applyState();
+    }
+
+    function applyState() {
+      outerParts.forEach((mesh, idx) => {
+        const sign = idx % 2 === 0 ? 1 : -1;
+        let dir = new THREE.Vector3(0, 0, sign);
+        if (axis === 'x') dir = new THREE.Vector3(sign, 0, 0);
+        if (axis === 'y') dir = new THREE.Vector3(0, sign, 0);
+
+        if (mode === 'external') {
+          mesh.material.opacity = 1;
+          mesh.position.copy(mesh.userData.basePos);
+        } else if (mode === 'xray') {
+          mesh.material.opacity = 0.22;
+          mesh.position.copy(mesh.userData.basePos);
+        } else {
+          mesh.material.opacity = depth > 0.88 ? 0.16 : Math.max(0.25, 1 - depth * 0.7);
+          mesh.position.copy(mesh.userData.basePos).addScaledVector(dir, depth * 1.1);
+        }
+      });
+
+      innerParts.forEach((mesh) => {
+        mesh.material.opacity = 1;
+        const spread = mode === 'external' ? 0 : depth * 0.22;
+        mesh.position.set(
+          mesh.userData.basePos.x * (1 + spread),
+          mesh.userData.basePos.y * (1 + spread * 0.5),
+          mesh.userData.basePos.z * (1 + spread)
+        );
+      });
+    }
+
+    function updatePins() {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      hotspotEntries.forEach(({ el, pos, isInternal }) => {
+        if (!pinsVisible || (isInternal && mode === 'external' && depth < 0.2)) {
+          el.style.display = 'none';
+          return;
+        }
+        const p = pos.clone();
+        if (mode === 'dissect' && isInternal) p.multiplyScalar(1 + depth * 0.15);
+        p.project(camera);
+        const ok = p.z < 1;
+        el.style.display = ok ? 'block' : 'none';
+        if (ok) {
+          el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-p.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    window.generateAnatomy = async () => {
+      const name = queryInput.value.trim();
       if (!name) {
-        statusBox.textContent = 'يرجى كتابة اسم العضو أو الشيء أولاً.';
+        statusLine.textContent = 'اكتب اسم العضو أو الشيء أولاً.';
         return;
       }
 
       genBtn.disabled = true;
-      statusBox.textContent = `جاري إرسال طلب التوليد بالذكاء الاصطناعي لـ «${name}»...`;
+      statusLine.textContent = `جاري توليد البنية التشريحية لـ «${name}» عبر Gemini API...`;
 
       try {
-        const startRes = await fetch('/api/generate', {
+        const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'start', prompt: name })
+          body: JSON.stringify({ prompt: name })
         });
-        const startData = await startRes.json();
-        if (!startRes.ok) {
-          throw new Error(startData.error || 'تعذر بدء التوليد (تأكد من نشر المشروع على Vercel وضبط MESHY_API_KEY)');
+        const data = await res.json();
+        if (!res.ok || !data.anatomy) {
+          throw new Error(data.error || 'تعذر التوليد (تأكد من رفع المشروع على Vercel وضبط GEMINI_API_KEY)');
         }
 
-        const taskId = startData.taskId;
-        let modelUrl = null;
-
-        for (let i = 1; i <= 50; i++) {
-          statusBox.textContent = `الذكاء الاصطناعي يولّد «${name}»... (${i}/50)`;
-          await new Promise((r) => setTimeout(r, 3000));
-
-          const stRes = await fetch('/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'status', taskId })
-          });
-          const stData = await stRes.json();
-          if (!stRes.ok) throw new Error(stData.error || 'خطأ أثناء متابعة التوليد');
-
-          if (stData.status === 'SUCCEEDED' && stData.modelUrl) {
-            modelUrl = stData.modelUrl;
-            break;
-          }
-          if (stData.status === 'FAILED') {
-            throw new Error('فشل توليد المجسم من خدمة الذكاء الاصطناعي');
-          }
-        }
-
-        if (!modelUrl) throw new Error('انتهى وقت الانتظار قبل اكتمال المجسم');
-
-        const entry = { id: Date.now(), name, url: modelUrl };
-        items.unshift(entry);
-        renderHistory();
-        selectEntry(entry);
-        promptInput.value = '';
+        buildFromAnatomy(data.anatomy);
+        statusLine.textContent = `تم توليد وعرض «${currentTitle}» — حرّكه وشرّحه كما تريد.`;
+        queryInput.value = '';
       } catch (err) {
-        statusBox.textContent = `تنبيه: ${err.message}`;
+        statusLine.textContent = `تنبيه: ${err.message}`;
       } finally {
         genBtn.disabled = false;
       }
-    }
+    };
 
-    function renderHistory() {
-      historyList.innerHTML = '';
-      items.forEach((it) => {
-        const div = document.createElement('div');
-        div.className = 'history-item' + (current && current.id === it.id ? ' active' : '');
-        div.innerHTML = `<span>${it.name}</span><span>📍 عرض</span>`;
-        div.onclick = () => selectEntry(it);
-        historyList.appendChild(div);
-      });
-    }
+    window.setMode = (m) => {
+      mode = m;
+      document.getElementById('modeExternalBtn').classList.toggle('active-mode', m === 'external');
+      document.getElementById('modeDissectBtn').classList.toggle('active-mode', m === 'dissect');
+      document.getElementById('modeXrayBtn').classList.toggle('active-mode', m === 'xray');
+      applyState();
+    };
 
-    function clearHistory() {
-      items = [];
-      current = null;
-      hotspot.style.display = 'none';
-      pinBtn.disabled = true;
-      resetBtn.disabled = true;
-      dlBtn.disabled = true;
-      renderHistory();
-      statusBox.textContent = 'تم مسح القائمة.';
-    }
+    window.setAxis = (a) => {
+      axis = a;
+      document.getElementById('axisZBtn').classList.toggle('active-mode', a === 'z');
+      document.getElementById('axisXBtn').classList.toggle('active-mode', a === 'x');
+      document.getElementById('axisYBtn').classList.toggle('active-mode', a === 'y');
+      if (mode === 'external') window.setMode('dissect');
+      else applyState();
+    };
 
-    function selectEntry(it) {
-      current = it;
-      pinBtn.disabled = false;
-      resetBtn.disabled = false;
-      dlBtn.disabled = false;
-      hotspot.style.display = 'none';
-      renderHistory();
-      statusBox.textContent = `جاري تحميل المجسم «${it.name}»...`;
-      viewer.src = it.url;
-    }
-
-    window.setViewMode = (mode) => {
-      document.getElementById('mNormal').classList.toggle('active-mode', mode === 'normal');
-      document.getElementById('mDeep').classList.toggle('active-mode', mode === 'deep');
-      document.getElementById('mBright').classList.toggle('active-mode', mode === 'bright');
-
-      if (mode === 'bright') {
-        viewer.exposure = '1.55';
-        viewer.shadowIntensity = '0.6';
-      } else if (mode === 'deep') {
-        viewer.exposure = '1.25';
-        viewer.shadowIntensity = '1.3';
-        zoomSlider.value = '60';
-        onZoomChange('60');
-      } else {
-        viewer.exposure = '1.2';
-        viewer.shadowIntensity = '1.2';
-        zoomSlider.value = '100';
-        onZoomChange('100');
+    window.onDepthChange = (val) => {
+      depth = Number(val) / 100;
+      depthValue.textContent = `${val}%`;
+      if (mode === 'external' && depth > 0.1) {
+        window.setMode('dissect');
+        return;
       }
+      applyState();
     };
 
-    window.onZoomChange = (val) => {
-      zoomLabel.textContent = `${val}%`;
-      if (!baseRadius) return;
-      const orbit = viewer.getCameraOrbit();
-      const factor = 100 / Number(val);
-      viewer.cameraOrbit = `${orbit.theta}rad ${orbit.phi}rad ${baseRadius * factor}m`;
+    window.togglePins = () => {
+      pinsVisible = !pinsVisible;
+      togglePinsBtn.textContent = pinsVisible ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
+      updatePins();
     };
 
-    window.togglePin = () => {
-      if (!current) return;
-      pinVisible = !pinVisible;
-      hotspot.style.display = pinVisible ? 'block' : 'none';
-      pinBtn.textContent = pinVisible ? 'إخفاء المؤشر' : 'إظهار المؤشر';
-    };
-
-    window.resetCam = () => {
-      viewer.cameraOrbit = 'auto auto auto';
-      viewer.fieldOfView = 'auto';
-      zoomSlider.value = '100';
-      zoomLabel.textContent = '100%';
+    window.resetView = () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0.25, 0.4, 3.3);
+      controls.update();
     };
 
     window.toggleSidebar = () => {
@@ -432,23 +552,57 @@
       document.getElementById('collapseBtn').textContent = sb.classList.contains('collapsed') ? 'توسيع' : 'تصغير';
     };
 
-    window.downloadGlb = async () => {
-      if (!current || !current.url) return;
-      try {
-        const res = await fetch(current.url);
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safe = current.name.replace(/[^\w\u0600-\u06FF-]+/g, '_');
-        a.href = url;
-        a.download = `${safe || 'model_3d'}.glb`;
-        a.click();
-        URL.revokeObjectURL(url);
-        statusBox.textContent = `تم تحميل ${safe}.glb`;
-      } catch (e) {
-        statusBox.textContent = `تعذر التحميل المباشر: ${current.url}`;
-      }
+    window.exportGlb = () => {
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        specimenGroup,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safe = currentTitle.replace(/[^\w\u0600-\u06FF-]+/g, '_');
+          a.href = url;
+          a.download = `${safe || 'anatomy_3d'}.glb`;
+          a.click();
+          URL.revokeObjectURL(url);
+          statusLine.textContent = `تم تحميل ${safe}.glb`;
+        },
+        () => {
+          statusLine.textContent = 'تعذر تصدير ملف GLB.';
+        },
+        { binary: true }
+      );
     };
+
+    window.addEventListener('resize', () => {
+      if (!host.clientWidth || !host.clientHeight) return;
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    });
+
+    // نموذج أولي فوري حتى يظهر المشهد مباشرة قبل أول طلب
+    buildFromAnatomy({
+      title: 'القلب البشري (تشريح 3D)',
+      subtitle: 'أذينان + بطينان + الأوعية الرئيسية',
+      summary: 'اكتب اسم أي عضو أو نبات أو كائن واضغط «توليد» ليولّده Gemini API.',
+      category: 'heart',
+      outerColor: '#9f1d27',
+      innerColor: '#2563eb',
+      parts: [
+        { name: 'الأذين الأيمن', isInternal: true, color: '#2563eb', shape: 'sphere', pos: [-0.32, 0.3, 0.12], scale: [0.3, 0.3, 0.3], detail: 'يستقبل الدم غير المؤكسج.' },
+        { name: 'الأذين الأيسر', isInternal: true, color: '#e11d48', shape: 'sphere', pos: [0.32, 0.3, 0.12], scale: [0.3, 0.3, 0.3], detail: 'يستقبل الدم المؤكسج.' },
+        { name: 'البطين الأيسر', isInternal: true, color: '#be123c', shape: 'cone', pos: [0.25, -0.25, 0.14], scale: [0.42, 0.7, 0.42], detail: 'يضخ الدم المؤكسج للجسم.' }
+      ]
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      updatePins();
+      renderer.render(scene, camera);
+    }
+    animate();
   </script>
 </body>
 </html>
