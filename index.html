@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام الغياب والحضور المدرسي</title>
+  <title>نظام الغياب والحضور المدرسي المتكامل</title>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script type="module">
+    import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+    window.pdfjsLib = pdfjsLib;
+  </script>
   <style>
     :root {
       --navy-dark: #071e46;
@@ -16,11 +22,8 @@
       --text-main: #0f172a;
       --text-muted: #64748b;
       --green: #16a34a;
-      --green-soft: #dcfce7;
       --red: #dc2626;
-      --red-soft: #fee2e2;
-      --purple-soft: #ede9fe;
-      --blue-soft: #dbeafe;
+      --amber: #d97706;
     }
 
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
@@ -33,7 +36,6 @@
       flex-direction: column;
     }
 
-    /* الشريط العلوي */
     .top-banner {
       background: linear-gradient(90deg, #071e46 0%, #16499a 45%, #679be0 82%, #b8d3f5 100%);
       color: #fff;
@@ -68,10 +70,7 @@
       font-weight: 900;
       font-size: 1.05rem;
     }
-    .school-center {
-      text-align: center;
-      flex: 1;
-    }
+    .school-center { text-align: center; flex: 1; }
     .school-center h1 {
       margin: 0;
       font-size: 1.55rem;
@@ -114,23 +113,9 @@
       cursor: pointer;
     }
 
-    /* التخطيط الرئيسي: محتوى باليسار وقائمة باليمين */
-    .layout-body {
-      display: flex;
-      flex: 1;
-      min-height: calc(100vh - 84px);
-    }
+    .layout-body { display: flex; flex: 1; min-height: calc(100vh - 84px); }
+    .main-content { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-    .main-content {
-      flex: 1;
-      padding: 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    /* القائمة الجانبية اليمنى */
     .sidebar {
       width: 245px;
       background: linear-gradient(180deg, #071e46 0%, #0a285c 65%, #071b3d 100%);
@@ -142,11 +127,7 @@
       flex-shrink: 0;
       box-shadow: -3px 0 14px rgba(7, 30, 70, 0.14);
     }
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
     .nav-item {
       display: flex;
       align-items: center;
@@ -161,7 +142,6 @@
       font-size: 0.94rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
     .nav-item:hover { background: rgba(255, 255, 255, 0.1); }
     .nav-item.active {
@@ -169,23 +149,6 @@
       color: #fff;
       box-shadow: 0 4px 12px rgba(11, 94, 215, 0.45);
     }
-
-    .logout-btn {
-      margin-top: 16px;
-      width: 100%;
-      background: rgba(185, 28, 28, 0.25);
-      color: #fecaca;
-      border: 1px solid #ef4444;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .logout-btn:hover { background: #dc2626; color: #fff; }
 
     .sidebar-quote {
       text-align: center;
@@ -197,16 +160,10 @@
     .sidebar-quote .q-line2 { font-size: 1.35rem; font-weight: 900; color: #facc15; margin-top: 2px; }
     .sidebar-quote .q-book { font-size: 2rem; margin-top: 6px; }
 
-    /* الصفحات الداخلية */
     .page-view { display: none; flex-direction: column; gap: 16px; }
     .page-view.active { display: flex; }
 
-    /* صف البطاقات الإحصائية الأربع */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .kpi-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -243,12 +200,7 @@
     .c-red .kpi-icon { background: #ef4444; }
     .c-blue .kpi-icon { background: #0c3272; }
 
-    /* الصف الأوسط: مخطط الأسبوع + العمليات السريعة + اختر الصف والشعبة */
-    .middle-grid {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr 0.95fr;
-      gap: 14px;
-    }
+    .middle-grid { display: grid; grid-template-columns: 1.25fr 1fr 0.95fr; gap: 14px; }
     .panel-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -259,17 +211,8 @@
       flex-direction: column;
       gap: 12px;
     }
-    .panel-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 800;
-      color: #071e46;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .panel-title { margin: 0; font-size: 1rem; font-weight: 800; color: #071e46; display: flex; align-items: center; gap: 8px; }
 
-    /* مخطط الأعمدة الأسبوعي */
     .chart-box {
       display: flex;
       align-items: flex-end;
@@ -279,44 +222,19 @@
       padding: 24px 8px 6px;
       border-bottom: 1.5px solid #cbd5e1;
       border-right: 1.5px solid #cbd5e1;
-      position: relative;
     }
-    .bar-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      height: 100%;
-      justify-content: flex-end;
-    }
-    .bar-pct {
-      font-size: 0.76rem;
-      font-weight: 800;
-      color: #0c3272;
-      margin-bottom: 4px;
-    }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar-pct { font-size: 0.76rem; font-weight: 800; color: #0c3272; margin-bottom: 4px; }
     .bar-fill {
       width: 72%;
       max-width: 34px;
       border-radius: 6px 6px 0 0;
       background: linear-gradient(180deg, #38bdf8 0%, #0b5ed7 100%);
-      transition: height 0.25s ease;
-      min-height: 6px;
+      min-height: 4px;
     }
-    .bar-day {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #334155;
-      margin-top: 6px;
-    }
+    .bar-day { font-size: 0.76rem; font-weight: 700; color: #334155; margin-top: 6px; }
 
-    /* العمليات السريعة */
-    .quick-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      flex: 1;
-    }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
     .quick-btn {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -329,20 +247,16 @@
       font-weight: 800;
       font-size: 0.88rem;
       cursor: pointer;
-      color: #0f172a;
-      transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
-    .quick-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,23,42,0.08); }
     .q-green { background: #dcfce7; border-color: #86efac; color: #14532d; }
     .q-blue { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
     .q-purple { background: #ede9fe; border-color: #c4b5fd; color: #4c1d95; }
     .q-amber { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
     .q-ico { font-size: 1.4rem; }
 
-    /* اختر الصف والشعبة */
     select, input[type="text"], input[type="date"], textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 9px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
@@ -350,86 +264,23 @@
       font-size: 0.92rem;
       font-weight: 600;
     }
-    select:focus, input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--blue-btn);
-      background: #fff;
-    }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--blue-btn); background: #fff; }
 
-    .btn-primary {
-      background: var(--blue-btn);
-      color: #fff;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
+    .btn-primary { background: var(--blue-btn); color: #fff; border: none; padding: 9px 15px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
     .btn-primary:hover { background: var(--blue-btn-hover); }
-
-    .btn-success {
-      background: var(--green);
-      color: #fff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 9px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
+    .btn-success { background: var(--green); color: #fff; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
     .btn-success:hover { background: #15803d; }
+    .btn-warn { background: var(--amber); color: #fff; border: none; padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .btn-danger { background: var(--red); color: #fff; border: none; padding: 6px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .btn-detail { background: #0b5ed7; color: #fff; border: none; padding: 5px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
 
-    .btn-danger {
-      background: var(--red);
-      color: #fff;
-      border: none;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    .btn-detail {
-      background: #0b5ed7;
-      color: #fff;
-      border: none;
-      padding: 5px 12px;
-      border-radius: 7px;
-      font-weight: 700;
-      font-size: 0.8rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .btn-detail:hover { background: #0849aa; }
-
-    /* جدول أحدث سجلات الغياب */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th {
-      background: #0c3272;
-      color: #fff;
-      padding: 10px 12px;
-      text-align: center;
-      font-weight: 800;
-    }
-    td {
-      padding: 10px 12px;
-      text-align: center;
-      border-bottom: 1px solid #e2e8f0;
-      font-weight: 600;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { background: #0c3272; color: #fff; padding: 10px 10px; text-align: center; font-weight: 800; }
+    td { padding: 9px 10px; text-align: center; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
     tr:nth-child(even) td { background: #f8fafc; }
 
-    /* شبكة تسجيل الغياب (الافتراضي حضور والضغط يجعله غائباً) */
-    .roster-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-      gap: 10px;
-    }
+    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
     .roster-tile {
       background: #f0fdf4;
       border: 2px solid #22c55e;
@@ -443,49 +294,15 @@
       user-select: none;
     }
     .roster-tile .r-name { font-weight: 800; font-size: 0.92rem; color: #0f172a; }
-    .roster-tile .r-tag {
-      background: #16a34a;
-      color: #fff;
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-    .roster-tile.absent {
-      background: #fef2f2;
-      border-color: #ef4444;
-    }
-    .roster-tile.absent .r-tag {
-      background: #dc2626;
-    }
+    .roster-tile .r-tag { background: #16a34a; color: #fff; font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .roster-tile.absent { background: #fef2f2; border-color: #ef4444; }
+    .roster-tile.absent .r-tag { background: #dc2626; }
 
-    .info-strip {
-      background: #eff6ff;
-      border-right: 4px solid #0b5ed7;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: #1e3a8a;
-    }
-
-    .date-badge {
-      display: inline-block;
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fca5a5;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      margin: 2px;
-    }
-
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      align-items: end;
-    }
+    .info-strip { background: #eff6ff; border-right: 4px solid #0b5ed7; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; color: #1e3a8a; }
+    .date-badge { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; margin: 2px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; align-items: end; }
+    .import-box { background: #f8fafc; border: 1.5px dashed #93c5fd; border-radius: 12px; padding: 14px; }
+    .row-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 
     @media (max-width: 1024px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
@@ -495,14 +312,7 @@
       .mobile-nav-toggle { display: inline-block; }
       .school-center h1 { font-size: 1.15rem; }
       .school-emblem { width: 46px; height: 46px; }
-      .sidebar {
-        position: fixed;
-        top: 0;
-        right: -260px;
-        height: 100vh;
-        z-index: 30;
-        transition: right 0.22s ease;
-      }
+      .sidebar { position: fixed; top: 0; right: -260px; height: 100vh; z-index: 30; transition: right 0.22s ease; }
       .sidebar.open { right: 0; }
       .kpi-grid { grid-template-columns: 1fr; }
     }
@@ -516,7 +326,7 @@
         <div class="user-avatar">👤</div>
         <div>
           <div style="opacity:0.85; font-size:0.75rem;">مرحباً بك</div>
-          <div style="font-weight:800;">مدير النظام ▾</div>
+          <div style="font-weight:800;">مدير النظام</div>
         </div>
       </div>
     </div>
@@ -528,13 +338,13 @@
 
     <div class="school-emblem" title="شعار المدرسة">
       <span>🎓</span>
-      <span id="emblemCaption">التميز</span>
+      <span>التميز</span>
     </div>
   </header>
 
   <div class="layout-body">
     <main class="main-content">
-      <!-- 1. الصفحة الرئيسية (لوحة التحكم المطابقة للصورة) -->
+      <!-- 1. الصفحة الرئيسية -->
       <section id="homePage" class="page-view active">
         <div class="kpi-grid">
           <div class="kpi-card c-purple">
@@ -548,8 +358,8 @@
           <div class="kpi-card c-green">
             <div>
               <div class="kpi-label">الحضور اليومي</div>
-              <div class="kpi-val" id="kpiPresentPct">100%</div>
-              <div class="kpi-sub" style="color:#15803d;">↗</div>
+              <div class="kpi-val" id="kpiPresentPct">0%</div>
+              <div class="kpi-sub" id="kpiPresentCount">0 طالب</div>
             </div>
             <div class="kpi-icon">✓</div>
           </div>
@@ -558,16 +368,16 @@
             <div>
               <div class="kpi-label">الغياب اليومي</div>
               <div class="kpi-val" id="kpiAbsentPct">0%</div>
-              <div class="kpi-sub" style="color:#dc2626;">↗</div>
+              <div class="kpi-sub" id="kpiAbsentCount">0 غائب</div>
             </div>
             <div class="kpi-icon">✕</div>
           </div>
 
           <div class="kpi-card c-blue">
             <div>
-              <div class="kpi-label">الأقسام الدراسية</div>
-              <div class="kpi-val" id="kpiGradesCount">6 صفوف</div>
-              <div class="kpi-sub">(أ / ب / ج)</div>
+              <div class="kpi-label">الشعب النشطة</div>
+              <div class="kpi-val" id="kpiActiveClasses">0</div>
+              <div class="kpi-sub">من أصل 18 شعبة</div>
             </div>
             <div class="kpi-icon">🎓</div>
           </div>
@@ -575,7 +385,7 @@
 
         <div class="middle-grid">
           <div class="panel-card">
-            <h2 class="panel-title">📊 نسبة الحضور خلال الأسبوع</h2>
+            <h2 class="panel-title">📊 نسبة الحضور للأيام المسجلة</h2>
             <div class="chart-box" id="weeklyChart"></div>
           </div>
 
@@ -584,7 +394,7 @@
             <div class="quick-grid">
               <button class="quick-btn q-green" onclick="openPage('studentsPage')">
                 <span class="q-ico">➕</span>
-                <span>إضافة طالب جديد</span>
+                <span>إضافة / استيراد طلاب</span>
               </button>
               <button class="quick-btn q-blue" onclick="openPage('attendancePage')">
                 <span class="q-ico">📅</span>
@@ -592,11 +402,11 @@
               </button>
               <button class="quick-btn q-purple" onclick="openPage('reportsPage')">
                 <span class="q-ico">📄</span>
-                <span>عرض التقارير</span>
+                <span>عرض التقارير والبحث</span>
               </button>
               <button class="quick-btn q-amber" onclick="openPage('studentsPage')">
-                <span class="q-ico">ⓘ</span>
-                <span>عرض بيانات الطلاب</span>
+                <span class="q-ico">🔄</span>
+                <span>تعديل ونقل الطلاب</span>
               </button>
             </div>
           </div>
@@ -656,7 +466,7 @@
               <input type="date" id="attDate" onchange="loadRosterEditor()" />
             </div>
             <div>
-              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">سبب الغياب (اختياري)</label>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">سبب الغياب</label>
               <select id="attReason">
                 <option value="مرض">مرض</option>
                 <option value="مراجعة طبية">مراجعة طبية</option>
@@ -675,40 +485,51 @@
         </div>
       </section>
 
-      <!-- 3. صفحة إدارة الطلاب والصفوف والشعب -->
+      <!-- 3. صفحة إدارة الطلاب واستيراد Word / PDF -->
       <section id="studentsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">👥 إدارة قوائم الطلاب حسب الصف والشعبة</h2>
+          <h2 class="panel-title">👥 إدارة قوائم الطلاب (استيراد Word / PDF — إضافة — تعديل — نقل — حذف)</h2>
+
           <div class="form-grid-3">
             <div>
-              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الصف</label>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الصف المستهدف</label>
               <select id="mngGrade" onchange="renderClassRosterTable()"></select>
             </div>
             <div>
-              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الشعبة</label>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الشعبة المستهدفة</label>
               <select id="mngSection" onchange="renderClassRosterTable()"></select>
             </div>
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">إضافة طالب واحد</label>
               <div style="display:flex; gap:6px;">
-                <input type="text" id="singleNameInput" placeholder="اسم الطالب..." onkeydown="if(event.key==='Enter') addOneStudent()" />
+                <input type="text" id="singleNameInput" placeholder="اسم الطالب الكامل..." onkeydown="if(event.key==='Enter') addOneStudent()" />
                 <button class="btn-primary" onclick="addOneStudent()">إضافة</button>
               </div>
             </div>
           </div>
 
-          <div>
-            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">
-              أو ألصق قائمة الطلاب دفعة واحدة (اسم في كل سطر) ليُحفظ في الصف والشعبة المختارين
+          <div class="import-box">
+            <label style="display:block; font-size:0.86rem; font-weight:800; color:#0c3272; margin-bottom:6px;">
+              📄 استيراد أسماء الطلاب من ملف Word (.docx) أو PDF (.pdf) وإضافتها للصف والشعبة المحددين:
             </label>
-            <textarea id="bulkNamesInput" rows="5" placeholder="أحمد محمد علي&#10;محمد خالد عبدالله&#10;علي حسين محمود"></textarea>
-            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة في هذه الشعبة</button>
-              <button class="btn-danger" onclick="clearCurrentRoster()">مسح طلاب هذه الشعبة</button>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input type="file" id="docFileInput" accept=".docx,.pdf" onchange="handleRosterFileImport(event)" />
+              <span style="font-size:0.8rem; color:#475569;">يستخرج الأسماء تلقائياً ويتجاهل الأرقام والترويسات الفارغة.</span>
             </div>
           </div>
 
-          <div class="info-strip" id="mngFeedback">يُحفظ كل صف وشعبة بشكل مستقل داخل جهازك.</div>
+          <div>
+            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">
+              أو ألصق قائمة أسماء يدوياً (كل اسم في سطر)
+            </label>
+            <textarea id="bulkNamesInput" rows="4" placeholder="أحمد محمد علي&#10;محمد خالد عبدالله&#10;علي حسين محمود"></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة في هذه الشعبة</button>
+              <button class="btn-danger" onclick="clearCurrentRoster()">🗑️ حذف جميع طلاب هذه الشعبة</button>
+            </div>
+          </div>
+
+          <div class="info-strip" id="mngFeedback">اختر الصف والشعبة لإدارة الطلاب.</div>
 
           <div class="table-wrap">
             <table>
@@ -716,7 +537,8 @@
                 <tr>
                   <th>م</th>
                   <th>اسم الطالب</th>
-                  <th>إجراء</th>
+                  <th>الصف والشعبة</th>
+                  <th>تعديل / نقل / حذف</th>
                 </tr>
               </thead>
               <tbody id="classRosterBody"></tbody>
@@ -725,18 +547,22 @@
         </div>
       </section>
 
-      <!-- 4. صفحة بحث الطالب والتقارير -->
+      <!-- 4. صفحة البحث والتقارير والنسخ الاحتياطي -->
       <section id="reportsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">📑 البحث في سجل الغياب والتقارير</h2>
+          <h2 class="panel-title">📑 بحث سجل الطالب والتقارير</h2>
           <div class="form-grid-3">
             <div style="grid-column: span 2;">
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">ابحث باسم الطالب</label>
-              <input type="text" id="studentSearchBox" placeholder="اكتب اسم الطالب لعرض إجمالي أيام غيابه وتواريخها..." oninput="renderStudentSearch()" />
+              <input type="text" id="studentSearchBox" placeholder="اكتب اسم الطالب لعرض مجموع غيابه وتواريخه..." oninput="renderStudentSearch()" />
             </div>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn-primary" onclick="exportCsvFile()">تصدير CSV</button>
-              <button class="btn-success" onclick="exportJsonBackup()">نسخة احتياطية</button>
+              <button class="btn-success" onclick="exportJsonBackup()">نسخة JSON</button>
+              <label class="btn-detail" style="cursor:pointer; display:inline-flex; align-items:center;">
+                استعادة JSON
+                <input type="file" accept=".json" style="display:none" onchange="restoreJsonBackup(event)" />
+              </label>
             </div>
           </div>
 
@@ -757,10 +583,10 @@
         </div>
       </section>
 
-      <!-- 5. صفحة الإعدادات والمعلومات الدراسية -->
+      <!-- 5. صفحة الإعدادات -->
       <section id="settingsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">⚙️ إعدادات المدرسة والنظام</h2>
+          <h2 class="panel-title">⚙️ إعدادات المدرسة</h2>
           <div class="form-grid-3">
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">اسم المدرسة</label>
@@ -774,31 +600,19 @@
               <button class="btn-primary" onclick="saveSchoolSettings()">حفظ الإعدادات</button>
             </div>
           </div>
-          <div style="margin-top:8px;">
-            <label class="btn-detail" style="cursor:pointer;">
-              📥 استعادة نسخة احتياطية (JSON)
-              <input type="file" accept=".json" style="display:none" onchange="restoreJsonBackup(event)" />
-            </label>
-          </div>
         </div>
       </section>
     </main>
 
-    <!-- القائمة الجانبية اليمنى -->
     <aside class="sidebar" id="rightSidebar">
       <div>
         <div class="nav-list">
           <button class="nav-item active" data-page="homePage" onclick="openPage('homePage', this)">🏠 الرئيسية</button>
           <button class="nav-item" data-page="studentsPage" onclick="openPage('studentsPage', this)">👥 إدارة الطلاب</button>
           <button class="nav-item" data-page="attendancePage" onclick="openPage('attendancePage', this)">📅 الغياب والحضور</button>
-          <button class="nav-item" data-page="settingsPage" onclick="openPage('settingsPage', this)">📖 المعلومات الدراسية</button>
           <button class="nav-item" data-page="reportsPage" onclick="openPage('reportsPage', this)">📊 التقارير والإحصائيات</button>
           <button class="nav-item" data-page="settingsPage" onclick="openPage('settingsPage', this)">⚙️ الإعدادات</button>
         </div>
-
-        <button class="logout-btn" onclick="alert('تم قفل الجلسة المحلية بنجاح. جميع بياناتك محفوظة على الجهاز.')">
-          ↪ تسجيل الخروج
-        </button>
       </div>
 
       <div class="sidebar-quote">
@@ -810,49 +624,41 @@
   </div>
 
   <script>
-    const DB_KEY = 'school_dashboard_attendance_v1';
+    const DB_KEY = 'school_attendance_real_v2';
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
-    const WEEK_DAYS = ['الأثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-    function defaultState() {
-      const today = new Date().toISOString().split('T')[0];
+    function initialData() {
       return {
         schoolName: 'ثانوية المتفوقين الثانية للبنين',
         schoolMotto: 'معاً نحو مستقبل أكثر تميّزاً',
-        students: {
-          'الأول|أ': ['أحمد محمد علي', 'مصطفى كريم جاسم', 'زيد طارق محمود'],
-          'الثاني|ب': ['محمد خالد عبدالله', 'عمر فراس أحمد'],
-          'الثالث|ج': ['علي حسين محمود', 'ليث سعدون هادي']
-        },
-        // records: { "2026-12-17|الأول|أ": [{ name: "أحمد محمد علي", reason: "مرض" }] }
-        records: {
-          [`${today}|الأول|أ`]: [{ name: 'أحمد محمد علي', reason: 'مرض' }],
-          [`${today}|الثاني|ب`]: [{ name: 'محمد خالد عبدالله', reason: 'مراجعة طبية' }],
-          [`${today}|الثالث|ج`]: [{ name: 'علي حسين محمود', reason: 'ظروف عائلية' }]
-        }
+        students: {},
+        records: {}
       };
     }
 
-    let state = loadState();
+    let state = loadData();
     let activeAbsentNames = new Set();
 
-    function loadState() {
+    function loadData() {
       try {
         const raw = localStorage.getItem(DB_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.students && parsed.records) return parsed;
+        }
       } catch (_) {}
-      return defaultState();
+      return initialData();
     }
 
-    function persist() {
+    function saveData() {
       localStorage.setItem(DB_KEY, JSON.stringify(state));
     }
 
     function clsKey(g, s) { return `${g}|${s}`; }
     function recKey(d, g, s) { return `${d}|${g}|${s}`; }
 
-    function populateDropdowns() {
+    function populateSelectors() {
       const gOpts = GRADES.map((g) => `<option value="${g}">${g}</option>`).join('');
       const sOpts = SECTIONS.map((s) => `<option value="${s}">${s}</option>`).join('');
       ['homeGradeSelect', 'attGrade', 'mngGrade'].forEach((id) => {
@@ -877,7 +683,7 @@
       document.querySelectorAll('.nav-item').forEach((b) => {
         b.classList.toggle('active', b.dataset.page === pageId);
       });
-      if (btnEl && btnEl.classList.contains('nav-item')) {
+      if (btnEl && btnEl.dataset.page) {
         document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
         btnEl.classList.add('active');
       }
@@ -890,67 +696,74 @@
     };
 
     window.goToSelectedClassAttendance = () => {
-      const g = document.getElementById('homeGradeSelect').value;
-      const s = document.getElementById('homeSectionSelect').value;
-      document.getElementById('attGrade').value = g;
-      document.getElementById('attSection').value = s;
+      document.getElementById('attGrade').value = document.getElementById('homeGradeSelect').value;
+      document.getElementById('attSection').value = document.getElementById('homeSectionSelect').value;
       openPage('attendancePage');
     };
-
-    function getAllStudentsCount() {
-      return Object.values(state.students).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
-    }
 
     function renderDashboard() {
       document.getElementById('bannerSchoolName').textContent = state.schoolName;
       document.getElementById('bannerSchoolMotto').textContent = state.schoolMotto;
 
-      const totalStudents = getAllStudentsCount();
+      const entries = Object.entries(state.students).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+      const totalStudents = entries.reduce((sum, [, arr]) => sum + arr.length, 0);
       const today = new Date().toISOString().split('T')[0];
 
-      let todayAbsents = 0;
-      const flatAbsences = [];
+      let todayAbsent = 0;
+      const allAbsRows = [];
+      const dayStats = {}; // date -> { absent: n }
 
       Object.entries(state.records).forEach(([rk, list]) => {
-        const [date, grade, section] = rk.split('|');
-        (list || []).forEach((item) => {
+        const [d, g, s] = rk.split('|');
+        const arr = Array.isArray(list) ? list : [];
+        if (!dayStats[d]) dayStats[d] = { absent: 0 };
+        dayStats[d].absent += arr.length;
+        if (d === today) todayAbsent += arr.length;
+
+        arr.forEach((item) => {
           const name = typeof item === 'string' ? item : item.name;
           const reason = typeof item === 'string' ? 'غياب' : (item.reason || 'غياب');
-          if (date === today) todayAbsents++;
-          flatAbsences.push({ date, grade, section, name, reason });
+          allAbsRows.push({ date: d, grade: g, section: s, name, reason });
         });
       });
 
-      const absentPct = totalStudents > 0 ? ((todayAbsents / totalStudents) * 100).toFixed(1) : '0';
-      const presentPct = totalStudents > 0 ? Math.max(0, 100 - Number(absentPct)).toFixed(1) : '100';
+      const todayPresent = Math.max(0, totalStudents - todayAbsent);
+      const absentPct = totalStudents > 0 ? ((todayAbsent / totalStudents) * 100).toFixed(1) : '0';
+      const presentPct = totalStudents > 0 ? ((todayPresent / totalStudents) * 100).toFixed(1) : '0';
 
       document.getElementById('kpiTotalStudents').textContent = totalStudents;
       document.getElementById('kpiPresentPct').textContent = `${presentPct}%`;
+      document.getElementById('kpiPresentCount').textContent = `${todayPresent} حاضر اليوم`;
       document.getElementById('kpiAbsentPct').textContent = `${absentPct}%`;
-      document.getElementById('kpiGradesCount').textContent = `${GRADES.length} صفوف`;
+      document.getElementById('kpiAbsentCount').textContent = `${todayAbsent} غائب اليوم`;
+      document.getElementById('kpiActiveClasses').textContent = entries.length;
 
-      // مخطط الأعمدة الأسبوعي
-      const basePcts = [95, 93, 96, 94, 92, Number(presentPct) || 97];
+      // مخطط حقيقي للأيام المسجلة فعلياً
+      const datesSorted = Object.keys(dayStats).sort().slice(-6);
       const chart = document.getElementById('weeklyChart');
-      chart.innerHTML = WEEK_DAYS.map((day, i) => {
-        const val = Math.min(100, Math.max(0, basePcts[i]));
-        return `
-          <div class="bar-col">
-            <span class="bar-pct">${val}%</span>
-            <div class="bar-fill" style="height:${Math.max(8, val * 1.15)}px;"></div>
-            <span class="bar-day">${day}</span>
-          </div>
-        `;
-      }).join('');
-
-      // جدول أحدث سجلات الغياب
-      flatAbsences.sort((a, b) => b.date.localeCompare(a.date));
-      const tbody = document.getElementById('recentAbsencesBody');
-      const topRows = flatAbsences.slice(0, 8);
-      if (topRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">لا توجد سجلات غياب مسجلة بعد.</td></tr>';
+      if (datesSorted.length === 0 || totalStudents === 0) {
+        chart.innerHTML = '<div style="width:100%; text-align:center; color:#64748b; align-self:center; font-size:0.88rem;">ستظهر نسب الحضور الفعلية هنا فور إضافة الطلاب وتسجيل الغياب.</div>';
       } else {
-        tbody.innerHTML = topRows.map((r, idx) => `
+        chart.innerHTML = datesSorted.map((d) => {
+          const absN = dayStats[d].absent;
+          const presPct = Math.max(0, Math.min(100, Math.round(((totalStudents - absN) / totalStudents) * 100)));
+          return `
+            <div class="bar-col">
+              <span class="bar-pct">${presPct}%</span>
+              <div class="bar-fill" style="height:${Math.max(6, presPct * 1.15)}px;"></div>
+              <span class="bar-day">${d.slice(5)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // جدول أحدث سجلات الغياب الحقيقية
+      allAbsRows.sort((a, b) => b.date.localeCompare(a.date));
+      const tbody = document.getElementById('recentAbsencesBody');
+      if (!allAbsRows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">لا توجد سجلات غياب مسجلة حالياً.</td></tr>';
+      } else {
+        tbody.innerHTML = allAbsRows.slice(0, 10).map((r, idx) => `
           <tr>
             <td>${idx + 1}</td>
             <td>${r.name}</td>
@@ -958,14 +771,14 @@
             <td>${r.section}</td>
             <td>${r.date}</td>
             <td>${r.reason}</td>
-            <td><button class="btn-detail" onclick="inspectStudent('${r.name.replace(/'/g, "\\'")}')">👁 تفاصيل</button></td>
+            <td><button class="btn-detail" onclick="jumpToStudentReport('${r.name.replace(/'/g, "\\'")}')">👁 تفاصيل</button></td>
           </tr>
         `).join('');
       }
     }
 
-    window.inspectStudent = (studentName) => {
-      document.getElementById('studentSearchBox').value = studentName;
+    window.jumpToStudentReport = (name) => {
+      document.getElementById('studentSearchBox').value = name;
       openPage('reportsPage');
     };
 
@@ -975,24 +788,23 @@
       const d = document.getElementById('attDate').value;
       const roster = state.students[clsKey(g, s)] || [];
       const saved = state.records[recKey(d, g, s)] || [];
-
       activeAbsentNames = new Set(saved.map((x) => (typeof x === 'string' ? x : x.name)));
       drawRosterTiles(roster);
     };
 
     function drawRosterTiles(roster) {
-      const container = document.getElementById('rosterContainer');
+      const host = document.getElementById('rosterContainer');
       const absCount = roster.filter((n) => activeAbsentNames.has(n)).length;
       const presCount = roster.length - absCount;
       document.getElementById('attSummaryStrip').textContent =
         `الإجمالي: ${roster.length} | الحضور (تلقائي): ${presCount} | الغياب المحدد: ${absCount}`;
 
-      if (roster.length === 0) {
-        container.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طلاب في هذا الصف والشعبة بعد. أضفهم من تبويب «إدارة الطلاب».</div>';
+      if (!roster.length) {
+        host.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طلاب في هذا الصف والشعبة. أضفهم أو استوردهم من تبويب «إدارة الطلاب».</div>';
         return;
       }
 
-      container.innerHTML = '';
+      host.innerHTML = '';
       roster.forEach((name, idx) => {
         const isAbs = activeAbsentNames.has(name);
         const tile = document.createElement('div');
@@ -1006,7 +818,7 @@
           else activeAbsentNames.add(name);
           drawRosterTiles(roster);
         };
-        container.appendChild(tile);
+        host.appendChild(tile);
       });
     }
 
@@ -1019,29 +831,25 @@
 
       const list = Array.from(activeAbsentNames).map((name) => ({ name, reason }));
       state.records[recKey(d, g, s)] = list;
-      persist();
+      saveData();
       document.getElementById('attSummaryStrip').textContent =
-        `تم حفظ غياب الصف ${g} - شعبة (${s}) بتاريخ ${d} — عدد الغائبين: ${list.length}، وباقي الطلاب حضور.`;
+        `تم حفظ غياب الصف ${g} - شعبة (${s}) بتاريخ ${d} — الغائبون: ${list.length}، وباقي الطلاب حضور.`;
     };
 
-    window.renderClassRosterTable = () => {
-      const g = document.getElementById('mngGrade').value;
-      const s = document.getElementById('mngSection').value;
-      const roster = state.students[clsKey(g, s)] || [];
-      const tbody = document.getElementById('classRosterBody');
-
-      if (roster.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="color:#64748b;">لا يوجد طلاب مسجلون في هذه الشعبة.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = roster.map((name, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${name}</td>
-          <td><button class="btn-danger" onclick="deleteStudentFromClass(${idx})">حذف</button></td>
-        </tr>
-      `).join('');
-    };
+    function insertNamesIntoClass(grade, section, rawNames) {
+      const key = clsKey(grade, section);
+      state.students[key] = state.students[key] || [];
+      let added = 0;
+      rawNames.forEach((n) => {
+        const clean = n.replace(/^[\d\-\.\)\(]+[\s\-:]+/, '').trim();
+        if (clean.length >= 2 && !state.students[key].includes(clean)) {
+          state.students[key].push(clean);
+          added++;
+        }
+      });
+      if (added > 0) saveData();
+      return added;
+    }
 
     window.addOneStudent = () => {
       const inp = document.getElementById('singleNameInput');
@@ -1049,52 +857,181 @@
       if (!name) return;
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
-      const key = clsKey(g, s);
-      state.students[key] = state.students[key] || [];
-      if (!state.students[key].includes(name)) {
-        state.students[key].push(name);
-        persist();
-        document.getElementById('mngFeedback').textContent = `تمت إضافة «${name}» إلى الصف ${g} - شعبة (${s}).`;
-      }
+      const added = insertNamesIntoClass(g, s, [name]);
       inp.value = '';
+      document.getElementById('mngFeedback').textContent = added
+        ? `تمت إضافة «${name}» إلى الصف ${g} - شعبة (${s}).`
+        : `الطالب «${name}» مسجل مسبقاً في هذه الشعبة.`;
       renderClassRosterTable();
     };
 
     window.addBulkRoster = () => {
-      const lines = document.getElementById('bulkNamesInput').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-      if (!lines.length) return;
+      const g = document.getElementById('mngGrade').value;
+      const s = document.getElementById('mngSection').value;
+      const lines = document.getElementById('bulkNamesInput').value.split(/\r?\n/).filter((x) => x.trim());
+      const added = insertNamesIntoClass(g, s, lines);
+      document.getElementById('bulkNamesInput').value = '';
+      document.getElementById('mngFeedback').textContent = `تمت إضافة ${added} طالب/طالبة إلى الصف ${g} - شعبة (${s}).`;
+      renderClassRosterTable();
+    };
+
+    window.handleRosterFileImport = async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const g = document.getElementById('mngGrade').value;
+      const s = document.getElementById('mngSection').value;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      document.getElementById('mngFeedback').textContent = `جاري قراءة الملف «${file.name}»...`;
+
+      try {
+        let extractedText = '';
+        if (ext === 'docx') {
+          if (!window.mammoth) throw new Error('مكتبة قراءة ملفات Word غير متاحة حالياً (تأكد من الاتصال بالإنترنت).');
+          const buf = await file.arrayBuffer();
+          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          extractedText = res.value || '';
+        } else if (ext === 'pdf') {
+          if (!window.pdfjsLib) throw new Error('مكتبة قراءة ملفات PDF غير متاحة حالياً (تأكد من الاتصال بالإنترنت).');
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          const pages = [];
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            pages.push(tc.items.map((it) => it.str).join(' '));
+          }
+          extractedText = pages.join('\n');
+        } else {
+          throw new Error('يرجى اختيار ملف بصيغة .docx أو .pdf');
+        }
+
+        const lines = extractedText
+          .split(/\r?\n/)
+          .flatMap((line) => line.split(/\s{2,}|\t|،|;/))
+          .map((x) => x.trim())
+          .filter((x) => x.length >= 2);
+
+        const added = insertNamesIntoClass(g, s, lines);
+        document.getElementById('mngFeedback').textContent =
+          `تم استيراد ${added} اسم/أسماء من الملف «${file.name}» وحفظها في الصف ${g} - شعبة (${s}).`;
+        renderClassRosterTable();
+      } catch (err) {
+        document.getElementById('mngFeedback').textContent = `تنبيه: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    };
+
+    window.editStudentName = (idx) => {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
       const key = clsKey(g, s);
-      state.students[key] = state.students[key] || [];
-      let added = 0;
-      lines.forEach((n) => {
-        if (!state.students[key].includes(n)) {
-          state.students[key].push(n);
-          added++;
+      const currentName = state.students[key][idx];
+      const nextName = prompt('تعديل اسم الطالب:', currentName);
+      if (!nextName || !nextName.trim() || nextName.trim() === currentName) return;
+      const trimmed = nextName.trim();
+      state.students[key][idx] = trimmed;
+
+      // تحديث الاسم في سجلات الغياب السابقة لنفس الصف والشعبة
+      Object.entries(state.records).forEach(([rk, arr]) => {
+        const [, rg, rs] = rk.split('|');
+        if (rg === g && rs === s && Array.isArray(arr)) {
+          arr.forEach((item) => {
+            if (typeof item === 'string' && item === currentName) item = trimmed;
+            else if (item && item.name === currentName) item.name = trimmed;
+          });
         }
       });
-      persist();
-      document.getElementById('bulkNamesInput').value = '';
-      document.getElementById('mngFeedback').textContent = `تم حفظ ${added} طالب/طالبة في الصف ${g} - شعبة (${s}).`;
+
+      saveData();
+      renderClassRosterTable();
+    };
+
+    window.transferStudent = (idx) => {
+      const srcG = document.getElementById('mngGrade').value;
+      const srcS = document.getElementById('mngSection').value;
+      const srcKey = clsKey(srcG, srcS);
+      const studentName = state.students[srcKey][idx];
+
+      const targetG = prompt(`نقل «${studentName}» إلى أي صف؟ (${GRADES.join(' / ')})`, srcG);
+      if (!targetG || !GRADES.includes(targetG.trim())) return alert('اسم الصف غير صحيح.');
+      const targetS = prompt(`إلى أي شعبة؟ (${SECTIONS.join(' / ')})`, srcS);
+      if (!targetS || !SECTIONS.includes(targetS.trim())) return alert('اسم الشعبة غير صحيح.');
+
+      const dstG = targetG.trim();
+      const dstS = targetS.trim();
+      if (dstG === srcG && dstS === srcS) return;
+
+      const dstKey = clsKey(dstG, dstS);
+      state.students[dstKey] = state.students[dstKey] || [];
+      if (!state.students[dstKey].includes(studentName)) {
+        state.students[dstKey].push(studentName);
+      }
+      state.students[srcKey].splice(idx, 1);
+
+      // نقل سجلات الغياب للطالب إلى الصف والشعبة الجديدين
+      Object.entries(state.records).forEach(([rk, arr]) => {
+        const [d, rg, rs] = rk.split('|');
+        if (rg === srcG && rs === srcS && Array.isArray(arr)) {
+          const pos = arr.findIndex((item) => (typeof item === 'string' ? item : item.name) === studentName);
+          if (pos !== -1) {
+            const [movedRec] = arr.splice(pos, 1);
+            const dstRecKey = recKey(d, dstG, dstS);
+            state.records[dstRecKey] = state.records[dstRecKey] || [];
+            state.records[dstRecKey].push(movedRec);
+          }
+        }
+      });
+
+      saveData();
+      document.getElementById('mngFeedback').textContent = `تم نقل «${studentName}» إلى الصف ${dstG} - شعبة (${dstS}).`;
       renderClassRosterTable();
     };
 
     window.deleteStudentFromClass = (idx) => {
       const key = clsKey(document.getElementById('mngGrade').value, document.getElementById('mngSection').value);
       state.students[key].splice(idx, 1);
-      persist();
+      saveData();
       renderClassRosterTable();
     };
 
     window.clearCurrentRoster = () => {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
-      if (!confirm(`مسح قائمة الصف ${g} - شعبة (${s})؟`)) return;
+      if (!confirm(`هل أنت متأكد من حذف جميع طلاب الصف ${g} - شعبة (${s})؟`)) return;
       state.students[clsKey(g, s)] = [];
-      persist();
+      saveData();
+      document.getElementById('mngFeedback').textContent = `تم حذف جميع طلاب الصف ${g} - شعبة (${s}).`;
       renderClassRosterTable();
     };
+
+    function renderClassRosterTable() {
+      const g = document.getElementById('mngGrade').value;
+      const s = document.getElementById('mngSection').value;
+      const roster = state.students[clsKey(g, s)] || [];
+      const tbody = document.getElementById('classRosterBody');
+
+      if (!roster.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">لا يوجد طلاب في هذا الصف والشعبة حالياً.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = roster.map((name, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${name}</td>
+          <td>${g} (${s})</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-warn" onclick="editStudentName(${idx})">✏️ تعديل</button>
+              <button class="btn-detail" onclick="transferStudent(${idx})">↪ نقل</button>
+              <button class="btn-danger" onclick="deleteStudentFromClass(${idx})">حذف</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
 
     window.renderStudentSearch = () => {
       const q = document.getElementById('studentSearchBox').value.trim().toLowerCase();
@@ -1137,7 +1074,7 @@
     window.saveSchoolSettings = () => {
       state.schoolName = document.getElementById('cfgSchoolName').value.trim() || 'ثانوية المتفوقين الثانية للبنين';
       state.schoolMotto = document.getElementById('cfgSchoolMotto').value.trim() || 'معاً نحو مستقبل أكثر تميّزاً';
-      persist();
+      saveData();
       renderDashboard();
       alert('تم حفظ إعدادات المدرسة.');
     };
@@ -1180,10 +1117,10 @@
           const parsed = JSON.parse(reader.result);
           if (parsed && parsed.students && parsed.records) {
             state = parsed;
-            persist();
-            populateDropdowns();
+            saveData();
+            populateSelectors();
             renderDashboard();
-            alert('تمت استعادة البيانات بنجاح.');
+            alert('تمت استعادة النسخة الاحتياطية بنجاح.');
           }
         } catch (_) {
           alert('تعذر قراءة ملف النسخة الاحتياطية.');
@@ -1192,7 +1129,7 @@
       reader.readAsText(file);
     };
 
-    populateDropdowns();
+    populateSelectors();
     renderDashboard();
   </script>
 </body>
