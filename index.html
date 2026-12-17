@@ -3,13 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام الغياب والحضور المدرسي المتكامل</title>
-  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <script type="module">
-    import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
-    window.pdfjsLib = pdfjsLib;
-  </script>
+  <title>نظام الغياب المدرسي — أوفلاين + مزامنة Firebase تلقائية</title>
   <style>
     :root {
       --navy-dark: #071e46;
@@ -275,7 +269,6 @@
     .info-strip { background: #eff6ff; border-right: 4px solid #0b5ed7; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; color: #1e3a8a; }
     .date-badge { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; margin: 2px; }
     .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; align-items: end; }
-    .import-box { background: #f8fafc; border: 1.5px dashed #93c5fd; border-radius: 12px; padding: 14px; }
     .row-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 
     @media (max-width: 1024px) {
@@ -317,8 +310,11 @@
   </header>
 
   <div class="sync-bar">
-    <span id="dbSyncStatus">قاعدة البيانات: جارٍ الفحص...</span>
-    <button class="btn-detail" onclick="pullFromCloud(true)">🔄 مزامنة الآن من قاعدة البيانات</button>
+    <span id="dbSyncStatus">جارٍ فحص حالة الاتصال وقاعدة البيانات...</span>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-detail" onclick="syncNow(true)">🔄 مزامنة الآن مع Firebase</button>
+      <button class="btn-success" style="padding:5px 11px; font-size:0.8rem;" onclick="exportJsonBackup()">💾 نسخة احتياطية JSON</button>
+    </div>
   </div>
 
   <div class="layout-body">
@@ -373,7 +369,7 @@
             <div class="quick-grid">
               <button class="quick-btn q-green" onclick="openPage('studentsPage')">
                 <span class="q-ico">➕</span>
-                <span>إضافة / استيراد طلاب</span>
+                <span>إضافة طلاب</span>
               </button>
               <button class="quick-btn q-blue" onclick="openPage('attendancePage')">
                 <span class="q-ico">📅</span>
@@ -464,10 +460,10 @@
         </div>
       </section>
 
-      <!-- 3. إدارة الطلاب واستيراد Word / PDF -->
+      <!-- 3. إدارة الطلاب -->
       <section id="studentsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">👥 إدارة قوائم الطلاب (استيراد Word / PDF — إضافة — تعديل — نقل — حذف)</h2>
+          <h2 class="panel-title">👥 إدارة قوائم الطلاب (إضافة — لصق قائمة — تعديل — نقل — حذف)</h2>
 
           <div class="form-grid-3">
             <div>
@@ -487,18 +483,11 @@
             </div>
           </div>
 
-          <div class="import-box">
-            <label style="display:block; font-size:0.86rem; font-weight:800; color:#0c3272; margin-bottom:6px;">
-              📄 استيراد أسماء الطلاب من ملف Word (.docx) أو PDF (.pdf) وإضافتها للصف والشعبة المحددين:
-            </label>
-            <input type="file" id="docFileInput" accept=".docx,.pdf" onchange="handleRosterFileImport(event)" />
-          </div>
-
           <div>
-            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">أو ألصق قائمة أسماء يدوياً (كل اسم في سطر)</label>
+            <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">ألصق قائمة أسماء الطلاب (كل اسم في سطر)</label>
             <textarea id="bulkNamesInput" rows="4" placeholder="أحمد محمد علي&#10;محمد خالد عبدالله&#10;علي حسين محمود"></textarea>
             <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة في هذه الشعبة</button>
+              <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة</button>
               <button class="btn-danger" onclick="clearCurrentRoster()">🗑️ حذف جميع طلاب هذه الشعبة</button>
             </div>
           </div>
@@ -560,7 +549,7 @@
       <!-- 5. الإعدادات -->
       <section id="settingsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">⚙️ إعدادات المدرسة وقاعدة البيانات</h2>
+          <h2 class="panel-title">⚙️ إعدادات المدرسة وقاعدة بيانات Firebase</h2>
           <div class="form-grid-3">
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">اسم المدرسة</label>
@@ -576,7 +565,7 @@
             </div>
           </div>
           <div style="margin-top:10px;">
-            <button class="btn-primary" onclick="saveSchoolSettings()">حفظ الإعدادات وربط القاعدة</button>
+            <button class="btn-primary" onclick="saveSchoolSettings()">حفظ الإعدادات والمزامنة</button>
           </div>
         </div>
       </section>
@@ -603,8 +592,9 @@
 
   <script>
     const DEFAULT_FIREBASE_DB_URL = 'https://school-std-default-rtdb.firebaseio.com';
-    const DB_URL_KEY = 'school_firebase_db_url_v2';
-    const LOCAL_KEY = 'school_attendance_cloud_cache_v2';
+    const DB_URL_KEY = 'school_firebase_db_url_hybrid';
+    const LOCAL_KEY = 'school_attendance_hybrid_data';
+    const PENDING_KEY = 'school_attendance_pending_sync';
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
 
@@ -620,6 +610,7 @@
 
     let dbUrl = (localStorage.getItem(DB_URL_KEY) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
     let state = loadLocalCache();
+    let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
     let activeAbsentNames = new Set();
 
     function loadLocalCache() {
@@ -633,42 +624,54 @@
       return emptyModel();
     }
 
-    function setSyncStatus(text, ok = true) {
+    function setSyncStatus(text, color = '#15803d') {
       const el = document.getElementById('dbSyncStatus');
       el.textContent = text;
-      el.style.color = ok ? '#15803d' : '#b91c1c';
+      el.style.color = color;
     }
 
-    async function saveAllData() {
-      state.updatedAt = Date.now();
+    function markLocalPending() {
+      pendingSync = true;
+      localStorage.setItem(PENDING_KEY, '1');
       localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-      if (!dbUrl) {
-        setSyncStatus('محفوظ محلياً فقط (أضف رابط قاعدة البيانات في الإعدادات)', false);
-        return;
+    }
+
+    async function pushToCloud() {
+      if (!navigator.onLine || !dbUrl) {
+        setSyncStatus('وضع عدم الاتصال (أوفلاين): محفوظ محلياً وسيرتفع لـ Firebase عند عودة الإنترنت ✓', '#d97706');
+        return false;
       }
       try {
-        setSyncStatus('جارٍ الحفظ في قاعدة البيانات...');
+        setSyncStatus('جارٍ رفع التعديلات إلى Firebase...', '#0b5ed7');
         const res = await fetch(`${dbUrl}/school_data.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(state)
         });
-        if (!res.ok) throw new Error('تعذر الكتابة في القاعدة (تحقق من Rules)');
-        setSyncStatus('متصل ومحفوظ في قاعدة البيانات سحابياً ✓', true);
-      } catch (err) {
-        setSyncStatus(`محفوظ محلياً — تعذرت المزامنة السحابية: ${err.message}`, false);
+        if (!res.ok) throw new Error('تحقق من قواعد Rules');
+        pendingSync = false;
+        localStorage.setItem(PENDING_KEY, '0');
+        setSyncStatus('متصل ومُزامَن مع قاعدة البيانات Firebase السحابية ✓', '#15803d');
+        return true;
+      } catch (_) {
+        setSyncStatus('محفوظ محلياً — تعذر الرفع الآن (سيعاد تلقائياً عند توفر الشبكة)', '#d97706');
+        return false;
       }
     }
 
-    window.pullFromCloud = async (showAlert = false) => {
-      if (!dbUrl) {
-        setSyncStatus('لم يتم ضبط رابط قاعدة البيانات بعد', false);
+    async function pullFromCloud(showAlert = false) {
+      if (!navigator.onLine || !dbUrl) {
+        setSyncStatus(
+          pendingSync
+            ? 'أوفلاين: لديك تعديلات محفوظة محلياً بانتظار عودة الإنترنت'
+            : 'أوفلاين: تعمل الآن من النسخة المحفوظة محلياً على جهازك ✓',
+          '#d97706'
+        );
         return;
       }
       try {
-        if (showAlert) setSyncStatus('جارٍ جلب البيانات من قاعدة البيانات...');
         const res = await fetch(`${dbUrl}/school_data.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('تعذر القراءة من القاعدة (تحقق من Rules)');
+        if (!res.ok) throw new Error('تعذر القراءة من القاعدة');
         const cloudData = await res.json();
         if (cloudData && typeof cloudData === 'object') {
           state = {
@@ -681,19 +684,34 @@
           localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
           document.getElementById('cfgSchoolName').value = state.schoolName;
           document.getElementById('cfgSchoolMotto').value = state.schoolMotto;
-          renderDashboard();
-          if (document.getElementById('studentsPage').classList.contains('active')) renderClassRosterTable();
-          if (document.getElementById('attendancePage').classList.contains('active')) loadRosterEditor();
-          if (document.getElementById('reportsPage').classList.contains('active')) renderStudentSearch();
-          setSyncStatus('تمت المزامنة مع قاعدة البيانات ✓', true);
-          if (showAlert) alert('تم تحديث البيانات من قاعدة البيانات بنجاح.');
-        } else {
-          setSyncStatus('قاعدة البيانات متصلة وجاهزة ✓', true);
+          refreshVisiblePage();
         }
-      } catch (err) {
-        setSyncStatus(`تعذر الاتصال بقاعدة البيانات: ${err.message}`, false);
+        setSyncStatus('متصل ومُزامَن مع قاعدة البيانات Firebase السحابية ✓', '#15803d');
+        if (showAlert) alert('تمت المزامنة مع Firebase بنجاح.');
+      } catch (_) {
+        setSyncStatus('محفوظ محلياً — تعذر الاتصال بالخادم السحابي', '#d97706');
+      }
+    }
+
+    window.syncNow = async (showAlert = false) => {
+      if (pendingSync) {
+        const ok = await pushToCloud();
+        if (ok && showAlert) alert('تم رفع تعديلاتك المحلية إلى Firebase بنجاح.');
+      } else {
+        await pullFromCloud(showAlert);
       }
     };
+
+    async function saveAllData() {
+      state.updatedAt = Date.now();
+      markLocalPending();
+      await pushToCloud();
+    }
+
+    window.addEventListener('online', () => syncNow(false));
+    window.addEventListener('offline', () => {
+      setSyncStatus('تم قطع الإنترنت — يعمل النظام الآن أوفلاين من الذاكرة المحلية ✓', '#d97706');
+    });
 
     function clsKey(g, s) { return `${g}|${s}`; }
     function recKey(d, g, s) { return `${d}|${g}|${s}`; }
@@ -713,6 +731,13 @@
       document.getElementById('cfgDbUrl').value = dbUrl;
     }
 
+    function refreshVisiblePage() {
+      renderDashboard();
+      if (document.getElementById('studentsPage').classList.contains('active')) renderClassRosterTable();
+      if (document.getElementById('attendancePage').classList.contains('active')) loadRosterEditor();
+      if (document.getElementById('reportsPage').classList.contains('active')) renderStudentSearch();
+    }
+
     window.toggleMobileSidebar = () => {
       document.getElementById('rightSidebar').classList.toggle('open');
     };
@@ -720,21 +745,13 @@
     window.openPage = (pageId, btnEl) => {
       document.querySelectorAll('.page-view').forEach((p) => p.classList.remove('active'));
       document.getElementById(pageId).classList.add('active');
-
-      document.querySelectorAll('.nav-item').forEach((b) => {
-        b.classList.toggle('active', b.dataset.page === pageId);
-      });
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === pageId));
       if (btnEl && btnEl.dataset.page) {
         document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
         btnEl.classList.add('active');
       }
-
       document.getElementById('rightSidebar').classList.remove('open');
-      if (pageId === 'homePage') renderDashboard();
-      if (pageId === 'attendancePage') loadRosterEditor();
-      if (pageId === 'studentsPage') renderClassRosterTable();
-      if (pageId === 'reportsPage') renderStudentSearch();
-      pullFromCloud(false);
+      refreshVisiblePage();
     };
 
     window.goToSelectedClassAttendance = () => {
@@ -840,7 +857,7 @@
         `الإجمالي: ${roster.length} | الحضور (تلقائي): ${presCount} | الغياب المحدد: ${absCount}`;
 
       if (!roster.length) {
-        host.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طلاب في هذا الصف والشعبة. أضفهم أو استوردهم من تبويب «إدارة الطلاب».</div>';
+        host.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طلاب في هذا الصف والشعبة. أضفهم من تبويب «إدارة الطلاب».</div>';
         return;
       }
 
@@ -902,7 +919,7 @@
       inp.value = '';
       if (added) await saveAllData();
       document.getElementById('mngFeedback').textContent = added
-        ? `تمت إضافة «${name}» وحفظها في الصف ${g} - شعبة (${s}).`
+        ? `تمت إضافة «${name}» وحفظها محلياً (وترتفع تلقائياً عند توفر الإنترنت).`
         : `الطالب «${name}» مسجل مسبقاً في هذه الشعبة.`;
       renderClassRosterTable();
     };
@@ -914,57 +931,8 @@
       const added = insertNamesIntoClass(g, s, lines);
       document.getElementById('bulkNamesInput').value = '';
       if (added) await saveAllData();
-      document.getElementById('mngFeedback').textContent = `تمت إضافة ${added} طالب/طالبة وحفظهم في الصف ${g} - شعبة (${s}).`;
+      document.getElementById('mngFeedback').textContent = `تمت إضافة ${added} طالب/طالبة وحفظهم.`;
       renderClassRosterTable();
-    };
-
-    window.handleRosterFileImport = async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-      const g = document.getElementById('mngGrade').value;
-      const s = document.getElementById('mngSection').value;
-      const ext = file.name.split('.').pop().toLowerCase();
-
-      document.getElementById('mngFeedback').textContent = `جاري قراءة الملف «${file.name}»...`;
-
-      try {
-        let extractedText = '';
-        if (ext === 'docx') {
-          if (!window.mammoth) throw new Error('مكتبة قراءة ملفات Word غير متاحة حالياً.');
-          const buf = await file.arrayBuffer();
-          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
-          extractedText = res.value || '';
-        } else if (ext === 'pdf') {
-          if (!window.pdfjsLib) throw new Error('مكتبة قراءة ملفات PDF غير متاحة حالياً.');
-          const buf = await file.arrayBuffer();
-          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-          const pages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            pages.push(tc.items.map((it) => it.str).join(' '));
-          }
-          extractedText = pages.join('\n');
-        } else {
-          throw new Error('يرجى اختيار ملف بصيغة .docx أو .pdf');
-        }
-
-        const lines = extractedText
-          .split(/\r?\n/)
-          .flatMap((line) => line.split(/\s{2,}|\t|،|;/))
-          .map((x) => x.trim())
-          .filter((x) => x.length >= 2);
-
-        const added = insertNamesIntoClass(g, s, lines);
-        if (added) await saveAllData();
-        document.getElementById('mngFeedback').textContent =
-          `تم استيراد ${added} اسم/أسماء من الملف «${file.name}» وحفظها في الصف ${g} - شعبة (${s}).`;
-        renderClassRosterTable();
-      } catch (err) {
-        document.getElementById('mngFeedback').textContent = `تنبيه: ${err.message}`;
-      } finally {
-        event.target.value = '';
-      }
     };
 
     window.editStudentName = async (idx) => {
@@ -976,16 +944,6 @@
       if (!nextName || !nextName.trim() || nextName.trim() === currentName) return;
       const trimmed = nextName.trim();
       state.students[key][idx] = trimmed;
-
-      Object.entries(state.records || {}).forEach(([rk, arr]) => {
-        const [, rg, rs] = rk.split('|');
-        if (rg === g && rs === s && Array.isArray(arr)) {
-          arr.forEach((item) => {
-            if (typeof item === 'object' && item && item.name === currentName) item.name = trimmed;
-          });
-        }
-      });
-
       await saveAllData();
       renderClassRosterTable();
     };
@@ -1001,32 +959,11 @@
       const targetS = prompt(`إلى أي شعبة؟ (${SECTIONS.join(' / ')})`, srcS);
       if (!targetS || !SECTIONS.includes(targetS.trim())) return alert('اسم الشعبة غير صحيح.');
 
-      const dstG = targetG.trim();
-      const dstS = targetS.trim();
-      if (dstG === srcG && dstS === srcS) return;
-
-      const dstKey = clsKey(dstG, dstS);
+      const dstKey = clsKey(targetG.trim(), targetS.trim());
       state.students[dstKey] = state.students[dstKey] || [];
-      if (!state.students[dstKey].includes(studentName)) {
-        state.students[dstKey].push(studentName);
-      }
+      if (!state.students[dstKey].includes(studentName)) state.students[dstKey].push(studentName);
       state.students[srcKey].splice(idx, 1);
-
-      Object.entries(state.records || {}).forEach(([rk, arr]) => {
-        const [d, rg, rs] = rk.split('|');
-        if (rg === srcG && rs === srcS && Array.isArray(arr)) {
-          const pos = arr.findIndex((item) => (typeof item === 'string' ? item : item.name) === studentName);
-          if (pos !== -1) {
-            const [movedRec] = arr.splice(pos, 1);
-            const dstRecKey = recKey(d, dstG, dstS);
-            state.records[dstRecKey] = state.records[dstRecKey] || [];
-            state.records[dstRecKey].push(movedRec);
-          }
-        }
-      });
-
       await saveAllData();
-      document.getElementById('mngFeedback').textContent = `تم نقل «${studentName}» إلى الصف ${dstG} - شعبة (${dstS}).`;
       renderClassRosterTable();
     };
 
@@ -1043,7 +980,6 @@
       if (!confirm(`هل أنت متأكد من حذف جميع طلاب الصف ${g} - شعبة (${s})؟`)) return;
       state.students[clsKey(g, s)] = [];
       await saveAllData();
-      document.getElementById('mngFeedback').textContent = `تم حذف جميع طلاب الصف ${g} - شعبة (${s}).`;
       renderClassRosterTable();
     };
 
@@ -1052,12 +988,10 @@
       const s = document.getElementById('mngSection').value;
       const roster = (state.students && state.students[clsKey(g, s)]) || [];
       const tbody = document.getElementById('classRosterBody');
-
       if (!roster.length) {
         tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">لا يوجد طلاب في هذا الصف والشعبة حالياً.</td></tr>';
         return;
       }
-
       tbody.innerHTML = roster.map((name, idx) => `
         <tr>
           <td>${idx + 1}</td>
@@ -1119,7 +1053,7 @@
       localStorage.setItem(DB_URL_KEY, dbUrl);
       await saveAllData();
       renderDashboard();
-      alert('تم حفظ الإعدادات وربط قاعدة البيانات.');
+      alert('تم حفظ الإعدادات.');
     };
 
     window.exportCsvFile = () => {
@@ -1162,8 +1096,8 @@
             state = parsed;
             await saveAllData();
             populateSelectors();
-            renderDashboard();
-            alert('تمت استعادة النسخة الاحتياطية ورفعها إلى قاعدة البيانات.');
+            refreshVisiblePage();
+            alert('تمت استعادة النسخة الاحتياطية.');
           }
         } catch (_) {
           alert('تعذر قراءة ملف النسخة الاحتياطية.');
@@ -1174,8 +1108,8 @@
 
     populateSelectors();
     renderDashboard();
-    pullFromCloud(false);
-    setInterval(() => pullFromCloud(false), 15000);
+    syncNow(false);
+    setInterval(() => { if (navigator.onLine) syncNow(false); }, 15000);
   </script>
 </body>
 </html>
