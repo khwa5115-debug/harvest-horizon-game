@@ -3,141 +3,93 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عارض الواقع والتشريح الفوري</title>
+  <title>نظام الغياب المدرسي — يعمل بدون إنترنت</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body {
       margin: 0;
-      background: #070d19;
+      background: #0b1120;
       color: #f1f5f9;
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
+      min-height: 100vh;
     }
 
-    .stage-area {
-      flex: 1;
-      position: relative;
-      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #060b14 78%);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 0;
-    }
-
-    .canvas-viewport {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: grab;
-      touch-action: none;
-      position: relative;
-    }
-    .canvas-viewport:active { cursor: grabbing; }
-    .canvas-viewport.pin-mode { cursor: crosshair; }
-
-    .media-stage {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transform-origin: center center;
-    }
-
-    #realImage {
-      max-width: 88vw;
-      max-height: 82vh;
-      object-fit: contain;
-      border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      transition: filter 0.2s ease;
-      display: none;
-      user-select: none;
-      -webkit-user-drag: none;
-    }
-
-    .pin-marker {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      background: rgba(2, 132, 199, 0.95);
-      color: #fff;
-      border: 2px solid #e0f2fe;
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-      cursor: pointer;
-      z-index: 6;
-    }
-    .pin-marker:hover { background: #be123c; }
-
-    .empty-msg {
-      color: #94a3b8;
-      font-size: 0.98rem;
-      text-align: center;
-      padding: 20px;
-      max-width: 440px;
-      line-height: 1.65;
-    }
-
-    .hud-top {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      z-index: 8;
-      pointer-events: none;
-    }
-    .title-pill {
-      display: inline-block;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #38bdf8;
-    }
-
-    .hud-bottom {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      z-index: 8;
-      pointer-events: none;
-    }
-    .hint-pill {
-      display: inline-block;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-    }
-
-    .sidebar {
-      width: 395px;
+    header {
       background: #0f172a;
-      border-right: 1px solid #1e293b;
-      padding: 16px;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: #38bdf8; }
+    .offline-badge {
+      background: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid #059669;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      overflow-y: auto;
-      z-index: 10;
+      gap: 16px;
     }
-    .sidebar-top { display: flex; justify-content: space-between; align-items: center; }
-    .sidebar h2 { margin: 0; font-size: 1.05rem; color: #38bdf8; }
 
-    .row-input { display: flex; gap: 8px; }
-    input[type="text"] {
-      flex: 1;
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .tab-btn.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #38bdf8;
+    }
+
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card.active { display: flex; }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    select, input[type="text"], input[type="date"], textarea {
+      width: 100%;
       padding: 10px 12px;
       border-radius: 9px;
       border: 1px solid #334155;
@@ -145,464 +97,561 @@
       color: #fff;
       font-size: 0.94rem;
     }
-    input[type="text"]:focus { outline: none; border-color: #38bdf8; }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
 
-    button {
-      padding: 9px 11px;
-      border-radius: 9px;
-      border: none;
+    button.primary {
       background: #0284c7;
       color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 9px;
       font-weight: 700;
-      font-size: 0.84rem;
       cursor: pointer;
+      font-size: 0.92rem;
     }
-    button:hover:not(:disabled) { background: #0369a1; }
-    button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    button.primary:hover { background: #0369a1; }
 
-    .btn-sec { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
-    .btn-sec:hover:not(:disabled) { background: #334155; }
-    .btn-sec.active-pin { background: #0d9488; border-color: #5eead4; color: #fff; }
-    .btn-dissect { background: #be123c; color: #fff; }
-    .btn-dissect:hover:not(:disabled) { background: #9f1239; }
+    button.success {
+      background: #059669;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.94rem;
+    }
+    button.success:hover { background: #047857; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button.danger {
+      background: #be123c;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    button.secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
 
-    .panel-box {
+    .stats-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
       background: #1e293b;
       border: 1px solid #334155;
+      padding: 8px 14px;
       border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .panel-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: #cbd5e1;
+      font-size: 0.88rem;
       font-weight: 700;
     }
-    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .stat-pill.present { border-color: #059669; color: #6ee7b7; }
+    .stat-pill.absent { border-color: #e11d48; color: #fda4af; }
 
-    .note-box {
-      background: #132038;
-      border-right: 3px solid #38bdf8;
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 0.82rem;
-      line-height: 1.5;
-      color: #e2e8f0;
+    .students-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
     }
-
-    .status-box {
-      font-size: 0.83rem;
-      color: #cbd5e1;
+    .student-tile {
       background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 9px 11px;
-      min-height: 36px;
-      line-height: 1.45;
-    }
-
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-    .history-item {
-      padding: 8px 10px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
+      border: 2px solid #059669;
+      border-radius: 12px;
+      padding: 12px 14px;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.85rem;
+      gap: 8px;
+      user-select: none;
+      transition: transform 0.08s ease, background 0.15s ease;
     }
-    .history-item.active { border-color: #38bdf8; background: #172554; }
-    .collapse-btn { display: none; }
+    .student-tile:active { transform: scale(0.98); }
+    .student-tile .s-name { font-weight: 700; font-size: 0.96rem; }
+    .student-tile .s-status {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #064e3b;
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
 
-    @media (max-width: 820px) {
-      body { flex-direction: column; overflow-y: auto; height: auto; min-height: 100vh; }
-      .stage-area {
-        position: sticky;
-        top: 0;
-        width: 100%;
-        height: 48vh;
-        min-height: 270px;
-        flex: none;
-        z-index: 20;
-        border-bottom: 1px solid #334155;
-      }
-      .sidebar { width: 100%; border-right: none; overflow: visible; }
-      .collapse-btn { display: inline-block; }
-      .sidebar.collapsed .collapsible { display: none; }
+    .student-tile.is-absent {
+      background: #3f1220;
+      border-color: #f43f5e;
+    }
+    .student-tile.is-absent .s-status {
+      background: #be123c;
+      color: #fff;
+    }
+
+    .msg-box {
+      background: #132038;
+      border-right: 3px solid #38bdf8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid #1e293b;
+      padding: 10px;
+      text-align: right;
+    }
+    th { background: #1e293b; color: #38bdf8; }
+    .table-wrap { overflow-x: auto; }
+    .date-chip {
+      display: inline-block;
+      background: #3f1220;
+      border: 1px solid #f43f5e;
+      color: #fda4af;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      margin: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #94a3b8;
+      padding: 28px 14px;
+      background: #1e293b;
+      border-radius: 10px;
+      border: 1px dashed #334155;
     }
   </style>
 </head>
 <body>
-  <div class="stage-area">
-    <div class="hud-top">
-      <div class="title-pill" id="activeTitle">اكتب أي شيء ليظهر فوراً</div>
+  <header>
+    <h1>نظام الغياب المدرسي الذكي</h1>
+    <span class="offline-badge">يعمل بدون إنترنت • حفظ تلقائي محلي</span>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('attendanceTab', this)">تسجيل الغياب اليومي</button>
+      <button class="tab-btn" onclick="switchTab('studentsTab', this)">إدارة الصفوف والشعب والطلاب</button>
+      <button class="tab-btn" onclick="switchTab('searchTab', this)">بحث وسجل غياب الطالب</button>
+      <button class="tab-btn" onclick="switchTab('backupTab', this)">التقارير والنسخ الاحتياطي</button>
     </div>
 
-    <div class="canvas-viewport" id="viewport">
-      <div class="empty-msg" id="emptyMsg">
-        اكتب اسم أي شيء (مثل: قلب بشري، ساق نبات، قلب ضفدع، عين) واضغط «إظهار» ليظهر مباشرة بدون رفع ملفات أو مفاتيح.
-      </div>
-      <div class="media-stage" id="mediaStage">
-        <img id="realImage" alt="صورة واقعية" crossorigin="anonymous" />
-      </div>
-    </div>
-
-    <div class="hud-bottom">
-      <div class="hint-pill">اسحب للتحريك • قرّب/بعّد للتعمق • اضغط «إضافة مؤشر» ثم انقر للتأشير</div>
-    </div>
-  </div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-top">
-      <h2>الواقع والتشريح الفوري</h2>
-      <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
-    </div>
-
-    <div class="collapsible" style="display:flex; flex-direction:column; gap:10px;">
-      <div class="row-input">
-        <input
-          type="text"
-          id="itemInput"
-          placeholder="اكتب ما تريد (مثلاً: قلب بشري، ساق نبات)..."
-          onkeydown="if(event.key==='Enter') requestItem('realistic')"
-        />
-        <button id="showBtn" onclick="requestItem('realistic')">إظهار</button>
-      </div>
-
-      <button id="dissectBtn" class="btn-dissect" onclick="requestDissection()" disabled>
-        تشريح وإظهار ما بداخله
-      </button>
-
-      <div class="panel-box">
-        <div class="panel-label">
-          <span>التعمق والتقريب</span>
-          <span id="zoomVal">100%</span>
+    <!-- 1. تبويب تسجيل الغياب اليومي -->
+    <section id="attendanceTab" class="card active">
+      <div class="controls-row">
+        <div>
+          <label>الصف الدراسي</label>
+          <select id="attGrade" onchange="renderAttendance()"></select>
         </div>
-        <input id="zoomSlider" type="range" min="60" max="300" value="100" oninput="setZoom(Number(this.value))" />
+        <div>
+          <label>الشعبة</label>
+          <select id="attSection" onchange="renderAttendance()"></select>
+        </div>
+        <div>
+          <label>تاريخ اليوم</label>
+          <input type="date" id="attDate" onchange="renderAttendance()" />
+        </div>
+        <div>
+          <button class="success" style="width:100%" onclick="saveTodayAttendance()">حفظ غياب هذا اليوم</button>
+        </div>
       </div>
 
-      <div class="grid-2">
-        <button id="togglePinsBtn" class="btn-sec" onclick="togglePins()" disabled>إخفاء المؤشرات</button>
-        <button id="addPinModeBtn" class="btn-sec" onclick="toggleAddPinMode()" disabled>إضافة مؤشر</button>
+      <div class="stats-bar">
+        <div class="stat-pill" id="statTotal">الإجمالي: 0</div>
+        <div class="stat-pill present" id="statPresent">الحضور: 0</div>
+        <div class="stat-pill absent" id="statAbsent">الغياب: 0</div>
       </div>
 
-      <div class="grid-2">
-        <button id="detailBtn" class="btn-sec" onclick="toggleDetailFilter()" disabled>إبراز التفاصيل</button>
-        <button id="resetPosBtn" class="btn-sec" onclick="resetTransform()" disabled>إعادة الضبط</button>
+      <div class="msg-box" id="attMsg">
+        اضغط على اسم <strong>الطالب الغائب فقط</strong> لتحديده باللون الأحمر، وسيبقى باقي الطلاب <strong>حضوراً</strong> تلقائياً، ثم اضغط «حفظ غياب هذا اليوم».
       </div>
 
-      <button id="saveBtn" class="btn-sec" onclick="downloadCurrentImage()" disabled>تحميل الصورة</button>
+      <div id="attendanceList" class="students-grid"></div>
+    </section>
 
-      <div class="note-box" id="noteBox">
-        اضغط «إضافة مؤشر» ثم انقر على أي جزء في الصورة لتسميته، أو اضغط على أي مؤشر موجود لعرض شرحه.
+    <!-- 2. تبويب إدارة قوائم الطلاب -->
+    <section id="studentsTab" class="card">
+      <div class="controls-row">
+        <div>
+          <label>اختر الصف</label>
+          <select id="mngGrade" onchange="renderManageList()"></select>
+        </div>
+        <div>
+          <label>اختر الشعبة</label>
+          <select id="mngSection" onchange="renderManageList()"></select>
+        </div>
+        <div>
+          <label>إضافة طالب واحد بسرعة</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="singleStudentInput" placeholder="اسم الطالب..." onkeydown="if(event.key==='Enter') addSingleStudent()" />
+            <button class="primary" onclick="addSingleStudent()">إضافة</button>
+          </div>
+        </div>
       </div>
 
-      <div class="status-box" id="statusBox">جاهز — لا يحتاج أي إعداد أو مفتاح.</div>
+      <div>
+        <label>أو ألصق قائمة الطلاب دفعة واحدة (كل اسم في سطر منفصل) — يُحفظ في الصف والشعبة المختارين</label>
+        <textarea id="bulkStudentsInput" rows="6" placeholder="أحمد محمد علي&#10;علي حسن كريم&#10;يوسف خالد عمر"></textarea>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button class="primary" onclick="addBulkStudents()">حفظ القائمة في هذه الشعبة</button>
+          <button class="danger" onclick="clearSectionStudents()">مسح طلاب هذه الشعبة فقط</button>
+        </div>
+      </div>
 
-      <div class="history-list" id="historyList"></div>
-    </div>
-  </aside>
+      <div class="msg-box" id="mngMsg">اختر الصف والشعبة لإضافة أو عرض الطلاب المحفوظين فيها.</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم الطالب</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="manageStudentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. تبويب البحث وسجل الطالب -->
+    <section id="searchTab" class="card">
+      <div class="controls-row">
+        <div style="grid-column: span 2;">
+          <label>ابحث عن أي طالب بالاسم (يعرض مجموع غيابه والتواريخ الدقيقة)</label>
+          <input type="text" id="searchStudentInput" placeholder="اكتب اسم الطالب أو جزءاً منه..." oninput="renderSearchResults()" />
+        </div>
+        <div>
+          <label>تصفية حسب الصف (اختياري)</label>
+          <select id="searchGradeFilter" onchange="renderSearchResults()">
+            <option value="">كل الصفوف</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>اسم الطالب</th>
+              <th>الصف والشعبة</th>
+              <th>مجموع أيام الغياب</th>
+              <th>تواريخ الغياب</th>
+            </tr>
+          </thead>
+          <tbody id="searchResultsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. تبويب التقارير والنسخ الاحتياطي -->
+    <section id="backupTab" class="card">
+      <div class="msg-box">
+        يُحفظ كل شيء تلقائياً داخل هذا المتصفح على جهازك بدون إنترنت. يُنصح بحفظ نسخة احتياطية دورياً.
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="primary" onclick="exportCSV()">تصدير سجل الغياب إلى Excel (CSV)</button>
+        <button class="secondary" onclick="exportBackupJSON()">تنزيل نسخة احتياطية (JSON)</button>
+        <label class="secondary" style="margin:0; cursor:pointer; display:inline-flex; align-items:center;">
+          استعادة نسخة احتياطية
+          <input type="file" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
+        </label>
+      </div>
+    </section>
+  </main>
 
   <script>
-    let items = [];
-    let current = null;
-    let zoom = 1;
-    let panX = 0;
-    let panY = 0;
-    let dragging = false;
-    let movedDuringDrag = false;
-    let startX = 0;
-    let startY = 0;
-    let detailBoost = false;
-    let pinsVisible = true;
-    let addPinMode = false;
+    const STORAGE_KEY = 'school_attendance_offline_v1';
+    const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
+    const SECTIONS = ['أ', 'ب', 'ج'];
 
-    const itemInput = document.getElementById('itemInput');
-    const showBtn = document.getElementById('showBtn');
-    const dissectBtn = document.getElementById('dissectBtn');
-    const togglePinsBtn = document.getElementById('togglePinsBtn');
-    const addPinModeBtn = document.getElementById('addPinModeBtn');
-    const detailBtn = document.getElementById('detailBtn');
-    const resetPosBtn = document.getElementById('resetPosBtn');
-    const saveBtn = document.getElementById('saveBtn');
-    const noteBox = document.getElementById('noteBox');
-    const statusBox = document.getElementById('statusBox');
-    const activeTitle = document.getElementById('activeTitle');
-    const realImage = document.getElementById('realImage');
-    const mediaStage = document.getElementById('mediaStage');
-    const emptyMsg = document.getElementById('emptyMsg');
-    const viewport = document.getElementById('viewport');
-    const zoomSlider = document.getElementById('zoomSlider');
-    const zoomVal = document.getElementById('zoomVal');
-    const historyList = document.getElementById('historyList');
+    // البنية: { students: { "الأول|أ": ["اسم1", "اسم2"] }, attendance: { "2026-12-17|الأول|أ": ["اسم الغائب"] } }
+    let db = loadDB();
+    let draftAbsents = new Set();
 
-    function buildPromptUrl(userText, mode, seedOffset = 0) {
-      const base = mode === 'dissection'
-        ? `Ultra-realistic scientific anatomical cross-section and dissection photography of ${userText}, showing clear internal layers, tissues, chambers, vessels, sharp focus, studio lighting, dark background, no text labels, photorealistic`
-        : `Ultra-realistic high-detail scientific macro photograph of ${userText}, lifelike natural textures, sharp focus, studio lighting, clean dark background, no text or watermarks, photorealistic`;
-      const seed = Math.floor(Math.random() * 999999) + seedOffset;
-      return `https://image.pollinations.ai/prompt/${encodeURIComponent(base)}?width=768&height=768&nologo=true&seed=${seed}`;
-    }
-
-    // فحص ما إذا كانت الصورة القادمة هي صورة "Busy right now" من الخدمة المجانية
-    function isBusyPlaceholderImage(imgEl) {
+    function loadDB() {
       try {
-        const w = imgEl.naturalWidth || 0;
-        const h = imgEl.naturalHeight || 0;
-        if (w < 200 || h < 200) return true;
-        const c = document.createElement('canvas');
-        c.width = 120;
-        c.height = 120;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(imgEl, 0, 0, 120, 120);
-        const data = ctx.getImageData(0, 0, 120, 120).data;
-        let brightCount = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          if (data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) brightCount++;
-        }
-        return brightCount > 9000;
-      } catch (_) {
-        return false;
-      }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { students: {}, attendance: {} };
     }
 
-    function applyTransform() {
-      mediaStage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-      realImage.style.filter = detailBoost ? 'contrast(1.22) saturate(1.18) brightness(1.05)' : 'none';
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     }
 
-    function renderPins() {
-      mediaStage.querySelectorAll('.pin-marker').forEach((n) => n.remove());
-      if (!current || !pinsVisible || !Array.isArray(current.pins)) return;
-
-      current.pins.forEach((p) => {
-        const marker = document.createElement('div');
-        marker.className = 'pin-marker';
-        marker.style.left = `${p.x}%`;
-        marker.style.top = `${p.y}%`;
-        marker.textContent = `📍 ${p.label}`;
-        marker.onclick = (ev) => {
-          ev.stopPropagation();
-          noteBox.innerHTML = `<strong>${p.label}:</strong> ${p.info || 'مؤشر محدد.'}`;
-        };
-        mediaStage.appendChild(marker);
-      });
+    function classKey(grade, section) {
+      return `${grade}|${section}`;
     }
 
-    window.setZoom = (pct) => {
-      zoom = pct / 100;
-      zoomVal.textContent = `${pct}%`;
-      applyTransform();
-    };
-
-    window.toggleDetailFilter = () => {
-      detailBoost = !detailBoost;
-      detailBtn.textContent = detailBoost ? 'إلغاء الإبراز' : 'إبراز التفاصيل';
-      applyTransform();
-    };
-
-    window.togglePins = () => {
-      pinsVisible = !pinsVisible;
-      togglePinsBtn.textContent = pinsVisible ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
-      renderPins();
-    };
-
-    window.toggleAddPinMode = () => {
-      if (!current) return;
-      addPinMode = !addPinMode;
-      addPinModeBtn.classList.toggle('active-pin', addPinMode);
-      viewport.classList.toggle('pin-mode', addPinMode);
-      statusBox.textContent = addPinMode
-        ? 'انقر على أي مكان في الصورة لإضافة مؤشر باسم الجزء.'
-        : 'تم إيقاف وضع إضافة المؤشر.';
-    };
-
-    window.resetTransform = () => {
-      zoom = 1;
-      panX = 0;
-      panY = 0;
-      zoomSlider.value = '100';
-      zoomVal.textContent = '100%';
-      applyTransform();
-    };
-
-    viewport.addEventListener('pointerdown', (e) => {
-      if (!current) return;
-      dragging = true;
-      movedDuringDrag = false;
-      startX = e.clientX - panX;
-      startY = e.clientY - panY;
-      viewport.setPointerCapture(e.pointerId);
-    });
-
-    viewport.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      if (Math.abs(e.clientX - startX - panX) > 3 || Math.abs(e.clientY - startY - panY) > 3) {
-        movedDuringDrag = true;
-      }
-      panX = e.clientX - startX;
-      panY = e.clientY - startY;
-      applyTransform();
-    });
-
-    viewport.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
-
-      if (addPinMode && !movedDuringDrag && current && e.target === realImage) {
-        const rect = realImage.getBoundingClientRect();
-        const xPct = Math.min(95, Math.max(5, ((e.clientX - rect.left) / rect.width) * 100));
-        const yPct = Math.min(95, Math.max(5, ((e.clientY - rect.top) / rect.height) * 100));
-        const label = prompt('اكتب اسم الجزء لهذا المؤشر:');
-        if (label && label.trim()) {
-          const info = prompt('اكتب شرحاً مختصراً للجزء (اختياري):') || 'مؤشر مضاف يدوياً.';
-          current.pins = current.pins || [];
-          current.pins.push({ label: label.trim(), x: xPct, y: yPct, info });
-          renderPins();
-          window.toggleAddPinMode();
-        }
-      }
-    });
-
-    viewport.addEventListener('wheel', (e) => {
-      if (!current) return;
-      e.preventDefault();
-      const nextPct = Math.min(300, Math.max(60, Math.round(zoom * 100 + (e.deltaY < 0 ? 15 : -15))));
-      zoomSlider.value = String(nextPct);
-      window.setZoom(nextPct);
-    }, { passive: false });
-
-    function selectEntry(entry) {
-      current = entry;
-      activeTitle.textContent = entry.label;
-      realImage.src = entry.src;
-      realImage.style.display = 'block';
-      emptyMsg.style.display = 'none';
-      dissectBtn.disabled = false;
-      togglePinsBtn.disabled = false;
-      addPinModeBtn.disabled = false;
-      detailBtn.disabled = false;
-      resetPosBtn.disabled = false;
-      saveBtn.disabled = false;
-      if (addPinMode) window.toggleAddPinMode();
-      window.resetTransform();
-      renderPins();
-      renderHistory();
+    function attKey(date, grade, section) {
+      return `${date}|${grade}|${section}`;
     }
 
-    function renderHistory() {
-      historyList.innerHTML = '';
-      items.forEach((it) => {
-        const div = document.createElement('div');
-        div.className = 'history-item' + (current && current.id === it.id ? ' active' : '');
-        div.innerHTML = `<span>${it.label}</span><span>عرض</span>`;
-        div.onclick = () => selectEntry(it);
-        historyList.appendChild(div);
-      });
-    }
-
-    function loadGeneratedImage(text, mode, label, attempt = 1) {
-      const maxAttempts = 4;
-      const url = buildPromptUrl(text, mode, attempt * 137);
-      showBtn.disabled = true;
-      dissectBtn.disabled = true;
-      statusBox.textContent = attempt === 1
-        ? (mode === 'dissection'
-          ? `جاري توليد المقطع التشريحي الداخلي لـ «${text}»...`
-          : `جاري توليد صورة واقعية لـ «${text}»...`)
-        : `الخدمة المجانية مشغولة، جاري إعادة المحاولة (${attempt}/${maxAttempts})...`;
-
-      const tempImg = new Image();
-      tempImg.crossOrigin = 'anonymous';
-      tempImg.onload = () => {
-        if (isBusyPlaceholderImage(tempImg)) {
-          if (attempt < maxAttempts) {
-            setTimeout(() => loadGeneratedImage(text, mode, label, attempt + 1), 1800);
-          } else {
-            statusBox.textContent = 'الخدمة المجانية ممتلئة حالياً (Busy right now). انتظر بضع ثوانٍ ثم اضغط «إظهار» مرة أخرى.';
-            showBtn.disabled = false;
-            if (current) dissectBtn.disabled = false;
-          }
-          return;
-        }
-
-        const entry = {
-          id: Date.now(),
-          prompt: text,
-          label,
-          src: url,
-          pins: []
-        };
-        items.unshift(entry);
-        selectEntry(entry);
-        itemInput.value = '';
-        statusBox.textContent = `تم إظهار «${label}» — يمكنك تكبيره وتحريكه أو إضافة مؤشرات.`;
-        showBtn.disabled = false;
+    function initSelectors() {
+      const fill = (el, list) => {
+        el.innerHTML = list.map((v) => `<option value="${v}">${v}</option>`).join('');
       };
-      tempImg.onerror = () => {
-        if (attempt < maxAttempts) {
-          setTimeout(() => loadGeneratedImage(text, mode, label, attempt + 1), 1800);
-        } else {
-          statusBox.textContent = 'تعذر تحميل الصورة مؤقتاً — تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
-          showBtn.disabled = false;
-          if (current) dissectBtn.disabled = false;
-        }
-      };
-      tempImg.src = url;
+      fill(document.getElementById('attGrade'), GRADES);
+      fill(document.getElementById('attSection'), SECTIONS);
+      fill(document.getElementById('mngGrade'), GRADES);
+      fill(document.getElementById('mngSection'), SECTIONS);
+
+      const sgf = document.getElementById('searchGradeFilter');
+      sgf.innerHTML = '<option value="">كل الصفوف</option>' + GRADES.map((g) => `<option value="${g}">الصف ${g}</option>`).join('');
+
+      document.getElementById('attDate').value = new Date().toISOString().split('T')[0];
     }
 
-    window.requestItem = (mode) => {
-      const text = itemInput.value.trim();
-      if (!text) {
-        statusBox.textContent = 'اكتب ما تريد إظهاره أولاً.';
+    window.switchTab = (tabId, btn) => {
+      document.querySelectorAll('.card').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'attendanceTab') renderAttendance();
+      if (tabId === 'studentsTab') renderManageList();
+      if (tabId === 'searchTab') renderSearchResults();
+    };
+
+    window.renderAttendance = () => {
+      const grade = document.getElementById('attGrade').value;
+      const section = document.getElementById('attSection').value;
+      const date = document.getElementById('attDate').value;
+      const list = db.students[classKey(grade, section)] || [];
+      const savedAbsent = db.attendance[attKey(date, grade, section)] || [];
+      draftAbsents = new Set(savedAbsent);
+
+      drawAttendanceTiles(list);
+    };
+
+    function drawAttendanceTiles(list) {
+      const host = document.getElementById('attendanceList');
+      const total = list.length;
+      const absentCount = list.filter((n) => draftAbsents.has(n)).length;
+      document.getElementById('statTotal').textContent = `الإجمالي: ${total}`;
+      document.getElementById('statPresent').textContent = `الحضور: ${total - absentCount}`;
+      document.getElementById('statAbsent').textContent = `الغياب: ${absentCount}`;
+
+      if (total === 0) {
+        host.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">لا يوجد طلاب مسجلون في هذا الصف وهذه الشعبة بعد. انتقل إلى تبويب «إدارة الصفوف والشعب والطلاب» لإضافة القائمة.</div>';
         return;
       }
-      loadGeneratedImage(text, mode, text, 1);
+
+      host.innerHTML = '';
+      list.forEach((name, idx) => {
+        const isAbsent = draftAbsents.has(name);
+        const tile = document.createElement('div');
+        tile.className = 'student-tile' + (isAbsent ? ' is-absent' : '');
+        tile.innerHTML = `
+          <span class="s-name">${idx + 1}. ${name}</span>
+          <span class="s-status">${isAbsent ? 'غائب' : 'حضور'}</span>
+        `;
+        tile.onclick = () => {
+          if (draftAbsents.has(name)) draftAbsents.delete(name);
+          else draftAbsents.add(name);
+          drawAttendanceTiles(list);
+        };
+        host.appendChild(tile);
+      });
+    }
+
+    window.saveTodayAttendance = () => {
+      const grade = document.getElementById('attGrade').value;
+      const section = document.getElementById('attSection').value;
+      const date = document.getElementById('attDate').value;
+      if (!date) return;
+
+      db.attendance[attKey(date, grade, section)] = Array.from(draftAbsents);
+      saveDB();
+      document.getElementById('attMsg').textContent =
+        `تم حفظ غياب الصف ${grade} - شعبة (${section}) ليوم ${date} — عدد الغائبين: ${draftAbsents.size}، وباقي الطلاب حضور.`;
     };
 
-    window.requestDissection = () => {
-      if (!current) return;
-      loadGeneratedImage(current.prompt, 'dissection', `تشريح: ${current.prompt}`, 1);
-    };
+    window.renderManageList = () => {
+      const grade = document.getElementById('mngGrade').value;
+      const section = document.getElementById('mngSection').value;
+      const list = db.students[classKey(grade, section)] || [];
+      const tbody = document.getElementById('manageStudentsBody');
 
-    window.toggleSidebar = () => {
-      const sb = document.getElementById('sidebar');
-      sb.classList.toggle('collapsed');
-      document.getElementById('collapseBtn').textContent = sb.classList.contains('collapsed') ? 'توسيع' : 'تصغير';
-    };
-
-    window.downloadCurrentImage = async () => {
-      if (!current || !current.src) return;
-      try {
-        const res = await fetch(current.src);
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safe = current.label.replace(/[^\w\u0600-\u06FF-]+/g, '_');
-        a.href = url;
-        a.download = `${safe || 'image'}.jpg`;
-        a.click();
-        URL.revokeObjectURL(url);
-        statusBox.textContent = `تم حفظ ${safe}.jpg`;
-      } catch (e) {
-        window.open(current.src, '_blank');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;">لا توجد أسماء محفوظة في هذه الشعبة بعد.</td></tr>';
+        return;
       }
+
+      tbody.innerHTML = list.map((name, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${name}</td>
+          <td><button class="danger" onclick="removeStudent(${idx})">حذف</button></td>
+        </tr>
+      `).join('');
     };
+
+    window.addSingleStudent = () => {
+      const input = document.getElementById('singleStudentInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const key = classKey(document.getElementById('mngGrade').value, document.getElementById('mngSection').value);
+      db.students[key] = db.students[key] || [];
+      if (!db.students[key].includes(name)) {
+        db.students[key].push(name);
+        saveDB();
+        document.getElementById('mngMsg').textContent = `تمت إضافة الطالب «${name}» وحفظه.`;
+      }
+      input.value = '';
+      renderManageList();
+    };
+
+    window.addBulkStudents = () => {
+      const raw = document.getElementById('bulkStudentsInput').value;
+      const names = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      if (names.length === 0) return;
+
+      const key = classKey(document.getElementById('mngGrade').value, document.getElementById('mngSection').value);
+      db.students[key] = db.students[key] || [];
+      let added = 0;
+      names.forEach((n) => {
+        if (!db.students[key].includes(n)) {
+          db.students[key].push(n);
+          added++;
+        }
+      });
+      saveDB();
+      document.getElementById('bulkStudentsInput').value = '';
+      document.getElementById('mngMsg').textContent = `تم حفظ ${added} طالب/طالبة في الصف ${document.getElementById('mngGrade').value} - شعبة (${document.getElementById('mngSection').value}).`;
+      renderManageList();
+    };
+
+    window.removeStudent = (idx) => {
+      const key = classKey(document.getElementById('mngGrade').value, document.getElementById('mngSection').value);
+      if (!db.students[key]) return;
+      db.students[key].splice(idx, 1);
+      saveDB();
+      renderManageList();
+    };
+
+    window.clearSectionStudents = () => {
+      const grade = document.getElementById('mngGrade').value;
+      const section = document.getElementById('mngSection').value;
+      if (!confirm(`هل تريد مسح جميع طلاب الصف ${grade} - شعبة (${section})؟`)) return;
+      db.students[classKey(grade, section)] = [];
+      saveDB();
+      renderManageList();
+    };
+
+    window.renderSearchResults = () => {
+      const q = document.getElementById('searchStudentInput').value.trim().toLowerCase();
+      const gradeFilter = document.getElementById('searchGradeFilter').value;
+      const tbody = document.getElementById('searchResultsBody');
+      const rows = [];
+
+      Object.entries(db.students).forEach(([key, students]) => {
+        const [grade, section] = key.split('|');
+        if (gradeFilter && grade !== gradeFilter) return;
+
+        students.forEach((name) => {
+          if (q && !name.toLowerCase().includes(q)) return;
+
+          const dates = [];
+          Object.entries(db.attendance).forEach(([ak, absList]) => {
+            const [d, g, s] = ak.split('|');
+            if (g === grade && s === section && Array.isArray(absList) && absList.includes(name)) {
+              dates.push(d);
+            }
+          });
+          dates.sort();
+          rows.push({ name, grade, section, dates });
+        });
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">لا توجد نتائج مطابقة.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${r.name}</strong></td>
+          <td>الصف ${r.grade} - شعبة (${r.section})</td>
+          <td><strong>${r.dates.length}</strong> يوم</td>
+          <td>${r.dates.length ? r.dates.map((d) => `<span class="date-chip">${d}</span>`).join('') : '<span style="color:#6ee7b7;">لا يوجد غياب</span>'}</td>
+        </tr>
+      `).join('');
+    };
+
+    window.exportCSV = () => {
+      const lines = ['التاريخ,الصف,الشعبة,اسم الطالب,الحالة'];
+      Object.entries(db.attendance).forEach(([ak, absList]) => {
+        const [date, grade, section] = ak.split('|');
+        (absList || []).forEach((name) => {
+          lines.push(`${date},${grade},${section},"${name}",غائب`);
+        });
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'سجل_الغياب_المدرسي.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.exportBackupJSON = () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'backup_attendance.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.importBackupJSON = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.students && parsed.attendance) {
+            db = parsed;
+            saveDB();
+            alert('تمت استعادة النسخة الاحتياطية بنجاح.');
+            renderAttendance();
+          }
+        } catch (_) {
+          alert('ملف النسخة الاحتياطية غير صالح.');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    initSelectors();
+    renderAttendance();
   </script>
 </body>
 </html>
