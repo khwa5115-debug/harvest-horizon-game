@@ -3,438 +3,824 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام الأعضاء 3D التفاعلي — ظهور فوري</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; height: 100vh; overflow: hidden; }
-
-    .sidebar {
-      width: 370px;
-      background: #1e293b;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      border-left: 1px solid #334155;
-      overflow-y: auto;
-      z-index: 3;
+  <title>مختبر الأحياء 3D التفاعلي — التشريح والتعمق الداخلي</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
     }
-    .sidebar-header {
+  </script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: #070d19;
+      color: #f1f5f9;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* منطقة العرض ثلاثي الأبعاد */
+    .viewer-area {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #172554 0%, #070d19 72%);
+      min-width: 0;
+    }
+    #canvasHost {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* طبقة المؤشرات التشريحية */
+    #hotspotsLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+    .hotspot-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(14, 165, 233, 0.92);
+      color: #fff;
+      border: 1.5px solid #e0f2fe;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .hotspot-pin:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+      background: #0284c7;
+    }
+    .hotspot-pin.internal {
+      background: rgba(225, 29, 72, 0.92);
+      border-color: #ffe4e6;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      left: 12px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 5;
+      pointer-events: none;
     }
-    .sidebar h2 { margin: 0; font-size: 1.1rem; color: #38bdf8; }
-
-    .input-group { display: flex; flex-direction: column; gap: 8px; }
-    input {
-      padding: 11px 12px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 0.96rem;
-    }
-    button {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: none;
-      background: #0284c7;
-      color: #fff;
-      font-weight: bold;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    button:hover:not(:disabled) { background: #0369a1; }
-    button:disabled { background: #475569; cursor: not-allowed; opacity: 0.75; }
-
-    .actions-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .secondary-btn {
-      background: #334155;
-      color: #f8fafc;
-      font-size: 0.86rem;
-      padding: 9px 10px;
-    }
-    .secondary-btn:hover:not(:disabled) { background: #475569; }
-    .collapse-btn {
-      display: none;
-      background: #334155;
-      color: #e2e8f0;
-      font-size: 0.82rem;
-      padding: 6px 10px;
-    }
-
-    .status-box {
-      font-size: 0.86rem;
-      color: #cbd5e1;
-      background: #0f172a;
+    .badge-card {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
       border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 9px 11px;
-      min-height: 40px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      max-width: 440px;
+      pointer-events: auto;
+    }
+    .badge-title {
+      font-weight: 800;
+      color: #38bdf8;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    .badge-sub {
+      font-size: 0.82rem;
+      color: #cbd5e1;
       line-height: 1.45;
     }
 
-    .list-header {
+    .hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .hint-pill {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    /* الشريط الجانبي للتحكم والتشريح */
+    .sidebar {
+      width: 390px;
+      background: #0f172a;
+      border-right: 1px solid #1e293b;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      z-index: 6;
+    }
+    .sidebar-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.88rem;
-      color: #cbd5e1;
-      margin-top: 2px;
     }
-    .clear-link {
-      background: transparent;
-      color: #94a3b8;
-      padding: 2px 6px;
-      font-size: 0.8rem;
-      font-weight: normal;
+    .sidebar h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #38bdf8;
     }
-    .clear-link:hover { color: #f8fafc; background: transparent; }
 
-    .organs-list {
+    .row-input {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
       flex: 1;
-      min-height: 90px;
-      overflow-y: auto;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.94rem;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    button {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #0369a1; }
+    button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+
+    .btn-sec { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+    .btn-sec:hover:not(:disabled) { background: #334155; }
+    .btn-sec.active-mode { background: #be123c; border-color: #fb7185; color: #fff; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    .panel-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 7px;
     }
-    .organ-item {
-      padding: 10px 12px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      cursor: pointer;
+    .panel-label {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      transition: 0.2s;
-      font-size: 0.92rem;
-    }
-    .organ-item:hover, .organ-item.active {
-      border-color: #38bdf8;
-      background: #1e3a5f;
-    }
-
-    .viewer-container {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
-      min-width: 0;
-    }
-    model-viewer {
-      width: 100%;
-      height: 100%;
-      --poster-color: transparent;
-    }
-    .hotspot {
-      background: rgba(14, 165, 233, 0.94);
-      color: #fff;
-      border: 2px solid #fff;
-      border-radius: 20px;
-      padding: 6px 14px;
-      font-size: 0.9rem;
-      font-weight: bold;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .hint-bar {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid #334155;
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: #cbd5e1;
-      pointer-events: none;
+      font-weight: 700;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
     }
 
-    @media (max-width: 768px) {
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .chip:hover { background: #0369a1; border-color: #38bdf8; }
+
+    .anatomy-note {
+      background: #132038;
+      border-right: 3px solid #38bdf8;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .status-line {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      min-height: 20px;
+    }
+
+    .collapse-btn { display: none; }
+
+    @media (max-width: 820px) {
       body { flex-direction: column; overflow-y: auto; height: auto; min-height: 100vh; }
-      .collapse-btn { display: inline-block; }
-      .viewer-container {
+      .viewer-area {
         position: sticky;
         top: 0;
         width: 100%;
-        height: 46vh;
-        min-height: 260px;
+        height: 48vh;
+        min-height: 270px;
         flex: none;
-        z-index: 10;
+        z-index: 20;
         border-bottom: 1px solid #334155;
       }
       .sidebar {
         width: 100%;
-        height: auto;
+        border-right: none;
         overflow: visible;
-        border-left: none;
       }
-      .sidebar.collapsed .collapsible-body { display: none; }
-      .organs-list { max-height: 220px; }
+      .collapse-btn { display: inline-block; }
+      .sidebar.collapsed .collapsible { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="viewer-container">
-    <model-viewer
-      id="viewer3D"
-      src=""
-      alt="مجسم ثلاثي الأبعاد"
-      camera-controls
-      auto-rotate
-      shadow-intensity="1"
-      environment-image="neutral"
-      exposure="1.15">
-      <div slot="hotspot-organ" id="organHotspot" class="hotspot" data-position="0m 0.1m 0m" data-normal="0m 1m 0m" style="display: none;">
-        اسم العنصر
-      </div>
-    </model-viewer>
-    <div class="hint-bar">اسحب للتدوير • قرّب/بعّد • اسحب بإصبعين للتحريك</div>
-  </div>
+  <div class="viewer-area" id="viewerArea">
+    <div id="canvasHost"></div>
+    <div id="hotspotsLayer"></div>
 
-  <div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <h2>نظام الأعضاء 3D التفاعلي</h2>
-      <button class="collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير القائمة</button>
+    <div class="hud-top">
+      <div class="badge-card">
+        <div class="badge-title" id="specimenTitle">القلب البشري (تشريح 3D)</div>
+        <div class="badge-sub" id="specimenSubtitle">أذينان + بطينان، صمامات، أبهر، وشريان رئوي — استخدم التعمق لفتح الداخل</div>
+      </div>
     </div>
 
-    <div class="collapsible-body" style="display:flex; flex-direction:column; gap:10px;">
-      <div class="input-group">
+    <div class="hud-bottom">
+      <div class="hint-pill">سحب: تدوير 360° • عجلة/إصبعان: تقريب وتحريك • نقر على المؤشر: شرح الجزء</div>
+    </div>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <h2>مختبر التشريح 3D التفاعلي</h2>
+      <button class="btn-sec collapse-btn" id="collapseBtn" onclick="toggleSidebar()">تصغير</button>
+    </div>
+
+    <div class="collapsible" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="row-input">
         <input
           type="text"
-          id="organInput"
-          placeholder="اكتب ما تريد (مثال: قلب، دماغ، عين، رئة، كبد)..."
-          onkeydown="if(event.key==='Enter') showRequestedItem()"
+          id="queryInput"
+          placeholder="اكتب مثلاً: قلب بشري، قلب سمكة، قلب ضفدع، عين، دماغ..."
+          onkeydown="if(event.key==='Enter') loadSpecimen()"
         />
-        <button id="generateBtn" onclick="showRequestedItem()">إظهار وتأشير</button>
+        <button onclick="loadSpecimen()">إظهار</button>
       </div>
 
-      <div class="actions-row">
-        <button id="toggleHotspotBtn" class="secondary-btn" onclick="toggleHotspot()" disabled>إخفاء المؤشر</button>
-        <button id="resetCameraBtn" class="secondary-btn" onclick="resetCamera()" disabled>إعادة ضبط الزاوية</button>
+      <div class="quick-chips">
+        <button class="chip" onclick="quickSelect('قلب بشري')">قلب بشري</button>
+        <button class="chip" onclick="quickSelect('قلب سمكة')">قلب سمكة</button>
+        <button class="chip" onclick="quickSelect('قلب ضفدع')">قلب ضفدع</button>
+        <button class="chip" onclick="quickSelect('قلب طير')">قلب طير</button>
+        <button class="chip" onclick="quickSelect('عين')">العين</button>
+        <button class="chip" onclick="quickSelect('دماغ')">الدماغ</button>
       </div>
 
-      <button id="downloadGlbBtn" class="secondary-btn" onclick="downloadCurrentGlb()" disabled>تحميل المجسم (.glb)</button>
-
-      <div class="status-box" id="statusText">اكتب اسم العضو أو الشيء واضغط إظهار وتأشير.</div>
-
-      <div class="list-header">
-        <span>العناصر (اضغط على الاسم للإظهار والتأشير):</span>
-        <button class="clear-link" onclick="clearItems()">مسح</button>
+      <div class="grid-3">
+        <button id="modeExternalBtn" class="btn-sec" onclick="setDissectionMode('external')">خارجي</button>
+        <button id="modeDissectBtn" class="btn-sec active-mode" onclick="setDissectionMode('dissect')">تشريح داخلي</button>
+        <button id="modeXrayBtn" class="btn-sec" onclick="setDissectionMode('xray')">شفاف</button>
       </div>
-      <div class="organs-list" id="organsList"></div>
+
+      <div class="panel-box">
+        <div class="panel-label">
+          <span>التعمق والتشريح الداخلي</span>
+          <span id="depthValue">55%</span>
+        </div>
+        <input id="depthSlider" type="range" min="0" max="100" value="55" oninput="onDepthChange(this.value)" />
+      </div>
+
+      <div class="grid-2">
+        <button id="togglePinsBtn" class="btn-sec" onclick="toggleHotspots()">إخفاء المؤشرات</button>
+        <button class="btn-sec" onclick="resetView()">إعادة ضبط الزاوية</button>
+      </div>
+
+      <button class="btn-sec" onclick="exportGlb()">تحميل المجسم (.glb)</button>
+
+      <div class="anatomy-note" id="anatomyInfo">
+        اضغط على أي مؤشر فوق المجسم أو حرّك شريط «التعمق والتشريح الداخلي» لفتح الجدار الخارجي واستكشاف الحجرات والأجزاء الداخلية.
+      </div>
+
+      <div class="status-line" id="statusLine">جاهز.</div>
     </div>
-  </div>
+  </aside>
 
-  <script>
-    const catalog = [
-      {
-        keys: ['قلب', 'القلب', 'قلب بشري', 'heart'],
-        label: 'القلب',
-        url: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb'
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const host = document.getElementById('canvasHost');
+    const hotspotsLayer = document.getElementById('hotspotsLayer');
+    const queryInput = document.getElementById('queryInput');
+    const depthSlider = document.getElementById('depthSlider');
+    const depthValue = document.getElementById('depthValue');
+    const specimenTitle = document.getElementById('specimenTitle');
+    const specimenSubtitle = document.getElementById('specimenSubtitle');
+    const anatomyInfo = document.getElementById('anatomyInfo');
+    const statusLine = document.getElementById('statusLine');
+    const togglePinsBtn = document.getElementById('togglePinsBtn');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, host.clientWidth / Math.max(host.clientHeight, 1), 0.05, 100);
+    camera.position.set(0, 0.35, 3.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.9;
+    controls.maxDistance = 7.5;
+
+    // إضاءة تشريحية واضحة
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    keyLight.position.set(2.5, 3.5, 3);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-2.5, -1.5, -2.5);
+    scene.add(rimLight);
+
+    const specimenGroup = new THREE.Group();
+    scene.add(specimenGroup);
+
+    let outerParts = [];
+    let innerParts = [];
+    let hotspotEntries = [];
+    let currentMode = 'dissect';
+    let depthRatio = 0.55;
+    let hotspotsVisible = true;
+    let activeSpecimen = null;
+
+    const SPECIMENS = {
+      human_heart: {
+        title: 'القلب البشري (4 حجرات)',
+        subtitle: 'أذينان + بطينان، الأبهر، الشريان الرئوي، الصمامات، والحاجز العضلي',
+        summary: 'في القلب البشري ينفصل الدم المؤكسج في الجانب الأيسر عن غير المؤكسج في الأيمن؛ الأذينان يستقبلان الدم والبطينان يضخّانه.',
+        build: () => buildHeartModel('human')
       },
-      {
-        keys: ['دماغ', 'الدماغ', 'مخ', 'المخ', 'brain'],
-        label: 'الدماغ',
-        url: 'https://modelviewer.dev/shared-assets/models/NeilArmstrong.glb'
+      fish_heart: {
+        title: 'قلب السمكة (حجرتان)',
+        subtitle: 'أذين واحد + بطين واحد + جيب وريدي ومخروط شرياني',
+        summary: 'قلب السمكة يضخ دماً غير مؤكسج نحو الخياشيم لتأكسده ثم يتجه مباشرة إلى أعضاء الجسم (دورة دموية مفردة).',
+        build: () => buildHeartModel('fish')
       },
-      {
-        keys: ['عين', 'العين', 'eye'],
-        label: 'العين',
-        url: 'https://modelviewer.dev/shared-assets/models/Horse.glb'
+      frog_heart: {
+        title: 'قلب الضفدع (3 حجرات)',
+        subtitle: 'أذينان (أيمن وأيسر) + بطين واحد مشترك + جذع أبهر',
+        summary: 'في قلب البرمائيات كالضفدع يستقبل الأذينان الدم الرئوي والجهازي ويصبان في بطين واحد يحدث فيه اختلاط جزئي للدم.',
+        build: () => buildHeartModel('frog')
       },
-      {
-        keys: ['رئة', 'الرئة', 'رئتان', 'lung', 'lungs'],
-        label: 'الرئة',
-        url: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb'
+      bird_heart: {
+        title: 'قلب الطير (4 حجرات كاملة)',
+        subtitle: 'فصل تام للدم المؤكسج وغير المؤكسج لدعم النشاط الأيضي العالي',
+        summary: 'تمتلك الطيور قلباً رباعي الحجرات بفصل كامل بين الجانبين الأيمن والأيسر مع قوس أبهرية يمينية.',
+        build: () => buildHeartModel('bird')
       },
-      {
-        keys: ['كبد', 'الكبد', 'liver'],
-        label: 'الكبد',
-        url: 'https://modelviewer.dev/shared-assets/models/NeilArmstrong.glb'
+      eye: {
+        title: 'العين الفقارية (تشريح طبقي)',
+        subtitle: 'القرنية، القزحية والحدقة، العدسة، الشبكية، والعصب البصري',
+        summary: 'تُركّز القرنية والعدسة الضوء على الشبكية الخلفية حيث تتحول الإشارات الضوئية وتنتقل عبر العصب البصري.',
+        build: () => buildEyeModel()
       },
-      {
-        keys: ['كلية', 'الكلية', 'كلى', 'kidney'],
-        label: 'الكلية',
-        url: 'https://modelviewer.dev/shared-assets/models/Horse.glb'
+      brain: {
+        title: 'الدماغ (نصفا الكرة والتراكيب العميقة)',
+        subtitle: 'القشرة المخية، المخيخ، جذع الدماغ، والمهاد/البطينات الداخلية',
+        summary: 'يتكون الدماغ من نصفي كرة مخية بتلافيف لزيادة المساحة السطحية، ومخيخ للتوازن، وجذع دماغ للوظائف الحيوية.',
+        build: () => buildBrainModel()
       }
-    ];
+    };
 
-    const fallbackModels = [
-      'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
-      'https://modelviewer.dev/shared-assets/models/NeilArmstrong.glb',
-      'https://modelviewer.dev/shared-assets/models/Horse.glb'
-    ];
-
-    let historyItems = [];
-    let currentItem = null;
-    let hotspotVisible = true;
-    let loadSeq = 0;
-
-    const sidebar = document.getElementById('sidebar');
-    const collapseBtn = document.getElementById('collapseBtn');
-    const organInput = document.getElementById('organInput');
-    const viewer = document.getElementById('viewer3D');
-    const hotspot = document.getElementById('organHotspot');
-    const statusText = document.getElementById('statusText');
-    const toggleHotspotBtn = document.getElementById('toggleHotspotBtn');
-    const resetCameraBtn = document.getElementById('resetCameraBtn');
-    const downloadGlbBtn = document.getElementById('downloadGlbBtn');
-    const organsList = document.getElementById('organsList');
-
-    viewer.addEventListener('progress', (e) => {
-      if (!currentItem) return;
-      const pct = Math.round((e.detail.totalProgress || 0) * 100);
-      if (pct > 0 && pct < 100) {
-        statusText.textContent = `جاري تحميل مجسم "${currentItem.name}" (${pct}%)...`;
-      }
-    });
-
-    viewer.addEventListener('load', () => {
-      if (!currentItem) return;
-      const center = viewer.getBoundingBoxCenter();
-      const size = viewer.getDimensions();
-      hotspot.dataset.position = `${center.x}m ${center.y + size.y * 0.45}m ${center.z}m`;
-      hotspot.textContent = `📍 ${currentItem.name}`;
-      hotspot.style.display = hotspotVisible ? 'block' : 'none';
-      statusText.textContent = `تم إظهار "${currentItem.name}" — حرّكه أو قرّبه بحرية.`;
-    });
-
-    viewer.addEventListener('error', () => {
-      if (!currentItem) return;
-      hotspot.style.display = 'none';
-      statusText.textContent = `تعذر تحميل ملف المجسم لـ "${currentItem.name}" (تحقق من الاتصال أو رابط الملف).`;
-    });
-
-    function resolveModel(query) {
-      const q = query.trim().toLowerCase();
-      const matched = catalog.find((entry) =>
-        entry.keys.some((k) => q === k.toLowerCase() || q.includes(k.toLowerCase()) || k.toLowerCase().includes(q))
-      );
-      if (matched) {
-        return { label: matched.label, url: matched.url };
-      }
-
-      let hash = 0;
-      for (let i = 0; i < q.length; i++) {
-        hash = (hash * 31 + q.charCodeAt(i)) >>> 0;
-      }
-      return { label: query.trim(), url: fallbackModels[hash % fallbackModels.length] };
+    function classifyQuery(text) {
+      const q = text.trim().toLowerCase();
+      if (q.includes('سمك') || q.includes('fish')) return 'fish_heart';
+      if (q.includes('ضفدع') || q.includes('برمائ') || q.includes('frog')) return 'frog_heart';
+      if (q.includes('طير') || q.includes('عصفور') || q.includes('bird')) return 'bird_heart';
+      if (q.includes('عين') || q.includes('بصر') || q.includes('eye')) return 'eye';
+      if (q.includes('دماغ') || q.includes('مخ') || q.includes('brain')) return 'brain';
+      return 'human_heart';
     }
 
-    function showRequestedItem() {
-      const rawName = organInput.value.trim();
-      if (!rawName) {
-        statusText.textContent = 'اكتب اسم العضو أو الشيء أولاً.';
-        return;
+    function clearCurrentSpecimen() {
+      while (specimenGroup.children.length > 0) {
+        const child = specimenGroup.children[0];
+        specimenGroup.remove(child);
       }
-
-      const resolved = resolveModel(rawName);
-      const existing = historyItems.find(
-        (item) => item.name.toLowerCase() === rawName.toLowerCase() || item.url === resolved.url
-      );
-
-      if (existing) {
-        existing.name = rawName;
-        selectItem(existing);
-      } else {
-        const newItem = { id: Date.now(), name: rawName, url: resolved.url };
-        historyItems.unshift(newItem);
-        selectItem(newItem);
-      }
-
-      organInput.value = '';
+      outerParts = [];
+      innerParts = [];
+      hotspotEntries = [];
+      hotspotsLayer.innerHTML = '';
     }
 
-    function renderList() {
-      organsList.innerHTML = '';
-      historyItems.forEach((item) => {
-        const div = document.createElement('div');
-        div.className = 'organ-item' + (currentItem && currentItem.id === item.id ? ' active' : '');
-        div.innerHTML = `<span>${item.name}</span><span>📍 إظهار</span>`;
-        div.onclick = () => selectItem(item);
-        organsList.appendChild(div);
+    function makeMat(color, roughness = 0.45, metalness = 0.05) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        transparent: true,
+        opacity: 1,
+        side: THREE.DoubleSide
       });
     }
 
-    function selectItem(item) {
-      loadSeq += 1;
-      currentItem = item;
-      toggleHotspotBtn.disabled = false;
-      resetCameraBtn.disabled = false;
-      downloadGlbBtn.disabled = false;
-      hotspot.style.display = 'none';
-      renderList();
+    function addHotspot(posVec, label, detail, isInternal = false) {
+      const el = document.createElement('div');
+      el.className = 'hotspot-pin' + (isInternal ? ' internal' : '');
+      el.textContent = label;
+      el.onclick = () => {
+        anatomyInfo.innerHTML = `<strong>${label}:</strong> ${detail}`;
+      };
+      hotspotsLayer.appendChild(el);
+      hotspotEntries.push({ el, pos: posVec.clone(), isInternal });
+    }
 
-      statusText.textContent = `جاري طلب مجسم "${item.name}"...`;
-      if (viewer.getAttribute('src') === item.url && viewer.modelIsLoaded) {
-        viewer.dispatchEvent(new Event('load'));
+    function buildHeartModel(variant) {
+      // الغلاف العضلي الأمامي القابل للفتح / الإزاحة عند التشريح
+      const frontShell = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 36, 36, 0, Math.PI, 0, Math.PI),
+        makeMat(variant === 'fish' ? 0x991b1b : 0xb91c1c, 0.48)
+      );
+      frontShell.scale.set(0.92, 1.12, 0.72);
+      frontShell.rotation.y = -Math.PI / 2;
+      frontShell.userData.basePos = frontShell.position.clone();
+      specimenGroup.add(frontShell);
+      outerParts.push(frontShell);
+
+      // الغلاف الخلفي الداعم
+      const backShell = new THREE.Mesh(
+        new THREE.SphereGeometry(0.92, 32, 32, Math.PI / 2, Math.PI, 0, Math.PI),
+        makeMat(0x7f1d1d, 0.55)
+      );
+      backShell.scale.set(0.9, 1.1, 0.7);
+      backShell.userData.basePos = backShell.position.clone();
+      specimenGroup.add(backShell);
+      outerParts.push(backShell);
+
+      // الأجزاء الداخلية حسب نوع القلب
+      if (variant === 'fish') {
+        const atrium = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), makeMat(0x2563eb, 0.4));
+        atrium.position.set(-0.22, 0.25, 0.12);
+        atrium.userData.basePos = atrium.position.clone();
+        specimenGroup.add(atrium);
+        innerParts.push(atrium);
+
+        const ventricle = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), makeMat(0xdc2626, 0.4));
+        ventricle.position.set(0.18, -0.18, 0.15);
+        ventricle.userData.basePos = ventricle.position.clone();
+        specimenGroup.add(ventricle);
+        innerParts.push(ventricle);
+
+        addHotspot(new THREE.Vector3(-0.35, 0.35, 0.35), 'أذين واحد', 'يستقبل الدم القادم من الجسم عبر الجيب الوريدي.', true);
+        addHotspot(new THREE.Vector3(0.25, -0.25, 0.35), 'بطين واحد', 'عضلة سميكة تضخ الدم نحو الخياشيم.', true);
+        addHotspot(new THREE.Vector3(0.0, 0.65, 0.1), 'جدار القلب', 'عضلة قلبية خارجية تحيط بالحجرتين.', false);
+      } else if (variant === 'frog') {
+        const rightAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), makeMat(0x2563eb, 0.4));
+        rightAtrium.position.set(-0.32, 0.32, 0.14);
+        rightAtrium.userData.basePos = rightAtrium.position.clone();
+        specimenGroup.add(rightAtrium);
+        innerParts.push(rightAtrium);
+
+        const leftAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeMat(0xe11d48, 0.4));
+        leftAtrium.position.set(0.32, 0.32, 0.14);
+        leftAtrium.userData.basePos = leftAtrium.position.clone();
+        specimenGroup.add(leftAtrium);
+        innerParts.push(leftAtrium);
+
+        const singleVentricle = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.95, 28), makeMat(0xb91c1c, 0.42));
+        singleVentricle.rotation.x = Math.PI;
+        singleVentricle.position.set(0, -0.26, 0.14);
+        singleVentricle.userData.basePos = singleVentricle.position.clone();
+        specimenGroup.add(singleVentricle);
+        innerParts.push(singleVentricle);
+
+        addHotspot(new THREE.Vector3(-0.42, 0.42, 0.32), 'الأذين الأيمن', 'يستقبل الدم غير المؤكسج من الجسم.', true);
+        addHotspot(new THREE.Vector3(0.42, 0.42, 0.32), 'الأذين الأيسر', 'يستقبل الدم المؤكسج من الرئتين والجلد.', true);
+        addHotspot(new THREE.Vector3(0.0, -0.35, 0.36), 'البطين المشترك', 'حجرة واحدة تضخ الدم مع اختلاط جزئي.', true);
+        addHotspot(new THREE.Vector3(0.0, 0.72, 0.1), 'غلاف القلب', 'الطبقة الخارجية المحيطة بالقلب.', false);
       } else {
-        viewer.src = item.url;
+        // قلب بشري أو قلب طير (4 حجرات + أوعية رئيسية + حاجز داخلي)
+        const ra = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeMat(0x2563eb, 0.4));
+        ra.position.set(-0.34, 0.3, 0.12);
+        ra.userData.basePos = ra.position.clone();
+        specimenGroup.add(ra);
+        innerParts.push(ra);
+
+        const la = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), makeMat(0xe11d48, 0.4));
+        la.position.set(0.34, 0.3, 0.12);
+        la.userData.basePos = la.position.clone();
+        specimenGroup.add(la);
+        innerParts.push(la);
+
+        const rv = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 24), makeMat(0x1d4ed8, 0.42));
+        rv.rotation.x = Math.PI;
+        rv.position.set(-0.26, -0.25, 0.14);
+        rv.userData.basePos = rv.position.clone();
+        specimenGroup.add(rv);
+        innerParts.push(rv);
+
+        const lv = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.92, 24), makeMat(0xbe123c, 0.42));
+        lv.rotation.x = Math.PI;
+        lv.position.set(0.28, -0.28, 0.14);
+        lv.userData.basePos = lv.position.clone();
+        specimenGroup.add(lv);
+        innerParts.push(lv);
+
+        const aorta = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.12, 16, 32, Math.PI * 1.15), makeMat(0xef4444, 0.35));
+        aorta.position.set(0.08, 0.68, 0.05);
+        aorta.userData.basePos = aorta.position.clone();
+        specimenGroup.add(aorta);
+        innerParts.push(aorta);
+
+        addHotspot(new THREE.Vector3(-0.45, 0.36, 0.34), 'الأذين الأيمن', 'يستقبل الدم غير المؤكسج من الوريدين الأجوفين.', true);
+        addHotspot(new THREE.Vector3(0.45, 0.36, 0.34), 'الأذين الأيسر', 'يستقبل الدم المؤكسج من الأوردة الرئوية.', true);
+        addHotspot(new THREE.Vector3(-0.34, -0.32, 0.36), 'البطين الأيمن', 'يضخ الدم إلى الشريان الرئوي نحو الرئتين.', true);
+        addHotspot(new THREE.Vector3(0.36, -0.34, 0.36), 'البطين الأيسر', 'أسمك الجدران؛ يضخ الدم المؤكسج إلى الأبهر.', true);
+        addHotspot(new THREE.Vector3(0.12, 0.96, 0.12), 'الشريان الأبهر', 'الشريان الرئيسي لتوزيع الدم المؤكسج للجسم.', true);
+        addHotspot(new THREE.Vector3(0.0, 0.68, 0.28), 'الجدار العضلي', 'عضلة القلب (Myocardium) الخارجية.', false);
       }
     }
 
-    function toggleHotspot() {
-      if (!currentItem) return;
-      hotspotVisible = !hotspotVisible;
-      hotspot.style.display = hotspotVisible ? 'block' : 'none';
-      toggleHotspotBtn.textContent = hotspotVisible ? 'إخفاء المؤشر' : 'إظهار المؤشر';
+    function buildEyeModel() {
+      const sclera = new THREE.Mesh(
+        new THREE.SphereGeometry(0.85, 32, 32, 0, Math.PI * 1.45, 0, Math.PI),
+        makeMat(0xf8fafc, 0.3)
+      );
+      sclera.userData.basePos = sclera.position.clone();
+      specimenGroup.add(sclera);
+      outerParts.push(sclera);
+
+      const iris = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.09, 16, 32), makeMat(0x0284c7, 0.35));
+      iris.position.set(0, 0, 0.72);
+      iris.userData.basePos = iris.position.clone();
+      specimenGroup.add(iris);
+      innerParts.push(iris);
+
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), makeMat(0xbae6fd, 0.15));
+      lens.scale.set(1, 1, 0.55);
+      lens.position.set(0, 0, 0.52);
+      lens.userData.basePos = lens.position.clone();
+      specimenGroup.add(lens);
+      innerParts.push(lens);
+
+      const nerve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.65, 20), makeMat(0xfde047, 0.5));
+      nerve.rotation.x = Math.PI / 2;
+      nerve.position.set(0, 0, -1.05);
+      nerve.userData.basePos = nerve.position.clone();
+      specimenGroup.add(nerve);
+      innerParts.push(nerve);
+
+      addHotspot(new THREE.Vector3(0, 0.38, 0.78), 'القزحية والحدقة', 'تتحكم بكمية الضوء الداخلة إلى العين.', true);
+      addHotspot(new THREE.Vector3(0, -0.25, 0.58), 'العدسة البلورية', 'تركّز الأشعة الضوئية على الشبكية.', true);
+      addHotspot(new THREE.Vector3(0, 0, -1.25), 'العصب البصري', 'ينقل النبضات العصبية إلى القشرة البصرية.', true);
+      addHotspot(new THREE.Vector3(0.65, 0.45, 0.2), 'الصلبة', 'الغلاف الخارجي الليفي المتين للعين.', false);
     }
 
-    function resetCamera() {
-      if (!currentItem) return;
-      viewer.cameraOrbit = 'auto auto auto';
-      viewer.fieldOfView = 'auto';
+    function buildBrainModel() {
+      const leftHem = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 28), makeMat(0xf472b6, 0.5));
+      leftHem.scale.set(0.75, 0.85, 1.15);
+      leftHem.position.set(-0.34, 0.22, 0);
+      leftHem.userData.basePos = leftHem.position.clone();
+      specimenGroup.add(leftHem);
+      outerParts.push(leftHem);
+
+      const rightHem = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 28), makeMat(0xec4899, 0.5));
+      rightHem.scale.set(0.75, 0.85, 1.15);
+      rightHem.position.set(0.34, 0.22, 0);
+      rightHem.userData.basePos = rightHem.position.clone();
+      specimenGroup.add(rightHem);
+      outerParts.push(rightHem);
+
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), makeMat(0xfbbf24, 0.45));
+      core.position.set(0, 0.05, 0);
+      core.userData.basePos = core.position.clone();
+      specimenGroup.add(core);
+      innerParts.push(core);
+
+      const cerebellum = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), makeMat(0xa855f7, 0.5));
+      cerebellum.scale.set(1.1, 0.65, 0.7);
+      cerebellum.position.set(0, -0.35, -0.68);
+      cerebellum.userData.basePos = cerebellum.position.clone();
+      specimenGroup.add(cerebellum);
+      innerParts.push(cerebellum);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.65, 20), makeMat(0xe2e8f0, 0.5));
+      stem.rotation.x = 0.35;
+      stem.position.set(0, -0.58, -0.15);
+      stem.userData.basePos = stem.position.clone();
+      specimenGroup.add(stem);
+      innerParts.push(stem);
+
+      addHotspot(new THREE.Vector3(0, 0.08, 0.35), 'التراكيب العميقة / المهاد', 'مركز تنسيق وتمرير الإشارات الحسية داخل الدماغ.', true);
+      addHotspot(new THREE.Vector3(0, -0.35, -0.82), 'المخيخ', 'ينظم التوازن وتناسق الحركات الإرادية.', true);
+      addHotspot(new THREE.Vector3(0, -0.75, -0.15), 'جذع الدماغ', 'يربط الدماغ بالحبل الشوكي ويتحكم بالوظائف الحيوية.', true);
+      addHotspot(new THREE.Vector3(0.55, 0.45, 0.35), 'نصف الكرة المخية', 'الطبقة الخارجية للقشرة المخية.', false);
     }
 
-    function toggleSidebar() {
-      sidebar.classList.toggle('collapsed');
-      collapseBtn.textContent = sidebar.classList.contains('collapsed') ? 'توسيع القائمة' : 'تصغير القائمة';
-    }
+    function applyDissectionState() {
+      const d = depthRatio;
+      outerParts.forEach((mesh, idx) => {
+        const dirSign = idx === 0 ? 1 : -1;
+        if (currentMode === 'external') {
+          mesh.visible = true;
+          mesh.material.opacity = 1;
+          mesh.position.copy(mesh.userData.basePos);
+        } else if (currentMode === 'xray') {
+          mesh.visible = true;
+          mesh.material.opacity = 0.22;
+          mesh.position.copy(mesh.userData.basePos);
+        } else {
+          // وضع التشريح الداخلي: فتح وإزاحة الغلاف الخارجي حسب نسبة التعمق
+          const spread = d * 1.15;
+          mesh.position.set(
+            mesh.userData.basePos.x,
+            mesh.userData.basePos.y + d * 0.25,
+            mesh.userData.basePos.z + dirSign * spread
+          );
+          mesh.material.opacity = d > 0.85 ? 0.18 : Math.max(0.25, 1 - d * 0.72);
+          mesh.visible = true;
+        }
+      });
 
-    function clearItems() {
-      historyItems = [];
-      currentItem = null;
-      hotspot.style.display = 'none';
-      toggleHotspotBtn.disabled = true;
-      resetCameraBtn.disabled = true;
-      downloadGlbBtn.disabled = true;
-      renderList();
-      statusText.textContent = 'تم مسح القائمة.';
-    }
+      innerParts.forEach((mesh) => {
+        mesh.visible = true;
+        mesh.material.opacity = 1;
+        const factor = currentMode === 'external' ? 0 : d * 0.28;
+        mesh.position.set(
+          mesh.userData.basePos.x * (1 + factor),
+          mesh.userData.basePos.y * (1 + factor * 0.5),
+          mesh.userData.basePos.z + (currentMode === 'dissect' ? d * 0.18 : 0)
+        );
+      });
 
-    async function downloadCurrentGlb() {
-      if (!currentItem || !currentItem.url) return;
-      try {
-        statusText.textContent = `جاري تجهيز "${currentItem.name}.glb"...`;
-        const res = await fetch(currentItem.url);
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        const safeName = currentItem.name.replace(/[^\w\u0600-\u06FF-]+/g, '_');
-        link.href = blobUrl;
-        link.download = `${safeName || 'model_3d'}.glb`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(blobUrl);
-        statusText.textContent = `تم تحميل "${safeName}.glb".`;
-      } catch (e) {
-        statusText.textContent = `تعذر التحميل المباشر: ${currentItem.url}`;
+      // تقريب الكاميرا تلقائياً عند زيادة التعمق في وضع التشريح
+      if (currentMode === 'dissect') {
+        const targetDist = 3.4 - d * 1.05;
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        camera.position.copy(controls.target).addScaledVector(dir, targetDist);
       }
     }
+
+    function updateHotspotsScreenPos() {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      hotspotEntries.forEach(({ el, pos, isInternal }) => {
+        if (!hotspotsVisible) {
+          el.style.display = 'none';
+          return;
+        }
+        if (isInternal && currentMode === 'external' && depthRatio < 0.25) {
+          el.style.display = 'none';
+          return;
+        }
+        const worldPos = pos.clone();
+        if (currentMode === 'dissect' && isInternal) {
+          worldPos.z += depthRatio * 0.18;
+        }
+        worldPos.project(camera);
+        const visible = worldPos.z < 1;
+        el.style.display = visible ? 'block' : 'none';
+        if (visible) {
+          el.style.left = `${(worldPos.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-worldPos.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    function loadSpecimen(customText) {
+      const raw = (typeof customText === 'string' ? customText : queryInput.value).trim();
+      const key = classifyQuery(raw || 'قلب بشري');
+      const spec = SPECIMENS[key];
+      activeSpecimen = spec;
+
+      clearCurrentSpecimen();
+      spec.build();
+
+      specimenTitle.textContent = spec.title;
+      specimenSubtitle.textContent = spec.subtitle;
+      anatomyInfo.textContent = spec.summary;
+      statusLine.textContent = raw ? `تم عرض: ${raw} (${spec.title})` : `تم عرض: ${spec.title}`;
+
+      applyDissectionState();
+      if (typeof customText !== 'string') queryInput.value = '';
+    }
+
+    window.quickSelect = (name) => {
+      queryInput.value = name;
+      loadSpecimen(name);
+    };
+
+    window.setDissectionMode = (mode) => {
+      currentMode = mode;
+      document.getElementById('modeExternalBtn').classList.toggle('active-mode', mode === 'external');
+      document.getElementById('modeDissectBtn').classList.toggle('active-mode', mode === 'dissect');
+      document.getElementById('modeXrayBtn').classList.toggle('active-mode', mode === 'xray');
+      applyDissectionState();
+    };
+
+    window.onDepthChange = (val) => {
+      depthRatio = Number(val) / 100;
+      depthValue.textContent = `${val}%`;
+      if (currentMode === 'external' && depthRatio > 0.1) {
+        window.setDissectionMode('dissect');
+        return;
+      }
+      applyDissectionState();
+    };
+
+    window.toggleHotspots = () => {
+      hotspotsVisible = !hotspotsVisible;
+      togglePinsBtn.textContent = hotspotsVisible ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
+      updateHotspotsScreenPos();
+    };
+
+    window.resetView = () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 0.35, 3.3);
+      controls.update();
+    };
+
+    window.toggleSidebar = () => {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('collapsed');
+      document.getElementById('collapseBtn').textContent = sb.classList.contains('collapsed') ? 'توسيع' : 'تصغير';
+    };
+
+    window.exportGlb = () => {
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        specimenGroup,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeTitle = (activeSpecimen?.title || 'anatomy_3d').replace(/[^\w\u0600-\u06FF-]+/g, '_');
+          a.href = url;
+          a.download = `${safeTitle}.glb`;
+          a.click();
+          URL.revokeObjectURL(url);
+          statusLine.textContent = `تم تحميل ${safeTitle}.glb`;
+        },
+        () => {
+          statusLine.textContent = 'تعذر تصدير ملف GLB في هذا المتصفح.';
+        },
+        { binary: true }
+      );
+    };
+
+    window.addEventListener('resize', () => {
+      if (!host.clientWidth || !host.clientHeight) return;
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    });
+
+    // تشغيل أولي فوري
+    loadSpecimen('قلب بشري');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      updateHotspotsScreenPos();
+      renderer.render(scene, camera);
+    }
+    animate();
   </script>
 </body>
 </html>
