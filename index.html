@@ -254,7 +254,7 @@
 
     <div class="canvas-viewport" id="viewport">
       <div class="empty-msg" id="emptyMsg">
-        اكتب اسم أي شيء (مثل: ساق نبات، قلب بشري، قلب ضفدع، عين) واضغط «إظهار» ليظهر مباشرة بدون رفع ملفات أو مفاتيح.
+        اكتب اسم أي شيء (مثل: قلب بشري، ساق نبات، قلب ضفدع، عين) واضغط «إظهار» ليظهر مباشرة بدون رفع ملفات أو مفاتيح.
       </div>
       <div class="media-stage" id="mediaStage">
         <img id="realImage" alt="صورة واقعية" crossorigin="anonymous" />
@@ -350,12 +350,34 @@
     const zoomVal = document.getElementById('zoomVal');
     const historyList = document.getElementById('historyList');
 
-    function buildPromptUrl(userText, mode) {
+    function buildPromptUrl(userText, mode, seedOffset = 0) {
       const base = mode === 'dissection'
         ? `Ultra-realistic scientific anatomical cross-section and dissection photography of ${userText}, showing clear internal layers, tissues, chambers, vessels, sharp focus, studio lighting, dark background, no text labels, photorealistic`
         : `Ultra-realistic high-detail scientific macro photograph of ${userText}, lifelike natural textures, sharp focus, studio lighting, clean dark background, no text or watermarks, photorealistic`;
-      const seed = Math.floor(Math.random() * 999999);
-      return `https://image.pollinations.ai/prompt/${encodeURIComponent(base)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+      const seed = Math.floor(Math.random() * 999999) + seedOffset;
+      return `https://image.pollinations.ai/prompt/${encodeURIComponent(base)}?width=768&height=768&nologo=true&seed=${seed}`;
+    }
+
+    // فحص ما إذا كانت الصورة القادمة هي صورة "Busy right now" من الخدمة المجانية
+    function isBusyPlaceholderImage(imgEl) {
+      try {
+        const w = imgEl.naturalWidth || 0;
+        const h = imgEl.naturalHeight || 0;
+        if (w < 200 || h < 200) return true;
+        const c = document.createElement('canvas');
+        c.width = 120;
+        c.height = 120;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, 120, 120);
+        const data = ctx.getImageData(0, 0, 120, 120).data;
+        let brightCount = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] > 235 && data[i + 1] > 235 && data[i + 2] > 235) brightCount++;
+        }
+        return brightCount > 9000;
+      } catch (_) {
+        return false;
+      }
     }
 
     function applyTransform() {
@@ -494,17 +516,31 @@
       });
     }
 
-    function loadGeneratedImage(text, mode, label) {
-      const url = buildPromptUrl(text, mode);
+    function loadGeneratedImage(text, mode, label, attempt = 1) {
+      const maxAttempts = 4;
+      const url = buildPromptUrl(text, mode, attempt * 137);
       showBtn.disabled = true;
       dissectBtn.disabled = true;
-      statusBox.textContent = mode === 'dissection'
-        ? `جاري توليد المقطع التشريحي الداخلي لـ «${text}»...`
-        : `جاري توليد صورة واقعية لـ «${text}»...`;
+      statusBox.textContent = attempt === 1
+        ? (mode === 'dissection'
+          ? `جاري توليد المقطع التشريحي الداخلي لـ «${text}»...`
+          : `جاري توليد صورة واقعية لـ «${text}»...`)
+        : `الخدمة المجانية مشغولة، جاري إعادة المحاولة (${attempt}/${maxAttempts})...`;
 
       const tempImg = new Image();
       tempImg.crossOrigin = 'anonymous';
       tempImg.onload = () => {
+        if (isBusyPlaceholderImage(tempImg)) {
+          if (attempt < maxAttempts) {
+            setTimeout(() => loadGeneratedImage(text, mode, label, attempt + 1), 1800);
+          } else {
+            statusBox.textContent = 'الخدمة المجانية ممتلئة حالياً (Busy right now). انتظر بضع ثوانٍ ثم اضغط «إظهار» مرة أخرى.';
+            showBtn.disabled = false;
+            if (current) dissectBtn.disabled = false;
+          }
+          return;
+        }
+
         const entry = {
           id: Date.now(),
           prompt: text,
@@ -519,9 +555,13 @@
         showBtn.disabled = false;
       };
       tempImg.onerror = () => {
-        statusBox.textContent = 'تعذر تحميل الصورة مؤقتاً — تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
-        showBtn.disabled = false;
-        if (current) dissectBtn.disabled = false;
+        if (attempt < maxAttempts) {
+          setTimeout(() => loadGeneratedImage(text, mode, label, attempt + 1), 1800);
+        } else {
+          statusBox.textContent = 'تعذر تحميل الصورة مؤقتاً — تأكد من الاتصال بالإنترنت وحاول مرة أخرى.';
+          showBtn.disabled = false;
+          if (current) dissectBtn.disabled = false;
+        }
       };
       tempImg.src = url;
     }
@@ -532,12 +572,12 @@
         statusBox.textContent = 'اكتب ما تريد إظهاره أولاً.';
         return;
       }
-      loadGeneratedImage(text, mode, text);
+      loadGeneratedImage(text, mode, text, 1);
     };
 
     window.requestDissection = () => {
       if (!current) return;
-      loadGeneratedImage(current.prompt, 'dissection', `تشريح: ${current.prompt}`);
+      loadGeneratedImage(current.prompt, 'dissection', `تشريح: ${current.prompt}`, 1);
     };
 
     window.toggleSidebar = () => {
