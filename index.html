@@ -615,6 +615,7 @@
     let state = loadLocalCache();
     let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
     let activeAbsentNames = new Set();
+    let isSyncing = false;
 
     function loadLocalCache() {
       try {
@@ -662,27 +663,53 @@
       markCopied();
     };
 
+    function mergeSchoolData(localData, cloudData) {
+      const mergedStudents = { ...(cloudData?.students || {}) };
+      Object.entries(localData?.students || {}).forEach(([cls, list]) => {
+        const existing = Array.isArray(mergedStudents[cls]) ? mergedStudents[cls] : [];
+        const incoming = Array.isArray(list) ? list : [];
+        mergedStudents[cls] = Array.from(new Set([...existing, ...incoming]));
+      });
+
+      const mergedRecords = { ...(cloudData?.records || {}) };
+      Object.entries(localData?.records || {}).forEach(([rk, list]) => {
+        if (pendingSync || (localData?.updatedAt || 0) >= (cloudData?.updatedAt || 0)) {
+          mergedRecords[rk] = list;
+        }
+      });
+
+      const localIsNewer = (localData?.updatedAt || 0) >= (cloudData?.updatedAt || 0);
+      return {
+        updatedAt: Math.max(localData?.updatedAt || 0, cloudData?.updatedAt || 0),
+        schoolName: localIsNewer ? (localData?.schoolName || cloudData?.schoolName) : (cloudData?.schoolName || localData?.schoolName),
+        schoolMotto: localIsNewer ? (localData?.schoolMotto || cloudData?.schoolMotto) : (cloudData?.schoolMotto || localData?.schoolMotto),
+        students: mergedStudents,
+        records: mergedRecords
+      };
+    }
+
     function markLocalPending() {
       pendingSync = true;
       localStorage.setItem(PENDING_KEY, '1');
       localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
     }
 
-    async function pushToCloud() {
+    async function pushToCloud(dataToPush = state) {
       if (!navigator.onLine || !dbUrl) {
         setSyncStatus('وضع عدم الاتصال (أوفلاين): محفوظ محلياً وسيرتفع لـ Firebase عند عودة الإنترنت ✓', '#d97706');
         return false;
       }
       try {
-        setSyncStatus('جارٍ رفع التعديلات إلى Firebase...', '#0b5ed7');
+        setSyncStatus('جارٍ رفع التعديلات مباشرة إلى Firebase...', '#0b5ed7');
         const res = await fetch(`${dbUrl}/school_data.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state)
+          body: JSON.stringify(dataToPush)
         });
         if (!res.ok) throw new Error('تحقق من قواعد Rules');
         pendingSync = false;
         localStorage.setItem(PENDING_KEY, '0');
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(dataToPush));
         setSyncStatus('متصل ومُزامَن مع قاعدة البيانات Firebase السحابية ✓', '#15803d');
         return true;
       } catch (_) {
@@ -705,15 +732,21 @@
         const res = await fetch(`${dbUrl}/school_data.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error('تعذر القراءة من القاعدة');
         const cloudData = await res.json();
+
         if (cloudData && typeof cloudData === 'object') {
-          state = {
-            updatedAt: cloudData.updatedAt || Date.now(),
-            schoolName: cloudData.schoolName || state.schoolName,
-            schoolMotto: cloudData.schoolMotto || state.schoolMotto,
-            students: cloudData.students || {},
-            records: cloudData.records || {}
-          };
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+          if (pendingSync) {
+            state = mergeSchoolData(state, cloudData);
+            await pushToCloud(state);
+          } else if ((cloudData.updatedAt || 0) > (state.updatedAt || 0)) {
+            state = {
+              updatedAt: cloudData.updatedAt || Date.now(),
+              schoolName: cloudData.schoolName || state.schoolName,
+              schoolMotto: cloudData.schoolMotto || state.schoolMotto,
+              students: cloudData.students || {},
+              records: cloudData.records || {}
+            };
+            localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+          }
           document.getElementById('cfgSchoolName').value = state.schoolName;
           document.getElementById('cfgSchoolMotto').value = state.schoolMotto;
           refreshVisiblePage();
@@ -726,21 +759,38 @@
     }
 
     window.syncNow = async (showAlert = false) => {
-      if (pendingSync) {
-        const ok = await pushToCloud();
-        if (ok && showAlert) alert('تم رفع تعديلاتك المحلية إلى Firebase بنجاح.');
-      } else {
-        await pullFromCloud(showAlert);
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        if (pendingSync) {
+          const ok = await pushToCloud(state);
+          if (ok) await pullFromCloud(false);
+          if (ok && showAlert) alert('تم رفع تعديلاتك المحلية إلى Firebase بنجاح.');
+        } else {
+          await pullFromCloud(showAlert);
+        }
+      } finally {
+        isSyncing = false;
       }
     };
 
     async function saveAllData() {
       state.updatedAt = Date.now();
       markLocalPending();
-      await pushToCloud();
+      await pushToCloud(state);
     }
 
-    window.addEventListener('online', () => syncNow(false));
+    window.addEventListener('online', () => {
+      setSyncStatus('عاد الإنترنت — جارٍ الرفع المباشر إلى Firebase...', '#0b5ed7');
+      syncNow(false);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && pendingSync) {
+        syncNow(false);
+      }
+    });
+
     window.addEventListener('offline', () => {
       setSyncStatus('تم قطع الإنترنت — يعمل النظام الآن أوفلاين من الذاكرة المحلية ✓', '#d97706');
     });
