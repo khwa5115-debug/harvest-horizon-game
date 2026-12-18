@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام الغياب المدرسي — أوفلاين + مزامنة Firebase تلقائية</title>
+  <title>نظام الغياب المدرسي المتكامل — أوفلاين + Firebase</title>
   <style>
     :root {
       --navy-dark: #071e46;
@@ -241,6 +241,8 @@
     .btn-warn { background: var(--amber); color: #fff; border: none; padding: 6px 10px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .btn-danger { background: var(--red); color: #fff; border: none; padding: 6px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .btn-detail { background: #0b5ed7; color: #fff; border: none; padding: 5px 11px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .btn-copy { background: #071e46; color: #fff; border: none; padding: 5px 12px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .btn-copy.copied { background: #16a34a; }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -312,6 +314,7 @@
   <div class="sync-bar">
     <span id="dbSyncStatus">جارٍ فحص حالة الاتصال وقاعدة البيانات...</span>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-copy" id="copyLinkBtn" onclick="copySystemLink()">🔗 نسخ رابط النظام</button>
       <button class="btn-detail" onclick="syncNow(true)">🔄 مزامنة الآن مع Firebase</button>
       <button class="btn-success" style="padding:5px 11px; font-size:0.8rem;" onclick="exportJsonBackup()">💾 نسخة احتياطية JSON</button>
     </div>
@@ -629,6 +632,35 @@
       el.textContent = text;
       el.style.color = color;
     }
+
+    window.copySystemLink = async () => {
+      const url = window.location.href;
+      const btn = document.getElementById('copyLinkBtn');
+      const markCopied = () => {
+        btn.textContent = '✓ تم نسخ الرابط';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = '🔗 نسخ رابط النظام';
+          btn.classList.remove('copied');
+        }, 2000);
+      };
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+          markCopied();
+          return;
+        }
+      } catch (_) {}
+
+      const temp = document.createElement('input');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      markCopied();
+    };
 
     function markLocalPending() {
       pendingSync = true;
@@ -1105,6 +1137,12 @@
       };
       reader.readAsText(file);
     };
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
     populateSelectors();
     renderDashboard();
