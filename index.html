@@ -330,6 +330,7 @@
       padding: 18px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.28);
     }
+    .modal-card.small-modal { max-width: 440px; }
     .modal-head {
       display: flex;
       justify-content: space-between;
@@ -708,6 +709,32 @@
     </div>
   </div>
 
+  <!-- نافذة نقل طالب باختيارات الصف والشعبة -->
+  <div id="transferModalBackdrop" class="modal-backdrop" onclick="if(event.target.id==='transferModalBackdrop') closeTransferModal()">
+    <div class="modal-card small-modal">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0; color:#071e46;">↪ نقل طالب</h3>
+          <small id="transferStudentLabel" style="color:#475569; font-weight:700;"></small>
+        </div>
+        <button class="btn-danger" onclick="closeTransferModal()">إغلاق</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:4px;">الصف الجديد</label>
+          <select id="transferTargetGrade"></select>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:4px;">الشعبة الجديدة</label>
+          <select id="transferTargetSection"></select>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+          <button class="btn-primary" onclick="confirmTransferStudent()">تأكيد النقل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_FIREBASE_DB_URL = 'https://school-std-default-rtdb.firebaseio.com';
     const DB_URL_KEY = 'school_firebase_db_url_hybrid';
@@ -739,9 +766,10 @@
     let dbUrl = (localStorage.getItem(DB_URL_KEY) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
     let state = loadLocalCache();
     let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
-    let activeAbsentMap = new Map(); // studentName -> reason
+    let activeAbsentMap = new Map();
     let isSyncing = false;
     let currentModalStudent = null;
+    let pendingTransfer = null;
 
     function loadLocalCache() {
       try {
@@ -927,10 +955,10 @@
     function populateSelectors() {
       const gOpts = GRADES.map((g) => `<option value="${g}">${g}</option>`).join('');
       const sOpts = SECTIONS.map((s) => `<option value="${s}">${s}</option>`).join('');
-      ['homeGradeSelect', 'attGrade', 'mngGrade'].forEach((id) => {
+      ['homeGradeSelect', 'attGrade', 'mngGrade', 'transferTargetGrade'].forEach((id) => {
         document.getElementById(id).innerHTML = gOpts;
       });
-      ['homeSectionSelect', 'attSection', 'mngSection'].forEach((id) => {
+      ['homeSectionSelect', 'attSection', 'mngSection', 'transferTargetSection'].forEach((id) => {
         document.getElementById(id).innerHTML = sOpts;
       });
 
@@ -1189,23 +1217,48 @@
       renderClassRosterTable();
     };
 
-    window.transferStudent = async (idx) => {
+    window.transferStudent = (idx) => {
       const srcG = document.getElementById('mngGrade').value;
       const srcS = document.getElementById('mngSection').value;
       const srcKey = clsKey(srcG, srcS);
       const studentName = state.students[srcKey][idx];
 
-      const targetG = prompt(`نقل «${studentName}» إلى أي صف؟ (${GRADES.join(' / ')})`, srcG);
-      if (!targetG || !GRADES.includes(targetG.trim())) return alert('اسم الصف غير صحيح.');
-      const targetS = prompt(`إلى أي شعبة؟ (${SECTIONS.join(' / ')})`, srcS);
-      if (!targetS || !SECTIONS.includes(targetS.trim())) return alert('اسم الشعبة غير صحيح.');
+      pendingTransfer = { idx, srcG, srcS, studentName };
+      document.getElementById('transferStudentLabel').textContent = `الطالب: ${studentName} (الحالي: ${srcG} - ${srcS})`;
+      document.getElementById('transferTargetGrade').value = srcG;
+      document.getElementById('transferTargetSection').value = srcS;
+      document.getElementById('transferModalBackdrop').classList.add('open');
+    };
 
-      const dstKey = clsKey(targetG.trim(), targetS.trim());
+    window.confirmTransferStudent = async () => {
+      if (!pendingTransfer) return;
+      const { idx, srcG, srcS, studentName } = pendingTransfer;
+      const targetG = document.getElementById('transferTargetGrade').value;
+      const targetS = document.getElementById('transferTargetSection').value;
+
+      if (targetG === srcG && targetS === srcS) {
+        alert('اختر صفاً أو شعبة مختلفة عن الحالية.');
+        return;
+      }
+
+      const srcKey = clsKey(srcG, srcS);
+      const dstKey = clsKey(targetG, targetS);
       state.students[dstKey] = state.students[dstKey] || [];
-      if (!state.students[dstKey].includes(studentName)) state.students[dstKey].push(studentName);
+      if (!state.students[dstKey].includes(studentName)) {
+        state.students[dstKey].push(studentName);
+      }
       state.students[srcKey].splice(idx, 1);
+
       await saveAllData();
+      closeTransferModal();
+      document.getElementById('mngFeedback').textContent =
+        `تم نقل «${studentName}» من ${srcG} (${srcS}) إلى ${targetG} (${targetS}).`;
       renderClassRosterTable();
+    };
+
+    window.closeTransferModal = () => {
+      document.getElementById('transferModalBackdrop').classList.remove('open');
+      pendingTransfer = null;
     };
 
     window.deleteStudentFromClass = async (idx) => {
