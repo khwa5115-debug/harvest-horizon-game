@@ -235,6 +235,16 @@
     }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--blue-btn); background: #fff; }
 
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-row input {
+      background: #fff;
+      border: 2px solid #bfdbfe;
+    }
+
     .btn-primary { background: var(--blue-btn); color: #fff; border: none; padding: 9px 15px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
     .btn-primary:hover { background: var(--blue-btn-hover); }
     .btn-success { background: var(--green); color: #fff; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 800; font-size: 0.88rem; cursor: pointer; }
@@ -517,6 +527,11 @@
             </div>
           </div>
 
+          <div class="search-row">
+            <input type="text" id="attSearchInput" placeholder="🔍 ابحث عن اسم الطالب داخل هذا الصف والشعبة لتسجيله غياباً..." oninput="renderFilteredRoster()" />
+            <button class="chip-btn" type="button" onclick="clearAttSearch()">مسح</button>
+          </div>
+
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div class="info-strip" id="attSummaryStrip">اضغط على الطالب الغائب ليظهر سبب الغياب الخاص به، والبقية حضور تلقائياً.</div>
             <button class="btn-success" onclick="saveRosterAttendance()">💾 حفظ غياب اليوم</button>
@@ -556,6 +571,11 @@
               <button class="btn-primary" onclick="addBulkRoster()">حفظ القائمة</button>
               <button class="btn-danger" onclick="clearCurrentRoster()">🗑️ حذف جميع طلاب هذه الشعبة</button>
             </div>
+          </div>
+
+          <div class="search-row">
+            <input type="text" id="mngSearchInput" placeholder="🔍 ابحث عن اسم الطالب داخل هذا الصف والشعبة..." oninput="renderClassRosterTable()" />
+            <button class="chip-btn" type="button" onclick="clearMngSearch()">مسح</button>
           </div>
 
           <div class="info-strip" id="mngFeedback">اختر الصف والشعبة لإدارة الطلاب.</div>
@@ -767,6 +787,7 @@
     let state = loadLocalCache();
     let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
     let activeAbsentMap = new Map();
+    let currentRoster = [];
     let isSyncing = false;
     let currentModalStudent = null;
     let pendingTransfer = null;
@@ -1085,35 +1106,57 @@
       openPage('reportsPage');
     };
 
+    window.clearAttSearch = () => {
+      document.getElementById('attSearchInput').value = '';
+      renderFilteredRoster();
+    };
+
+    window.clearMngSearch = () => {
+      document.getElementById('mngSearchInput').value = '';
+      renderClassRosterTable();
+    };
+
     window.loadRosterEditor = () => {
       const g = document.getElementById('attGrade').value;
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
       document.getElementById('attDayName').value = getDayNameArabic(d);
-      const roster = (state.students && state.students[clsKey(g, s)]) || [];
+      currentRoster = (state.students && state.students[clsKey(g, s)]) || [];
       const saved = (state.records && state.records[recKey(d, g, s)]) || [];
       activeAbsentMap = new Map();
       (Array.isArray(saved) ? saved : []).forEach((x) => {
         if (typeof x === 'string') activeAbsentMap.set(x, REASONS[0]);
         else activeAbsentMap.set(x.name, x.reason || REASONS[0]);
       });
-      drawRosterTiles(roster);
+      renderFilteredRoster();
     };
 
-    function drawRosterTiles(roster) {
-      const host = document.getElementById('rosterContainer');
-      const absCount = roster.filter((n) => activeAbsentMap.has(n)).length;
-      const presCount = roster.length - absCount;
-      document.getElementById('attSummaryStrip').textContent =
-        `الإجمالي: ${roster.length} | الحضور (تلقائي): ${presCount} | الغياب المحدد: ${absCount}`;
+    window.renderFilteredRoster = () => {
+      const q = (document.getElementById('attSearchInput').value || '').trim().toLowerCase();
+      const filtered = q ? currentRoster.filter((n) => n.toLowerCase().includes(q)) : currentRoster;
+      drawRosterTiles(filtered, currentRoster);
+    };
 
-      if (!roster.length) {
+    function drawRosterTiles(visibleRoster, fullRoster) {
+      const host = document.getElementById('rosterContainer');
+      const absCount = fullRoster.filter((n) => activeAbsentMap.has(n)).length;
+      const presCount = fullRoster.length - absCount;
+      document.getElementById('attSummaryStrip').textContent =
+        `الإجمالي: ${fullRoster.length} | الحضور (تلقائي): ${presCount} | الغياب المحدد: ${absCount}`;
+
+      if (!fullRoster.length) {
         host.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طلاب في هذا الصف والشعبة. أضفهم من تبويب «إدارة الطلاب».</div>';
         return;
       }
 
+      if (!visibleRoster.length) {
+        host.innerHTML = '<div style="grid-column:1/-1; padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:10px;">لا يوجد طالب مطابق للبحث داخل هذا الصف والشعبة.</div>';
+        return;
+      }
+
       host.innerHTML = '';
-      roster.forEach((name, idx) => {
+      visibleRoster.forEach((name) => {
+        const origIdx = fullRoster.indexOf(name);
         const isAbs = activeAbsentMap.has(name);
         const currentReason = activeAbsentMap.get(name) || REASONS[0];
         const tile = document.createElement('div');
@@ -1122,13 +1165,13 @@
         const top = document.createElement('div');
         top.className = 'roster-top';
         top.innerHTML = `
-          <span class="r-name">${idx + 1}. ${name}</span>
+          <span class="r-name">${origIdx + 1}. ${name}</span>
           <span class="r-tag">${isAbs ? 'غائب' : 'حضور'}</span>
         `;
         top.onclick = () => {
           if (activeAbsentMap.has(name)) activeAbsentMap.delete(name);
           else activeAbsentMap.set(name, REASONS[0]);
-          drawRosterTiles(roster);
+          renderFilteredRoster();
         };
 
         const reasonBox = document.createElement('div');
@@ -1280,22 +1323,33 @@
     function renderClassRosterTable() {
       const g = document.getElementById('mngGrade').value;
       const s = document.getElementById('mngSection').value;
+      const q = (document.getElementById('mngSearchInput').value || '').trim().toLowerCase();
       const roster = (state.students && state.students[clsKey(g, s)]) || [];
       const tbody = document.getElementById('classRosterBody');
       if (!roster.length) {
         tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">لا يوجد طلاب في هذا الصف والشعبة حالياً.</td></tr>';
         return;
       }
-      tbody.innerHTML = roster.map((name, idx) => `
+
+      const items = roster
+        .map((name, idx) => ({ name, idx }))
+        .filter((x) => !q || x.name.toLowerCase().includes(q));
+
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">لا يوجد طالب مطابق للبحث.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = items.map((item) => `
         <tr>
-          <td>${idx + 1}</td>
-          <td>${name}</td>
+          <td>${item.idx + 1}</td>
+          <td>${item.name}</td>
           <td>${g} (${s})</td>
           <td>
             <div class="row-actions">
-              <button class="btn-warn" onclick="editStudentName(${idx})">✏️ تعديل</button>
-              <button class="btn-detail" onclick="transferStudent(${idx})">↪ نقل</button>
-              <button class="btn-danger" onclick="deleteStudentFromClass(${idx})">حذف</button>
+              <button class="btn-warn" onclick="editStudentName(${item.idx})">✏️ تعديل</button>
+              <button class="btn-detail" onclick="transferStudent(${item.idx})">↪ نقل</button>
+              <button class="btn-danger" onclick="deleteStudentFromClass(${item.idx})">حذف</button>
             </div>
           </td>
         </tr>
