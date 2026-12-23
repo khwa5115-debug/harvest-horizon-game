@@ -273,6 +273,59 @@
     .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; align-items: end; }
     .row-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .chip-btn {
+      background: #fff;
+      color: #071e46;
+      border: 1px solid #cbd5e1;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chip-btn:hover { background: #dbeafe; border-color: #0b5ed7; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 30, 70, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 86vh;
+      overflow: auto;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
     @media (max-width: 1024px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .middle-grid { grid-template-columns: 1fr; }
@@ -415,6 +468,7 @@
                   <th>اسم الطالب</th>
                   <th>الصف</th>
                   <th>الشعبة</th>
+                  <th>اليوم</th>
                   <th>تاريخ الغياب</th>
                   <th>السبب</th>
                   <th>الإجراء</th>
@@ -442,6 +496,10 @@
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">التاريخ</label>
               <input type="date" id="attDate" onchange="loadRosterEditor()" />
+            </div>
+            <div>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">اليوم (تلقائي)</label>
+              <input type="text" id="attDayName" readonly />
             </div>
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">سبب الغياب</label>
@@ -516,11 +574,36 @@
       <!-- 4. التقارير والبحث -->
       <section id="reportsPage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">📑 بحث سجل الطالب والتقارير</h2>
+          <h2 class="panel-title">📑 بحث سجل الطالب والتقارير (أرشيف تراكمي باليوم والتاريخ والسبب)</h2>
           <div class="form-grid-3">
-            <div style="grid-column: span 2;">
+            <div>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الصف</label>
+              <select id="repGrade" onchange="renderStudentSearch()"></select>
+            </div>
+            <div>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الشعبة</label>
+              <select id="repSection" onchange="renderStudentSearch()"></select>
+            </div>
+            <div>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">من تاريخ</label>
+              <input type="date" id="repFromDate" onchange="renderStudentSearch()" />
+            </div>
+            <div>
+              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">إلى تاريخ</label>
+              <input type="date" id="repToDate" onchange="renderStudentSearch()" />
+            </div>
+            <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">ابحث باسم الطالب</label>
-              <input type="text" id="studentSearchBox" placeholder="اكتب اسم الطالب لعرض مجموع غيابه وتواريخه..." oninput="renderStudentSearch()" />
+              <input type="text" id="studentSearchBox" placeholder="اكتب اسم الطالب..." oninput="renderStudentSearch()" />
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button class="chip-btn" onclick="setReportMonths(1)">آخر شهر</button>
+              <button class="chip-btn" onclick="setReportMonths(3)">آخر 3 أشهر</button>
+              <button class="chip-btn" onclick="setReportMonths(5)">آخر 5 أشهر</button>
+              <button class="chip-btn" onclick="setReportAll()">كل الفترات</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn-primary" onclick="exportCsvFile()">تصدير CSV</button>
@@ -540,7 +623,8 @@
                   <th>الصف</th>
                   <th>الشعبة</th>
                   <th>مجموع أيام الغياب</th>
-                  <th>تواريخ الغياب</th>
+                  <th>معاينة أيام الغياب</th>
+                  <th>التفاصيل</th>
                 </tr>
               </thead>
               <tbody id="studentSearchBody"></tbody>
@@ -593,6 +677,33 @@
     </aside>
   </div>
 
+  <!-- نافذة معاينة تفاصيل غياب الطالب -->
+  <div id="studentModalBackdrop" class="modal-backdrop" onclick="if(event.target.id==='studentModalBackdrop') closeStudentModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalStudentTitle" style="margin:0; color:#071e46;">سجل غياب الطالب</h3>
+          <small id="modalStudentSub" style="color:#475569; font-weight:700;"></small>
+        </div>
+        <button class="btn-danger" onclick="closeStudentModal()">إغلاق</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>اليوم</th>
+              <th>التاريخ</th>
+              <th>السبب</th>
+              <th>حذف سجل</th>
+            </tr>
+          </thead>
+          <tbody id="modalStudentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_FIREBASE_DB_URL = 'https://school-std-default-rtdb.firebaseio.com';
     const DB_URL_KEY = 'school_firebase_db_url_hybrid';
@@ -600,6 +711,15 @@
     const PENDING_KEY = 'school_attendance_pending_sync';
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
+    const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    function getDayNameArabic(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3) return '';
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return Number.isNaN(dt.getTime()) ? '' : DAYS_AR[dt.getDay()];
+    }
 
     function emptyModel() {
       return {
@@ -616,6 +736,7 @@
     let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
     let activeAbsentNames = new Set();
     let isSyncing = false;
+    let currentModalStudent = null;
 
     function loadLocalCache() {
       try {
@@ -807,7 +928,14 @@
       ['homeSectionSelect', 'attSection', 'mngSection'].forEach((id) => {
         document.getElementById(id).innerHTML = sOpts;
       });
-      document.getElementById('attDate').value = new Date().toISOString().split('T')[0];
+
+      document.getElementById('repGrade').innerHTML = `<option value="ALL">كل الصفوف</option>` + gOpts;
+      document.getElementById('repSection').innerHTML = `<option value="ALL">كل الشعب</option>` + sOpts;
+
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('attDate').value = today;
+      document.getElementById('attDayName').value = getDayNameArabic(today);
+
       document.getElementById('cfgSchoolName').value = state.schoolName;
       document.getElementById('cfgSchoolMotto').value = state.schoolMotto;
       document.getElementById('cfgDbUrl').value = dbUrl;
@@ -864,7 +992,7 @@
         arr.forEach((item) => {
           const name = typeof item === 'string' ? item : item.name;
           const reason = typeof item === 'string' ? 'غياب' : (item.reason || 'غياب');
-          allAbsRows.push({ date: d, grade: g, section: s, name, reason });
+          allAbsRows.push({ date: d, dayName: getDayNameArabic(d), grade: g, section: s, name, reason });
         });
       });
 
@@ -900,7 +1028,7 @@
       allAbsRows.sort((a, b) => b.date.localeCompare(a.date));
       const tbody = document.getElementById('recentAbsencesBody');
       if (!allAbsRows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">لا توجد سجلات غياب مسجلة حالياً.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">لا توجد سجلات غياب مسجلة حالياً.</td></tr>';
       } else {
         tbody.innerHTML = allAbsRows.slice(0, 10).map((r, idx) => `
           <tr>
@@ -908,6 +1036,7 @@
             <td>${r.name}</td>
             <td>${r.grade}</td>
             <td>${r.section}</td>
+            <td>${r.dayName || '—'}</td>
             <td>${r.date}</td>
             <td>${r.reason}</td>
             <td><button class="btn-detail" onclick="jumpToStudentReport('${r.name.replace(/'/g, "\\'")}')">👁 تفاصيل</button></td>
@@ -918,6 +1047,8 @@
 
     window.jumpToStudentReport = (name) => {
       document.getElementById('studentSearchBox').value = name;
+      document.getElementById('repGrade').value = 'ALL';
+      document.getElementById('repSection').value = 'ALL';
       openPage('reportsPage');
     };
 
@@ -925,6 +1056,7 @@
       const g = document.getElementById('attGrade').value;
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
+      document.getElementById('attDayName').value = getDayNameArabic(d);
       const roster = (state.students && state.students[clsKey(g, s)]) || [];
       const saved = (state.records && state.records[recKey(d, g, s)]) || [];
       activeAbsentNames = new Set((Array.isArray(saved) ? saved : []).map((x) => (typeof x === 'string' ? x : x.name)));
@@ -965,6 +1097,7 @@
       const g = document.getElementById('attGrade').value;
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
+      const dayName = getDayNameArabic(d);
       const reason = document.getElementById('attReason').value;
       if (!d) return;
 
@@ -973,7 +1106,7 @@
       state.records[recKey(d, g, s)] = list;
       await saveAllData();
       document.getElementById('attSummaryStrip').textContent =
-        `تم حفظ غياب الصف ${g} - شعبة (${s}) بتاريخ ${d} — الغائبون: ${list.length}، وباقي الطلاب حضور.`;
+        `تم حفظ غياب الصف ${g} - شعبة (${s}) ليوم ${dayName} (${d}) — الغائبون: ${list.length}، وباقي الطلاب حضور.`;
     };
 
     function insertNamesIntoClass(grade, section, rawNames) {
@@ -1090,42 +1223,127 @@
       `).join('');
     }
 
+    window.setReportMonths = (months) => {
+      const to = new Date();
+      const from = new Date();
+      from.setMonth(from.getMonth() - months);
+      document.getElementById('repToDate').value = to.toISOString().split('T')[0];
+      document.getElementById('repFromDate').value = from.toISOString().split('T')[0];
+      renderStudentSearch();
+    };
+
+    window.setReportAll = () => {
+      document.getElementById('repFromDate').value = '';
+      document.getElementById('repToDate').value = '';
+      renderStudentSearch();
+    };
+
+    function getStudentAbsences(name, grade, section, fromDate, toDate) {
+      const entries = [];
+      Object.entries(state.records || {}).forEach(([rk, absArr]) => {
+        const [d, g, s] = rk.split('|');
+        if (g !== grade || s !== section) return;
+        if (fromDate && d < fromDate) return;
+        if (toDate && d > toDate) return;
+        const found = (Array.isArray(absArr) ? absArr : []).find((x) => (typeof x === 'string' ? x : x.name) === name);
+        if (found) {
+          const reason = typeof found === 'string' ? 'غياب' : (found.reason || 'غياب');
+          entries.push({ date: d, dayName: getDayNameArabic(d), reason, recKey: rk });
+        }
+      });
+      entries.sort((a, b) => b.date.localeCompare(a.date));
+      return entries;
+    }
+
     window.renderStudentSearch = () => {
       const q = document.getElementById('studentSearchBox').value.trim().toLowerCase();
+      const gFilter = document.getElementById('repGrade').value;
+      const sFilter = document.getElementById('repSection').value;
+      const fromDate = document.getElementById('repFromDate').value;
+      const toDate = document.getElementById('repToDate').value;
+
       const tbody = document.getElementById('studentSearchBody');
       const rows = [];
 
       Object.entries(state.students || {}).forEach(([key, list]) => {
         const [grade, section] = key.split('|');
+        if (gFilter !== 'ALL' && grade !== gFilter) return;
+        if (sFilter !== 'ALL' && section !== sFilter) return;
+
         (Array.isArray(list) ? list : []).forEach((name) => {
           if (q && !name.toLowerCase().includes(q)) return;
-          const dates = [];
-          Object.entries(state.records || {}).forEach(([rk, absArr]) => {
-            const [d, g, s] = rk.split('|');
-            if (g === grade && s === section) {
-              const found = (Array.isArray(absArr) ? absArr : []).some((x) => (typeof x === 'string' ? x : x.name) === name);
-              if (found) dates.push(d);
-            }
-          });
-          dates.sort();
-          rows.push({ name, grade, section, dates });
+          const absences = getStudentAbsences(name, grade, section, fromDate, toDate);
+          rows.push({ name, grade, section, absences });
         });
       });
 
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">لا توجد نتائج مطابقة.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">لا توجد نتائج مطابقة.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = rows.map((r) => `
-        <tr>
-          <td>${r.name}</td>
-          <td>${r.grade}</td>
-          <td>${r.section}</td>
-          <td><strong>${r.dates.length}</strong></td>
-          <td>${r.dates.length ? r.dates.map((d) => `<span class="date-badge">${d}</span>`).join('') : '<span style="color:#16a34a;">لا يوجد غياب</span>'}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = rows.map((r) => {
+        const preview = r.absences.slice(0, 3).map((a) =>
+          `<span class="date-badge">${a.dayName} ${a.date} (${a.reason})</span>`
+        ).join('');
+        const more = r.absences.length > 3 ? `<span class="date-badge">+${r.absences.length - 3}</span>` : '';
+        const safeName = r.name.replace(/'/g, "\\'");
+        return `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td>${r.grade}</td>
+            <td>${r.section}</td>
+            <td><strong>${r.absences.length}</strong></td>
+            <td>${r.absences.length ? preview + more : '<span style="color:#16a34a;">لا يوجد غياب</span>'}</td>
+            <td><button class="btn-detail" onclick="openStudentModal('${safeName}', '${r.grade}', '${r.section}')">معاينة</button></td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.openStudentModal = (name, grade, section) => {
+      const fromDate = document.getElementById('repFromDate').value;
+      const toDate = document.getElementById('repToDate').value;
+      currentModalStudent = { name, grade, section };
+
+      const list = getStudentAbsences(name, grade, section, fromDate, toDate);
+      document.getElementById('modalStudentTitle').textContent = `سجل غياب: ${name}`;
+      document.getElementById('modalStudentSub').textContent = `الصف ${grade} - شعبة (${section}) | إجمالي الأيام: ${list.length}`;
+
+      const tbody = document.getElementById('modalStudentBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">لا توجد أيام غياب مسجلة في هذه الفترة.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map((item, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${item.dayName || '—'}</strong></td>
+            <td>${item.date}</td>
+            <td>${item.reason}</td>
+            <td><button class="btn-danger" onclick="deleteAbsenceEntry('${item.recKey}', '${name.replace(/'/g, "\\'")}')">حذف</button></td>
+          </tr>
+        `).join('');
+      }
+      document.getElementById('studentModalBackdrop').classList.add('open');
+    };
+
+    window.deleteAbsenceEntry = async (rk, studentName) => {
+      if (!confirm('حذف هذا اليوم من سجل غياب الطالب؟')) return;
+      const arr = state.records[rk];
+      if (Array.isArray(arr)) {
+        state.records[rk] = arr.filter((x) => (typeof x === 'string' ? x : x.name) !== studentName);
+        if (!state.records[rk].length) delete state.records[rk];
+        await saveAllData();
+        renderStudentSearch();
+        if (currentModalStudent) {
+          openStudentModal(currentModalStudent.name, currentModalStudent.grade, currentModalStudent.section);
+        }
+      }
+    };
+
+    window.closeStudentModal = () => {
+      document.getElementById('studentModalBackdrop').classList.remove('open');
+      currentModalStudent = null;
     };
 
     window.saveSchoolSettings = async () => {
@@ -1139,13 +1357,14 @@
     };
 
     window.exportCsvFile = () => {
-      const lines = ['التاريخ,الصف,الشعبة,اسم الطالب,السبب'];
+      const lines = ['التاريخ,اليوم,الصف,الشعبة,اسم الطالب,السبب'];
       Object.entries(state.records || {}).forEach(([rk, absArr]) => {
         const [d, g, s] = rk.split('|');
+        const dayName = getDayNameArabic(d);
         (Array.isArray(absArr) ? absArr : []).forEach((item) => {
           const name = typeof item === 'string' ? item : item.name;
           const reason = typeof item === 'string' ? 'غياب' : (item.reason || 'غياب');
-          lines.push(`${d},${g},${s},"${name}","${reason}"`);
+          lines.push(`${d},${dayName},${g},${s},"${name}","${reason}"`);
         });
       });
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
