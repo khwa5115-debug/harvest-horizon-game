@@ -250,23 +250,36 @@
     td { padding: 9px 10px; text-align: center; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
     tr:nth-child(even) td { background: #f8fafc; }
 
-    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
+    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
     .roster-tile {
       background: #f0fdf4;
       border: 2px solid #22c55e;
       border-radius: 11px;
       padding: 11px 13px;
-      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: none;
+    }
+    .roster-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      user-select: none;
+      cursor: pointer;
     }
     .roster-tile .r-name { font-weight: 800; font-size: 0.92rem; color: #0f172a; }
-    .roster-tile .r-tag { background: #16a34a; color: #fff; font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .roster-tile .r-tag { background: #16a34a; color: #fff; font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; flex-shrink: 0; }
     .roster-tile.absent { background: #fef2f2; border-color: #ef4444; }
     .roster-tile.absent .r-tag { background: #dc2626; }
+    .reason-box { display: none; }
+    .roster-tile.absent .reason-box { display: block; }
+    .reason-box select {
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      background: #fff;
+      border-color: #fca5a5;
+    }
 
     .info-strip { background: #eff6ff; border-right: 4px solid #0b5ed7; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; color: #1e3a8a; }
     .date-badge { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; margin: 2px; }
@@ -483,7 +496,7 @@
       <!-- 2. الغياب والحضور -->
       <section id="attendancePage" class="page-view">
         <div class="panel-card">
-          <h2 class="panel-title">📅 تسجيل الغياب اليومي (الافتراضي حضور — حدّد الغائب فقط)</h2>
+          <h2 class="panel-title">📅 تسجيل الغياب اليومي (الافتراضي حضور — حدّد الغائب واختر سببه)</h2>
           <div class="form-grid-3">
             <div>
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">الصف</label>
@@ -501,19 +514,10 @@
               <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">اليوم (تلقائي)</label>
               <input type="text" id="attDayName" readonly />
             </div>
-            <div>
-              <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:4px;">سبب الغياب</label>
-              <select id="attReason">
-                <option value="مرض">مرض</option>
-                <option value="مراجعة طبية">مراجعة طبية</option>
-                <option value="ظروف عائلية">ظروف عائلية</option>
-                <option value="بدون عذر">بدون عذر</option>
-              </select>
-            </div>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div class="info-strip" id="attSummaryStrip">اضغط على الطالب الغائب فقط ليتحول للأحمر، والبقية حضور تلقائياً.</div>
+            <div class="info-strip" id="attSummaryStrip">اضغط على الطالب الغائب ليظهر سبب الغياب الخاص به، والبقية حضور تلقائياً.</div>
             <button class="btn-success" onclick="saveRosterAttendance()">💾 حفظ غياب اليوم</button>
           </div>
 
@@ -712,6 +716,7 @@
     const GRADES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
     const SECTIONS = ['أ', 'ب', 'ج'];
     const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const REASONS = ['مرض', 'مراجعة طبية', 'ظروف عائلية', 'بدون عذر'];
 
     function getDayNameArabic(dateStr) {
       if (!dateStr) return '';
@@ -734,7 +739,7 @@
     let dbUrl = (localStorage.getItem(DB_URL_KEY) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
     let state = loadLocalCache();
     let pendingSync = localStorage.getItem(PENDING_KEY) === '1';
-    let activeAbsentNames = new Set();
+    let activeAbsentMap = new Map(); // studentName -> reason
     let isSyncing = false;
     let currentModalStudent = null;
 
@@ -1059,13 +1064,17 @@
       document.getElementById('attDayName').value = getDayNameArabic(d);
       const roster = (state.students && state.students[clsKey(g, s)]) || [];
       const saved = (state.records && state.records[recKey(d, g, s)]) || [];
-      activeAbsentNames = new Set((Array.isArray(saved) ? saved : []).map((x) => (typeof x === 'string' ? x : x.name)));
+      activeAbsentMap = new Map();
+      (Array.isArray(saved) ? saved : []).forEach((x) => {
+        if (typeof x === 'string') activeAbsentMap.set(x, REASONS[0]);
+        else activeAbsentMap.set(x.name, x.reason || REASONS[0]);
+      });
       drawRosterTiles(roster);
     };
 
     function drawRosterTiles(roster) {
       const host = document.getElementById('rosterContainer');
-      const absCount = roster.filter((n) => activeAbsentNames.has(n)).length;
+      const absCount = roster.filter((n) => activeAbsentMap.has(n)).length;
       const presCount = roster.length - absCount;
       document.getElementById('attSummaryStrip').textContent =
         `الإجمالي: ${roster.length} | الحضور (تلقائي): ${presCount} | الغياب المحدد: ${absCount}`;
@@ -1077,18 +1086,36 @@
 
       host.innerHTML = '';
       roster.forEach((name, idx) => {
-        const isAbs = activeAbsentNames.has(name);
+        const isAbs = activeAbsentMap.has(name);
+        const currentReason = activeAbsentMap.get(name) || REASONS[0];
         const tile = document.createElement('div');
         tile.className = 'roster-tile' + (isAbs ? ' absent' : '');
-        tile.innerHTML = `
+
+        const top = document.createElement('div');
+        top.className = 'roster-top';
+        top.innerHTML = `
           <span class="r-name">${idx + 1}. ${name}</span>
           <span class="r-tag">${isAbs ? 'غائب' : 'حضور'}</span>
         `;
-        tile.onclick = () => {
-          if (activeAbsentNames.has(name)) activeAbsentNames.delete(name);
-          else activeAbsentNames.add(name);
+        top.onclick = () => {
+          if (activeAbsentMap.has(name)) activeAbsentMap.delete(name);
+          else activeAbsentMap.set(name, REASONS[0]);
           drawRosterTiles(roster);
         };
+
+        const reasonBox = document.createElement('div');
+        reasonBox.className = 'reason-box';
+        const sel = document.createElement('select');
+        sel.innerHTML = REASONS.map((r) => `<option value="${r}" ${r === currentReason ? 'selected' : ''}>السبب: ${r}</option>`).join('');
+        sel.onclick = (e) => e.stopPropagation();
+        sel.onchange = (e) => {
+          e.stopPropagation();
+          activeAbsentMap.set(name, sel.value);
+        };
+        reasonBox.appendChild(sel);
+
+        tile.appendChild(top);
+        tile.appendChild(reasonBox);
         host.appendChild(tile);
       });
     }
@@ -1098,11 +1125,10 @@
       const s = document.getElementById('attSection').value;
       const d = document.getElementById('attDate').value;
       const dayName = getDayNameArabic(d);
-      const reason = document.getElementById('attReason').value;
       if (!d) return;
 
       state.records = state.records || {};
-      const list = Array.from(activeAbsentNames).map((name) => ({ name, reason }));
+      const list = Array.from(activeAbsentMap.entries()).map(([name, reason]) => ({ name, reason }));
       state.records[recKey(d, g, s)] = list;
       await saveAllData();
       document.getElementById('attSummaryStrip').textContent =
